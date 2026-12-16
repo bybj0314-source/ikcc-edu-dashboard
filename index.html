@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교육프로그램 실적 대시보드 | 한국유교문화진흥원</title>
+<meta name="description" content="한국유교문화진흥원 교육프로그램 실적 관리 대시보드 — 충남 15개 시군·월별·프로그램별·대상별 집계, 목표 달성률, Google Sheets 실시간 연동, 스캔본 만족도·NPS 자동 인식">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2312294a'/><rect x='20' y='52' width='12' height='28' fill='%23c9a227'/><rect x='38' y='40' width='12' height='40' fill='%23e8d48b'/><rect x='56' y='30' width='12' height='50' fill='%23c9a227'/><rect x='74' y='46' width='12' height='34' fill='%23e8d48b'/></svg>">
+<style>
+:root{
+  --navy:#12294a; --brand:#1f4e79; --brand2:#2f6fa8; --gold:#c9a227; --gold-soft:#f0e2ae;
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1a2436; --muted:#68758c; --line:#e3e8f1;
+  --green:#0f766e; --red:#b42318; --amber:#b45309; --empty:#eef1f7;
+  --radius:14px; --shadow:0 1px 2px rgba(18,41,74,.06), 0 8px 24px rgba(18,41,74,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); line-height:1.5;
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+body.modal-open{overflow:hidden}
+h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.02em}
+p{margin:0}
+button{font-family:inherit}
+a{color:var(--brand2)}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 20px 56px}
+
+/* ── 상단 히어로 ───────────────────────────── */
+.hero{
+  display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;
+  background:linear-gradient(120deg,#0e2340 0%,var(--navy) 42%,var(--brand) 100%);
+  color:#fff;border-radius:20px;padding:26px 28px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.hero::after{content:"";position:absolute;right:-60px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.22),transparent 65%)}
+.hero-main{position:relative;z-index:1;min-width:260px}
+.hero-kicker{font-size:12.5px;letter-spacing:.08em;color:#cfd9e8;font-weight:600;margin-bottom:8px}
+.hero h1{font-size:clamp(21px,2.6vw,29px);line-height:1.25}
+.hero-sub{margin-top:8px;font-size:13.5px;color:#c6d2e3;max-width:640px}
+.hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;position:relative;z-index:1}
+.mode{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);color:#fff;padding:5px 11px;border-radius:999px}
+.mode.demo{background:rgba(201,162,39,.2);border-color:rgba(201,162,39,.5);color:#f6e7b5}
+.mode.live{background:rgba(16,185,129,.18);border-color:rgba(52,211,153,.55);color:#c7f5e3}
+.mode.error{background:rgba(248,113,113,.2);border-color:rgba(248,113,113,.55);color:#ffd9d9}
+.sync{font-size:11.5px;color:#aebfd4}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+
+/* ── 버튼 ─────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 13px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .05s;white-space:nowrap}
+.btn:hover{background:#f7f9fd;border-color:#c9d3e4}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.region-card:focus-visible,.dropzone:focus-visible,.tab:focus-visible{outline:3px solid rgba(47,111,168,.35);outline-offset:1px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#1a4468}
+.btn.gold{background:var(--gold);border-color:#b8912a;color:#2b2100}
+.btn.gold:hover{background:#d3ae35}
+.btn.ghost{background:transparent}
+.btn.ghost-light{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.3);color:#fff}
+.btn.ghost-light:hover{background:rgba(255,255,255,.18)}
+.btn.small{padding:6px 10px;font-size:12px}
+.btn.danger{color:var(--red);border-color:#f1c7c3;background:#fff6f5}
+.btn.danger:hover{background:#feecea}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.icon-btn{background:none;border:0;font-size:17px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 6px;border-radius:8px}
+.icon-btn:hover{background:#f1f4f9;color:var(--ink)}
+
+/* ── 탭 ───────────────────────────────────── */
+.tabs{display:flex;align-items:center;gap:8px;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 8px;box-shadow:var(--shadow);position:sticky;top:0;z-index:20}
+.tablist{display:flex;gap:6px;overflow-x:auto;flex:1;padding:3px 2px;scrollbar-width:thin}
+.tablist::-webkit-scrollbar{height:6px}
+.tablist::-webkit-scrollbar-thumb{background:#d5ddea;border-radius:99px}
+.tab{border:1px solid transparent;background:#f2f5fa;color:#41506a;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.tab:hover{background:#e9eff8}
+.tab .n{font-size:10.5px;font-weight:800;background:#dfe7f2;color:#4c5a72;border-radius:999px;padding:0 6px;line-height:16px}
+.tab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tab.on .n{background:rgba(255,255,255,.28);color:#fff}
+.tab.all.on{background:var(--navy);border-color:var(--navy)}
+.tabnav{border:1px solid var(--line);background:#fff;border-radius:9px;width:32px;height:32px;flex:none;cursor:pointer;color:#41506a;font-size:11px}
+.tabnav:hover{background:#f4f7fb;border-color:#c9d3e4}
+
+/* ── 패널 공통 ─────────────────────────────── */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-top:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.panel-head h2{font-size:15.5px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel-head .hint{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}
+.count{font-size:12.5px;color:var(--muted);font-weight:600}
+.hint{color:var(--muted);font-size:12px}
+.hint.small{font-size:11.5px;margin-top:10px}
+.warn{color:var(--amber)}
+
+/* ── 필터 ─────────────────────────────────── */
+.filters{margin-top:14px;padding:14px 18px}
+.filter-row{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr)) minmax(180px,1.6fr) auto;gap:10px;align-items:end}
+.filter-row label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+select,input[type=date],input[type=search],input[type=number],input[type=text],input[type=password],textarea{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13.5px;font-family:inherit;background:#fff;color:var(--ink);width:100%}
+select:focus,input:focus,textarea:focus{border-color:#9db8d6}
+textarea{resize:vertical;min-height:44px}
+.filter-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#eef4fb;border:1px solid #d6e3f2;color:#1e4b73;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600}
+.chip button{border:0;background:none;cursor:pointer;color:#4a6b8c;font-size:12px;padding:0 0 0 2px;line-height:1}
+
+/* ── 요약 카드 ─────────────────────────────── */
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand2);opacity:.85}
+.stat.c1::before{background:var(--brand2)}
+.stat.c2::before{background:var(--brand)}
+.stat.c3::before{background:var(--gold)}
+.stat.c4::before{background:#7c3aed}
+.stat.c5::before{background:var(--green)}
+.stat-label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.stat-value{font-size:clamp(23px,2.5vw,31px);font-weight:800;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat-value .unit{font-size:12.5px;font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
+.stat-sub{font-size:11.5px;color:var(--muted);margin-top:4px}
+.stat-note{margin-top:8px}
+.stars{position:relative;display:inline-block;font-size:13px;letter-spacing:2px;color:#d9dfea;line-height:1}
+.stars-fg{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:#e0a800}
+.progress{height:7px;border-radius:99px;background:#eef1f7;overflow:hidden;margin-top:9px}
+.progress > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0f766e,#2f9e8f);transition:width .4s ease}
+.progress.blue > i{background:linear-gradient(90deg,#1f4e79,#5a9bd0)}
+.stat-foot{font-size:11px;color:var(--muted);margin-top:6px}
+.rate{font-weight:800}
+.rate.good{color:#0b6b45}
+.rate.warn{color:var(--amber)}
+.rate.bad{color:var(--red)}
+.nps-good{color:#0b6b45}
+.nps-bad{color:var(--red)}
+.nps-mid{color:#8a5a12}
+
+/* ── 차트 ─────────────────────────────────── */
+.chart-wrap{overflow-x:auto;padding-bottom:4px}
+.chart{width:100%;min-width:660px;height:auto;display:block}
+.chart .grid{stroke:#e8edf5;stroke-width:1}
+.chart .axis-l,.chart .axis-r{font-size:10.5px;fill:#8a95a8;font-variant-numeric:tabular-nums}
+.chart .xlabel{font-size:11px;fill:#68758c}
+.chart .axis-title{font-size:10.5px;fill:#9aa5b8}
+.chart .bar:hover{opacity:.82}
+.chart .sat-line{stroke:#b45309;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .sat-dot{fill:#fff;stroke:#b45309;stroke-width:2.2}
+.chart .sat-label{font-size:10px;fill:#8a5a12;font-weight:700}
+.chart .legend text{font-size:11px;fill:#68758c}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#f8fafd}
+.seg button{border:0;background:none;padding:6px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff}
+.table-details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.table-details summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted);padding:2px 0}
+
+/* ── 표 ───────────────────────────────────── */
+.table-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.tbl th,table.tbl td{padding:9px 10px;border-bottom:1px solid #edf1f7;text-align:left;vertical-align:middle}
+table.tbl thead th{background:#f7f9fd;color:#4c5a72;font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap;position:sticky;top:0;z-index:1}
+table.tbl tbody tr:hover{background:#fafbfe}
+table.tbl tfoot th{background:#f7f9fd;font-weight:800;font-size:12.5px;border-top:2px solid #e3e8f1}
+table.tbl td.num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.tbl.compact th,table.tbl.compact td{padding:8px 8px;font-size:12.5px}
+.tbl .strong{font-weight:700}
+.tbl .sub{display:block;font-size:10.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+.row-actions{display:flex;gap:5px;justify-content:flex-end}
+.row-actions .btn{padding:4px 8px;font-size:11.5px;border-radius:7px}
+.bar-cell{display:flex;align-items:center;gap:7px;min-width:104px}
+.bar-cell .track{flex:1;height:6px;border-radius:99px;background:#eef1f7;min-width:40px;overflow:hidden}
+.bar-cell .fill{display:block;height:100%;border-radius:99px;background:#7ea9cf}
+.bar-cell .fill.over{background:linear-gradient(90deg,#0f766e,#2f9e8f)}
+.bar-cell .fill.under{background:linear-gradient(90deg,#b45309,#d9a43b)}
+.bar-cell .pct{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:right;font-weight:600}
+
+/* ── 시군 카드 ─────────────────────────────── */
+.region-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.region-card{text-align:left;background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:inherit;transition:border-color .15s,box-shadow .15s,background .15s}
+.region-card:hover{border-color:#a9c2dc;box-shadow:0 3px 10px rgba(31,78,121,.09)}
+.region-card.active{border-color:var(--brand);box-shadow:0 0 0 2px rgba(31,78,121,.15);background:#f7fbff}
+.region-card.empty{background:var(--empty);border-color:#e4e8f0;border-style:dashed;color:#98a2b5}
+.region-card.empty:hover{border-color:#c3ccdb;box-shadow:none}
+.rc-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.rc-name{font-size:13px;font-weight:800;letter-spacing:-.01em}
+.rc-tag{font-size:10px;font-weight:700;color:#7c6a12;background:var(--gold-soft);border-radius:5px;padding:1px 5px}
+.rc-value{font-size:19px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2}
+.rc-value .unit{font-size:11px;font-weight:700;color:var(--muted);margin-left:2px}
+.region-card.empty .rc-value{color:#a9b3c4}
+.rc-meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-bar{height:4px;border-radius:99px;background:#eef1f7;overflow:hidden;margin-top:3px}
+.rc-bar > i{display:block;height:100%;background:linear-gradient(90deg,#2f6fa8,#8ab4d6);border-radius:99px}
+.region-card.empty .rc-bar{background:#e6eaf2}
+
+/* ── 내보내기 ─────────────────────────────── */
+.export-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.export-row .label{font-size:11.5px;font-weight:700;color:var(--muted)}
+.export-row select{width:auto;padding:6px 8px;font-size:12px}
+
+/* ── 모달 ─────────────────────────────────── */
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.modal-backdrop{position:absolute;inset:0;background:rgba(12,24,42,.5);backdrop-filter:blur(2px)}
+.modal-card{position:relative;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(10,20,40,.3);width:100%;max-width:800px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-card.narrow{max-width:580px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:16px}
+.modal-body{padding:18px 20px;overflow-y:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.form-grid label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#4c5a72}
+.form-grid label.wide{grid-column:1 / -1}
+.form-grid .req{color:var(--red)}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.form-error{margin-top:12px;background:#fff5f4;border:1px solid #f4c9c4;color:var(--red);border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:600}
+.form-error[hidden]{display:none}
+.form-note{margin-top:14px;background:#f7f9fd;border:1px dashed #dbe3f0;border-radius:9px;padding:10px 12px;font-size:11.5px;color:var(--muted)}
+
+/* ── 스캔 영역 ─────────────────────────────── */
+.scan-box{margin-top:16px;border:1px solid #e0e7f2;border-radius:12px;padding:14px;background:#fbfcfe}
+.scan-head{font-size:12.5px;font-weight:800;color:#334560;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.scan-head .tag{font-size:10.5px;font-weight:700;color:#1e4b73;background:#e6f0fa;border-radius:5px;padding:2px 6px}
+.dropzone{border:2px dashed #c8d5e6;border-radius:11px;background:#fff;padding:18px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.dropzone:hover{border-color:#8fb2d4;background:#f8fbff}
+.dropzone.dragover{border-color:var(--brand);background:#eef6ff}
+.dropzone.has-file{border-style:solid;border-color:#9fc4a8;background:#f7fcf8}
+.dz-icon{font-size:20px;color:#8aa2bd;line-height:1}
+.dz-text{font-size:13px;font-weight:600;margin-top:6px}
+.dropzone .hint{margin-top:5px;font-size:11.5px;line-height:1.55}
+.scan-preview{display:flex;align-items:center;gap:12px;margin-top:11px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.scan-preview[hidden]{display:none}
+.scan-preview img{width:54px;height:54px;object-fit:cover;border-radius:7px;border:1px solid var(--line);flex:none}
+.scan-preview .pdfchip{width:54px;height:54px;border-radius:7px;background:#fdeceb;color:#b42318;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
+.scan-preview .meta{font-size:12px;min-width:0}
+.scan-preview .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scan-preview .meta span{color:var(--muted);font-size:11px}
+.scan-status{margin-top:10px;font-size:12px;border-radius:9px;padding:8px 11px;background:#f1f4f9;color:#41506a;font-weight:600;line-height:1.6}
+.scan-status[hidden]{display:none}
+.scan-status.busy{background:#fff8e6;color:#8a5c00}
+.scan-status.ok{background:#eefaf3;color:#0b6b45}
+.scan-status.error{background:#fff4f3;color:var(--red)}
+.scan-status.warn{background:#fff8e6;color:var(--amber)}
+.scan-status.info{background:#eef5fd;color:#1e4b73}
+.scan-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.autofilled{background:#fffbe8 !important;box-shadow:0 0 0 2px #f0d98a inset}
+
+/* ── 목표 설정 ─────────────────────────────── */
+.goal-year{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.goal-year label{font-size:12px;font-weight:700;color:#4c5a72}
+.goal-year select{width:auto}
+.goal-all{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#f7f9fd;border:1px solid #e3e9f3;border-radius:11px;padding:12px}
+.goal-all label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#4c5a72}
+.goal-table{margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.goal-row{display:grid;grid-template-columns:1fr 110px 110px;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid #edf1f7}
+.goal-row:last-child{border-bottom:0}
+.goal-row.head{background:#f7f9fd;font-size:11.5px;font-weight:700;color:#4c5a72}
+.goal-row .pname{font-size:12.5px;font-weight:700}
+.goal-row input{padding:6px 8px;font-size:12.5px;text-align:right}
+.goal-note{margin-top:10px;font-size:11.5px;color:var(--muted)}
+
+/* ── 토스트 ───────────────────────────────── */
+#toastArea{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:540px}
+.toast{background:#20304a;color:#fff;font-size:12.5px;font-weight:600;padding:10px 16px;border-radius:10px;box-shadow:0 10px 28px rgba(10,20,40,.3);opacity:1;transition:opacity .3s,transform .3s;max-width:100%}
+.toast.out{opacity:0;transform:translateY(8px)}
+.toast.error{background:#8f2a20}
+.toast.ok{background:#0b6b45}
+
+/* ── 기타 ─────────────────────────────────── */
+.empty-state{padding:30px 16px;text-align:center;color:var(--muted);font-size:13px;background:#fafbfe;border:1px dashed #dfe5f0;border-radius:11px}
+.settings-grid{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:700;color:#4c5a72}
+.field .desc{font-size:11.5px;color:var(--muted);line-height:1.55}
+.key-row{display:flex;gap:8px}
+.key-row input{flex:1}
+.status-line{font-size:12px;border-radius:9px;padding:8px 11px;background:#f1f4f9;color:#41506a;font-weight:600;line-height:1.55}
+.status-line.ok{background:#eefaf3;color:#0b6b45}
+.status-line.error{background:#fff4f3;color:var(--red)}
+.status-line[hidden]{display:none}
+.danger-zone{border-top:1px dashed #e0e6f0;padding-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.view-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.view-head h2{font-size:17px}
+.view-head .tag{font-size:11px;font-weight:700;color:#1e4b73;background:#e6f0fa;border-radius:6px;padding:3px 8px}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#93a0b4;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.print-only{display:none}
+[hidden]{display:none !important}
+
+/* ── 기준일·시설 가동률 ─────────────────────── */
+.period-banner{margin-top:14px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand2);border-radius:11px;padding:9px 14px;font-size:12.5px;color:#41506a;box-shadow:var(--shadow)}
+.period-banner b{color:var(--navy)}
+.today{font-size:11.5px;color:#c6d2e3;font-weight:600}
+.facility-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.facility-card{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:linear-gradient(180deg,#fff,#fbfcff)}
+.fc-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fc-name{font-size:13px;font-weight:800}
+.fc-tag{font-size:10px;font-weight:700;color:#1e4b73;background:#e6f0fa;border-radius:5px;padding:1px 6px}
+.fc-rate{font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
+.fc-rate span{font-size:13px;font-weight:700;color:var(--muted);margin-left:2px}
+.fc-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.fc-foot{font-size:10.5px;color:#93a0b4;margin-top:5px}
+.facility-card .progress{margin-top:8px}
+.guide{margin-top:14px;border:1px solid #e0e7f2;border-radius:11px;background:#f8fbff}
+.guide summary{cursor:pointer;padding:10px 13px;font-size:12.5px;font-weight:800;color:#1e4b73}
+.guide ul{margin:0;padding:2px 18px 12px 30px;font-size:11.5px;color:#41506a;line-height:1.8}
+.guide li{margin:2px 0}
+.guide code{background:#eaf1fa;border-radius:4px;padding:1px 4px;font-size:11px}
+.check-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px dashed #dbe3f0;border-radius:9px;background:#fbfcfe}
+.check-row label{flex-direction:row;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#41506a}
+.check-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--brand)}
+.check-row input[type=number]{width:82px;text-align:right}
+.check-row .hint{font-size:11px}
+
+/* ── 연도 선택·3개년 비교 ─────────────────── */
+.yearbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;box-shadow:var(--shadow)}
+.yb-label{font-size:11.5px;font-weight:800;color:var(--muted);margin-right:2px}
+.ybtn{border:1px solid transparent;background:#f2f5fa;color:#41506a;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.ybtn:hover{background:#e9eff8}
+.ybtn.on{background:var(--navy);color:#fff}
+.ybtn .n{font-size:10.5px;font-weight:800;background:#dfe7f2;color:#4c5a72;border-radius:999px;padding:0 6px;margin-left:6px}
+.ybtn.on .n{background:rgba(255,255,255,.26);color:#fff}
+
+/* ── 반응형 ───────────────────────────────── */
+@media (max-width:1080px){
+  .filter-row{grid-template-columns:1fr 1fr 1fr}
+  .filter-row label.grow{grid-column:1 / -1}
+  .goal-row{grid-template-columns:1fr 90px 90px}
+}
+@media (max-width:820px){
+  .wrap{padding:12px 12px 40px}
+  .hero{padding:20px;border-radius:16px}
+  .hero-side{align-items:flex-start;width:100%}
+  .hero-actions{justify-content:flex-start;width:100%}
+  .form-grid{grid-template-columns:1fr}
+  .panel{padding:15px 14px}
+  .filter-row{grid-template-columns:1fr 1fr}
+  .summary{grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:13px 14px}
+  .region-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .modal{padding:0;align-items:flex-end}
+  .modal-card{max-height:94vh;border-radius:16px 16px 0 0;max-width:100%}
+  .goal-all{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .summary{grid-template-columns:1fr}
+  .filter-row{grid-template-columns:1fr}
+  .hero h1{font-size:20px}
+  .goal-row{grid-template-columns:1fr 74px 74px;font-size:12px}
+}
+
+/* ── 인쇄 ─────────────────────────────────── */
+@media print{
+  @page{margin:12mm 10mm}
+  body{background:#fff}
+  .no-print,.toolbar,.filters,.hero-actions,.seg,.export-row,.row-actions,#toastArea,.modal,.dropzone,.scan-box,.table-details summary,#btnRemoveScan,.tabs{display:none !important}
+  .print-only{display:block}
+  .print-head{font-size:14px;font-weight:800;margin-bottom:10px;border-bottom:2px solid #12294a;padding-bottom:6px}
+  .print-head span{font-size:11px;font-weight:600;color:#555;display:block;margin-top:2px}
+  .wrap{max-width:none;padding:0}
+  .hero{background:#fff !important;color:#12294a;border:0;border-radius:0;padding:0 0 8px;box-shadow:none;display:block}
+  .hero::after{display:none}
+  .hero-sub,.hero-kicker,.mode,.sync{display:none}
+  .hero h1{font-size:18px}
+  .panel,.stat{box-shadow:none;border:1px solid #ccd4e2;break-inside:avoid;page-break-inside:avoid}
+  .panel{margin-top:8px;padding:12px}
+  .summary{gap:8px}
+  .stat-value{font-size:19px}
+  .chart{min-width:0;width:100%}
+  .region-grid{grid-template-columns:repeat(4,1fr);gap:6px}
+  .region-card{box-shadow:none;padding:7px}
+  .rc-value{font-size:15px}
+  table.tbl{font-size:10px}
+  table.tbl th,table.tbl td{padding:4px 5px}
+  table.tbl thead th{position:static;background:#eef1f7 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  a{color:#12294a;text-decoration:none}
+  .table-details{display:block;border:0;padding-top:6px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-main">
+      <div class="hero-kicker">한국유교문화진흥원 · 교육프로그램 실적관리</div>
+      <h1>교육프로그램 실적 대시보드</h1>
+      <p class="hero-sub">충남 15개 시군 교육 실적을 한 화면에서 확인하고, 부서원이 함께 입력·수정합니다. 스캔본에서 만족도와 NPS는 자동으로 읽어 옵니다.</p>
+    </div>
+    <div class="hero-side">
+      <div class="today" id="todayKst">-</div>
+      <div class="mode demo" id="modeBadge">● 데모 모드</div>
+      <div class="sync" id="lastSync">로컬 저장 · 브라우저에만 보관</div>
+      <div class="hero-actions no-print">
+        <button type="button" class="btn ghost-light" id="btnRefresh">🔄 새로고침</button>
+        <button type="button" class="btn ghost-light" id="btnTargets">🎯 목표 설정</button>
+        <button type="button" class="btn ghost-light" id="btnSettings">⚙️ 연동 설정</button>
+        <button type="button" class="btn gold" id="btnAdd">＋ 실적 입력</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="print-only print-head">
+    교육프로그램 실적 보고서
+    <span id="printPeriod"></span>
+  </div>
+
+  <nav class="tabs no-print" id="tabBar" aria-label="프로그램별 보기">
+    <button type="button" class="tabnav" id="tabPrev" aria-label="이전 프로그램">◀</button>
+    <div class="tablist" id="tabList" role="tablist"></div>
+    <button type="button" class="tabnav" id="tabNext" aria-label="다음 프로그램">▶</button>
+  </nav>
+
+  <div class="yearbar no-print" id="yearBar" aria-label="연도 선택"></div>
+
+  <section class="panel filters no-print" aria-label="조회 조건">
+    <div class="filter-row">
+      <label>연도<select id="filterYear"></select></label>
+      <label>지역<select id="filterRegion"></select></label>
+      <label>프로그램<select id="filterProgram"></select></label>
+      <label>대상<select id="filterTarget"></select></label>
+      <label class="grow">검색<input type="search" id="searchInput" placeholder="프로그램 · 지역 · 비고 검색"></label>
+      <button type="button" class="btn" id="btnResetFilters">초기화</button>
+    </div>
+    <div class="filter-chips" id="filterChips"></div>
+  </section>
+
+  <div class="period-banner" id="periodBanner"></div>
+
+  <section id="summary" class="summary" aria-label="핵심 지표"></section>
+  <section id="programKpi" class="summary" aria-label="프로그램 지표" hidden></section>
+
+  <section class="panel" id="facilityPanel">
+    <div class="panel-head">
+      <h2>시설·강의실 가동률 <span class="hint" id="facilityMeta"></span></h2>
+      <span class="hint">사용 일수 / 가용 일수</span>
+    </div>
+    <div class="facility-grid" id="facilityGrid"></div>
+    <p class="hint small" id="facilityNote"></p>
+  </section>
+
+  <section class="panel" id="yearComparePanel">
+    <div class="panel-head">
+      <h2><span id="yearCompareTitle">최근 3개년 실적 비교</span> <span class="hint" id="yearCompareMeta"></span></h2>
+      <div class="seg no-print" id="compareRange" role="group" aria-label="비교 기간 선택">
+        <button type="button" data-range="2">최근 2개년</button>
+        <button type="button" data-range="3" class="on">최근 3개년</button>
+        <button type="button" data-range="all">전체 연도</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="yearCompareChart"></div>
+    <div id="yearCompareTable" style="margin-top:12px"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span id="monthlyHeading">월별 추이</span> <span class="hint" id="monthlyTitle"></span></h2>
+      <div class="seg no-print" id="barMetric" role="group" aria-label="막대 지표 선택">
+        <button type="button" data-metric="persons" class="on">참여 인원</button>
+        <button type="button" data-metric="count">교육 횟수</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="monthlyChart"></div>
+    <div class="table-details" id="monthlyDetails">
+      <details open>
+        <summary>월별 상세 표</summary>
+        <div id="monthlyTable" style="margin-top:10px"></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span id="regionHeading">충남 15개 시군 한눈에 보기</span></h2>
+      <div class="hint" id="regionSummaryLine"></div>
+    </div>
+    <div class="region-grid" id="regionGrid"></div>
+    <p class="hint small">시군 카드를 누르면 해당 지역만 걸러 봅니다. 점선 회색 카드는 아직 실적이 없는 지역입니다.</p>
+  </section>
+
+  <section class="panel" id="programPanel">
+    <div class="panel-head">
+      <h2>프로그램별 분류 · 목표 달성</h2>
+      <span class="hint">횟수 · 인원 · 목표 대비 달성률 · 평균 만족도 · 평균 NPS</span>
+    </div>
+    <div id="programTable"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>대상별 분류</h2>
+      <span class="hint">횟수 · 인원 · 평균 만족도 · 평균 NPS</span>
+    </div>
+    <div id="targetTable"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span id="listHeading">실적 목록</span> <span class="count" id="listCount"></span></h2>
+      <div class="export-row no-print">
+        <span class="label">내보내기</span>
+        <select id="exportScope" title="내보낼 범위">
+          <option value="filtered">현재 화면</option>
+          <option value="all">전체 데이터</option>
+        </select>
+        <button type="button" class="btn" id="btnCsv">📥 엑셀(CSV)</button>
+        <button type="button" class="btn" id="btnJson">📥 JSON 백업</button>
+        <button type="button" class="btn" id="btnPrint">🖨️ 보고서 인쇄</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="listTable"></div>
+  </section>
+
+  <footer>
+    <div>한국유교문화진흥원 교육프로그램 실적 대시보드 · 만족도는 5점 만점, NPS는 -100~+100, 모두 소수점 둘째 자리까지 표시</div>
+    <div id="footerMode">데모 모드 · 이 브라우저에만 저장</div>
+  </footer>
+</div>
+
+<noscript>
+  <div style="padding:20px;text-align:center;font-weight:700">이 대시보드는 자바스크립트가 필요합니다. 브라우저에서 자바스크립트를 허용해 주세요.</div>
+</noscript>
+
+<!-- ══════════ 실적 입력/수정 모달 ══════════ -->
+<div class="modal" id="entryModal" hidden>
+  <div class="modal-backdrop" data-close="entryModal"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+    <div class="modal-head">
+      <h3 id="entryTitle">실적 입력</h3>
+      <button type="button" class="icon-btn" data-close="entryModal" aria-label="닫기">✕</button>
+    </div>
+    <form class="modal-body" id="entryForm" novalidate>
+      <div class="form-grid">
+        <label>날짜 <span class="req">*</span><input type="date" id="fDate" required></label>
+        <label>프로그램명 <span class="req">*</span><input type="text" id="fProgram" list="programOptions" placeholder="예: 충효예 인성교육" required></label>
+        <label>장소<input type="text" id="fVenue" list="venueOptions" placeholder="예: 어울마루 (직접 입력 가능)"></label>
+        <label>지역(시군) <span class="req">*</span><select id="fRegion" required></select></label>
+        <label>대상<select id="fTarget"></select></label>
+        <label>인원(명) <span class="req">*</span><input type="number" id="fCount" min="0" step="1" inputmode="numeric" placeholder="예: 32" required></label>
+        <label>만족도(0~5)<input type="number" id="fSat" min="0" max="5" step="0.01" inputmode="decimal" placeholder="예: 4.62"></label>
+        <label>NPS(-100~+100)<input type="number" id="fNps" min="-100" max="100" step="0.01" inputmode="decimal" placeholder="예: 45.45"></label>
+        <div class="wide check-row">
+          <label><input type="checkbox" id="fStay"> 숙박(한옥연수원)</label>
+          <span class="hint">박수</span>
+          <input type="number" id="fNights" min="0" max="30" step="1" value="1" aria-label="숙박 박수">
+          <span class="hint">프로그램명·비고에 <b>1박2일</b>·<b>2박3일</b>·<b>숙박</b>을 적어도 자동으로 인식합니다.</span>
+        </div>
+        <label class="wide">비고<textarea id="fNote" rows="2" placeholder="강사, 장소, 특이사항, 숙박 표기 등"></textarea></label>
+      </div>
+      <datalist id="programOptions"></datalist>
+      <datalist id="venueOptions"></datalist>
+      <details class="guide" open>
+        <summary>📋 표준 데이터 입력 기준</summary>
+        <ul>
+          <li><b>날짜</b> — <code>YYYY-MM-DD</code> (예: 2026-05-14). 달력에서 고르면 자동으로 맞춰집니다.</li>
+          <li><b>프로그램명</b> — 부서 표준 명칭으로 통일 (예: <code>충효예 인성교육</code>, <code>찾아가는 유교문화교실</code>). 숙박 프로그램은 <code>숙박</code>·<code>1박2일</code>·<code>2박3일</code> 표기를 함께 적습니다.</li>
+          <li><b>장소</b> — <code>어울마루</code>·<code>대학당</code>·<code>청연실</code>·<code>한옥연수원</code>·<code>찾아가는 교육(외부)</code> 중 선택, 목록에 없으면 직접 입력.</li>
+          <li><b>지역</b> — 충남 15개 시군 표준명(예: <code>천안시</code>, <code>부여군</code>), 도외는 <code>도외/기타</code>.</li>
+          <li><b>대상</b> — 어린이·청소년·성인·어르신·가족·교원/공무원·기타 중 선택.</li>
+          <li><b>인원</b> — 정수(명), 명단에 적힌 실제 참여 인원 기준.</li>
+          <li><b>만족도</b> — 5점 만점, 소수점 둘째 자리 (예: <code>4.62</code>).</li>
+          <li><b>NPS</b> — -100 ~ +100, 소수점 둘째 자리 (예: <code>45.45</code>). 추천자% − 비추천자%.</li>
+          <li><b>날짜·시간</b> — 모든 기록은 한국 시간(KST) 기준입니다.</li>
+        </ul>
+      </details>
+      <input type="hidden" id="fScanUrl">
+
+      <div class="scan-box">
+        <div class="scan-head">📷 스캔본으로 만족도·NPS 자동 인식 <span class="tag">설문지 · 만족도 조사지</span></div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="스캔본 파일 선택 또는 끌어다 놓기">
+          <div class="dz-icon">⬆</div>
+          <div class="dz-text">스캔본을 끌어다 놓거나 <u>파일 선택</u></div>
+          <div class="hint">JPG · PNG · PDF / 손글씨·동그라미·체크 표시까지 읽어 <b>만족도와 NPS만</b> 채웁니다.<br>날짜 · 프로그램명 · 지역 · 대상 · 인원은 직접 입력하세요.</div>
+          <input type="file" id="scanFile" accept="image/*,application/pdf" hidden>
+        </div>
+        <div class="scan-preview" id="scanPreview" hidden></div>
+        <div class="scan-status" id="scanStatus" hidden></div>
+        <div class="scan-actions">
+          <button type="button" class="btn small" id="btnRecognize">🔍 만족도·NPS 다시 인식</button>
+          <button type="button" class="btn small ghost" id="btnRemoveScan" hidden>첨부 삭제</button>
+        </div>
+      </div>
+
+      <div class="form-error" id="formError" hidden></div>
+      <div class="form-note" id="saveModeNote">저장하면 이 브라우저(데모 모드)에 기록됩니다. 연동 설정에서 Apps Script 주소를 넣으면 부서원과 실시간으로 공유됩니다.</div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="entryModal">취소</button>
+        <button type="submit" class="btn primary" id="btnSave">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ 목표 설정 모달 ══════════ -->
+<div class="modal" id="targetModal" hidden>
+  <div class="modal-backdrop" data-close="targetModal"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="targetTitle">
+    <div class="modal-head">
+      <h3 id="targetTitle">🎯 연간 목표 설정</h3>
+      <button type="button" class="icon-btn" data-close="targetModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="goal-year">
+        <label for="tYear">목표 연도</label>
+        <select id="tYear"></select>
+        <span class="hint">연도별로 따로 저장됩니다. 대시보드의 연도 필터와 같은 연도의 목표로 달성률을 계산합니다.</span>
+      </div>
+      <div class="goal-all">
+        <label>전체 목표 횟수(회)<input type="number" id="tAllCount" min="0" step="1" placeholder="예: 45"></label>
+        <label>전체 목표 인원(명)<input type="number" id="tAllPersons" min="0" step="1" placeholder="예: 1500"></label>
+      </div>
+      <div class="goal-table">
+        <div class="goal-row head"><div>프로그램</div><div style="text-align:right">목표 횟수</div><div style="text-align:right">목표 인원</div></div>
+        <div id="tProgramRows"></div>
+      </div>
+      <div class="goal-note">프로그램 목표를 비워 두면 프로그램별 달성률은 <b>-</b> 로 표시됩니다. 목표를 0으로 두면 달성률을 계산하지 않습니다. 입력값은 저장 즉시 요약 KPI와 프로그램별 표에 반영됩니다.</div>
+      <div class="status-line" id="tStatus" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="targetModal">취소</button>
+        <button type="button" class="btn primary" id="btnSaveTargets">목표 저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ 연동 설정 모달 ══════════ -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-backdrop" data-close="settingsModal"></div>
+  <div class="modal-card narrow" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h3 id="settingsTitle">⚙️ 연동 설정</h3>
+      <button type="button" class="icon-btn" data-close="settingsModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="sApi">Google Apps Script 웹앱 URL</label>
+          <input type="text" id="sApi" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off" spellcheck="false">
+          <div class="desc">구글 시트에 붙인 Apps Script를 <b>웹앱 · 액세스: 모든 사용자</b>로 배포하면 나오는 주소입니다. 넣으면 부서원 모두가 같은 데이터를 보고, 30초마다 자동으로 새로고침합니다.</div>
+        </div>
+        <div class="field">
+          <label for="sKey">Gemini API 키 (스캔 만족도·NPS 인식 · 선택)</label>
+          <div class="key-row">
+            <input type="password" id="sKey" placeholder="AIza..." autocomplete="off" spellcheck="false">
+            <button type="button" class="btn small" id="sKeyToggle">보기</button>
+          </div>
+          <div class="desc">Google AI Studio에서 무료로 발급합니다. 키가 없어도 입력·집계·내보내기는 모두 동작하고, 스캔 자동 인식만 꺼집니다. 키는 이 브라우저에만 저장됩니다.</div>
+        </div>
+        <div class="status-line" id="sStatus" hidden></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary" id="btnSaveSettings">저장</button>
+          <button type="button" class="btn" id="btnTestConn">연결 테스트</button>
+          <button type="button" class="btn" id="btnDisconnect">연동 해제(데모)</button>
+        </div>
+        <div class="danger-zone">
+          <button type="button" class="btn small danger" id="btnResetDemo">예시 데이터로 되돌리기</button>
+          <span class="hint small">데모 모드에서 입력한 내용을 지우고 예시 21건으로 복구합니다.</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="settingsModal">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastArea" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ════════════════════════════════════════════════════════════
+   CORE LOGIC — 화면과 무관한 순수 계산 (검증 스크립트가 이 블록을 실행)
+   ════════════════════════════════════════════════════════════ */
+/* ==== CORE_START ==== */
+var REGIONS = ['천안시','공주시','보령시','아산시','서산시','논산시','계룡시','당진시','금산군','부여군','서천군','청양군','홍성군','예산군','태안군'];
+var REGION_EXTRA = '도외/기타';
+var ALL_REGIONS = REGIONS.concat([REGION_EXTRA]);
+var TARGETS = ['어린이','청소년','성인','어르신','가족','교원/공무원','기타'];
+var PROGRAM_SUGGEST = ['충효예 인성교육','찾아가는 유교문화교실','청소년 인문학당','전통예절 체험','어르신 인문교실','가족 유교문화 캠프','교원 직무연수','평생교육 포럼'];
+var CSV_HEADER = ['ID','날짜','프로그램명','장소','지역','대상','인원','만족도','NPS','숙박박수','스캔링크','비고','수정일시'];
+var VENUES = ['어울마루','대학당','청연실','한옥연수원'];
+var VENUE_ETC = '찾아가는 교육(외부)';
+var VENUE_OPTIONS = VENUES.concat([VENUE_ETC, '기타']);
+/* 음력 명절 당일 (연도별). 출처 기준으로 고정 매핑. */
+var LUNAR_HOLIDAYS = {
+  '2022': { seollal:'2022-02-01', chuseok:'2022-09-10' },
+  '2023': { seollal:'2023-01-22', chuseok:'2023-09-29' },
+  '2024': { seollal:'2024-02-10', chuseok:'2024-09-17' },
+  '2025': { seollal:'2025-01-29', chuseok:'2025-10-06' },
+  '2026': { seollal:'2026-02-17', chuseok:'2026-09-25' },
+  '2027': { seollal:'2027-02-07', chuseok:'2027-09-15' },
+  '2028': { seollal:'2028-01-26', chuseok:'2028-10-03' }
+};
+/* 가용 일수 시작일 예외: 한국유교문화진흥원 개원(2022년 10월) */
+var CALENDAR_START = { '2022': '2022-10-01' };
+function calendarStart(year){ return CALENDAR_START[String(year)] || (String(year) + '-01-01'); }
+
+function pad2(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
+
+/* 만족도는 소수점 셋째 자리에서 반올림해 둘째 자리까지 (4.625 → 4.63) */
+function round2(v){
+  if (v === null || v === undefined || v === '') return null;
+  var n = Number(v);
+  if (!isFinite(n)) return null;
+  return Math.round((n + (n >= 0 ? 1e-9 : -1e-9)) * 100) / 100;
+}
+function fmtSat(v){
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '-';
+  return Number(v).toFixed(2);
+}
+function fmtNps(v){
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '-';
+  var n = Number(v), s = Math.abs(n).toFixed(2);
+  if (n > 0) return '+' + s;
+  if (n < 0) return '-' + s;
+  return '0.00';
+}
+function fmtPct(v){
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '-';
+  return Number(v).toFixed(2) + '%';
+}
+function rateClass(v){
+  if (v === null || v === undefined || !isFinite(Number(v))) return '';
+  var n = Number(v);
+  if (n >= 100) return 'good';
+  if (n >= 70) return '';
+  return 'warn';
+}
+function npsClass(v){
+  if (v === null || v === undefined || !isFinite(Number(v))) return '';
+  var n = Number(v);
+  if (n >= 30) return 'nps-good';
+  if (n < 0) return 'nps-bad';
+  return 'nps-mid';
+}
+function fmtNum(n){
+  var raw = Math.round(Number(n) || 0);
+  var neg = raw < 0; var s = String(Math.abs(raw)); var out = '';
+  for (var i = 0; i < s.length; i++){ if (i > 0 && (s.length - i) % 3 === 0) out += ','; out += s.charAt(i); }
+  return (neg ? '-' : '') + out;
+}
+
+/* ── 날짜 유틸 (UTC 기준으로 일관 계산) ─────────────── */
+function isoOf(d){
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+}
+function isLeapYear(y){ return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+function daysInYear(y){ return isLeapYear(y) ? 366 : 365; }
+
+/* 연간 가용 일수: 기준 기간(1월 1일 ~ endISO, 없으면 12월 31일)에서
+   매주 월요일 ∪ 1월 1일 ∪ 설날 당일 ∪ 추석 당일을 제외한 일수.
+   월요일·명절이 겹치는 날은 Set 합집합으로 한 번만 제외한다.
+   입력된 최신 날짜까지만 집계하기 위해 endISO를 받는다. */
+function availableCalendar(year, endISO){
+  var y = Number(year);
+  var startISO = calendarStart(y);
+  var startUTC = Date.parse(startISO + 'T00:00:00Z');
+  var fullEndUTC = Date.UTC(y, 11, 31);
+  var endUTC = endISO ? Date.parse(endISO + 'T00:00:00Z') : fullEndUTC;
+  if (isNaN(endUTC) || endUTC < startUTC || endUTC > fullEndUTC) endUTC = fullEndUTC;
+  var lh = LUNAR_HOLIDAYS[String(y)] || {};
+  function scan(endMs){
+    var days = {}, mondays = 0, newYear = 0, seollal = 0, chuseok = 0;
+    var total = Math.round((endMs - startUTC) / 86400000) + 1;
+    for (var i = 0; i < total; i++){
+      var d = new Date(startUTC + i * 86400000);
+      var iso = isoOf(d);
+      var isMon = d.getUTCDay() === 1;
+      var isNY = iso === y + '-01-01';
+      var isSL = !!(lh.seollal && iso === lh.seollal);
+      var isCK = !!(lh.chuseok && iso === lh.chuseok);
+      if (isMon) mondays++;
+      if (isNY) newYear++;
+      if (isSL) seollal++;
+      if (isCK) chuseok++;
+      if (!(isMon || isNY || isSL || isCK)) days[iso] = 1;
+    }
+    var available = 0;
+    for (var k in days){ if (Object.prototype.hasOwnProperty.call(days, k)) available++; }
+    return { total: total, available: available, excluded: total - available, mondays: mondays, newYear: newYear, seollal: seollal, chuseok: chuseok, days: days };
+  }
+  var cur = scan(endUTC);
+  var full = (endUTC === fullEndUTC) ? cur : scan(fullEndUTC);
+  var endLabel = isoOf(new Date(endUTC));
+  return {
+    year: y,
+    start: startISO,
+    end: endLabel,
+    isFullYear: endUTC === fullEndUTC,
+    total: cur.total,
+    available: cur.available,
+    excluded: cur.excluded,
+    mondays: cur.mondays,
+    newYear: cur.newYear,
+    seollal: cur.seollal,
+    chuseok: cur.chuseok,
+    days: cur.days,
+    fullTotal: full.total,
+    fullAvailable: full.available,
+    hasLunar: !!(lh.seollal || lh.chuseok)
+  };
+}
+
+/* 입력된 실적 중 해당 연도의 최신 날짜 (없으면 '') */
+function maxDateOf(rows, year){
+  var max = '';
+  (rows || []).forEach(function(r){
+    if (String(r.date || '').slice(0, 4) !== String(year)) return;
+    if (r.date > max) max = r.date;
+  });
+  return max;
+}
+
+/* ── 장소·숙박 ─────────────────────────────────── */
+function normalizeVenue(v){
+  var s = String(v === null || v === undefined ? '' : v).replace(/\s+/g, '');
+  if (!s) return '';
+  var i;
+  for (i = 0; i < VENUES.length; i++){ if (s.indexOf(VENUES[i]) >= 0) return VENUES[i]; }
+  if (/어울마루|어울/.test(s)) return '어울마루';
+  if (/대학당/.test(s)) return '대학당';
+  if (/청연실|청연/.test(s)) return '청연실';
+  if (/한옥/.test(s)) return '한옥연수원';
+  if (/찾아가는|외부|출장|타기관|방문/.test(s)) return VENUE_ETC;
+  if (/^기타$/.test(s)) return '기타';
+  return String(v).trim();
+}
+
+/* 숙박 박수: 입력값 → 프로그램명·비고의 "N박"·"1박2일"·"숙박" 표기 순으로 판독 */
+function detectStayNights(r){
+  if (!r) return 0;
+  var explicit = toNum(r.stayNights !== undefined ? r.stayNights : r.nights);
+  if (explicit !== null && explicit > 0) return Math.min(30, Math.round(explicit));
+  var text = String(r.program || '') + ' ' + String(r.note || '');
+  var m = text.match(/(\d+)\s*박/);
+  if (m) return Math.min(30, Number(m[1]));
+  if (/숙박|연수원|1박\s*2일/.test(text)) return 1;
+  return 0;
+}
+function isStayRow(r){ return detectStayNights(r) > 0; }
+/* 숙박 N박 → 시작일부터 N일(숙박 일수)을 사용일로 펼친다. */
+function stayDateList(r){
+  if (!r || !r.date) return [];
+  var nights = detectStayNights(r);
+  if (nights <= 0) return [r.date];
+  var base = Date.parse(r.date + 'T00:00:00Z');
+  if (isNaN(base)) return [r.date];
+  var out = [];
+  for (var i = 0; i < nights; i++) out.push(isoOf(new Date(base + i * 86400000)));
+  return out;
+}
+function mentionsVenue(r, venue){
+  var hay = String(r.venue || '') + ' ' + String(r.program || '') + ' ' + String(r.note || '');
+  if (venue === '한옥연수원') return hay.indexOf('한옥') >= 0 || hay.indexOf('연수원') >= 0 || isStayRow(r);
+  return hay.indexOf(venue) >= 0;
+}
+
+/* 시설 가동률: 사용 일수(고유 날짜) / 가용 일수 (기준 기간 ∩ 가용일) */
+function facilityStats(rows, year, endISO){
+  var cal = availableCalendar(year, endISO);
+  return VENUES.map(function(v){
+    var usedSet = {}, outsideSet = {};
+    rows.forEach(function(r){
+      if (String(r.date || '').slice(0, 4) !== String(year)) return;
+      if (!mentionsVenue(r, v)) return;
+      var list = (v === '한옥연수원') ? stayDateList(r) : [r.date];
+      list.forEach(function(d){
+        if (!d) return;
+        if (cal.days[d]) usedSet[d] = 1;
+        else outsideSet[d] = 1;
+      });
+    });
+    var used = Object.keys(usedSet).length;
+    var outside = Object.keys(outsideSet).length;
+    return {
+      name: v,
+      used: used,
+      outside: outside,
+      available: cal.available,
+      rate: cal.available ? round2(used / cal.available * 100) : null,
+      annualRate: cal.fullAvailable ? round2(used / cal.fullAvailable * 100) : null,
+      calendar: cal
+    };
+  });
+}
+
+function toNum(v){
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  var s = String(v).replace(/,/g, '').replace(/[^0-9.\-]/g, '').trim();
+  if (s === '' || s === '-' || s === '.' || s === '-.') return null;
+  var n = Number(s);
+  return isFinite(n) ? n : null;
+}
+
+function normalizeDate(v){
+  if (v === null || v === undefined || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime())){
+    return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
+  }
+  var s = String(v).trim();
+  var m = s.match(/(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+  if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+  m = s.match(/^(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\.?$/);
+  if (m) return new Date().getFullYear() + '-' + pad2(m[1]) + '-' + pad2(m[2]);
+  return '';
+}
+
+function normalizeRegion(v){
+  var s = String(v === null || v === undefined ? '' : v).replace(/\s+/g, '');
+  if (!s) return '';
+  var i;
+  for (i = 0; i < REGIONS.length; i++){ if (s === REGIONS[i]) return REGIONS[i]; }
+  var body = s.replace(/[시군]$/, '');
+  for (i = 0; i < REGIONS.length; i++){
+    if (REGIONS[i].replace(/[시군]$/, '') === body) return REGIONS[i];
+  }
+  for (i = 0; i < REGIONS.length; i++){ if (s.indexOf(REGIONS[i]) >= 0) return REGIONS[i]; }
+  if (/도외|기타|타시도|타지역|서울|경기|대전|세종|충북|전북|전남|경북|경남|제주|인천|부산|대구|광주|울산|강원/.test(s)) return REGION_EXTRA;
+  return '';
+}
+
+var TARGET_ALIAS = [
+  ['교원/공무원', ['교원','교사','선생','공무원','공직','교직','직무연수','교육청','장학']],
+  ['어린이', ['어린이','유아','유치원','초등','아동','키즈']],
+  ['청소년', ['청소년','중학','고등','학생','청년']],
+  ['어르신', ['어르신','노인','경로','시니어','고령','장년']],
+  ['가족', ['가족','부모','자녀','함께','동반']],
+  ['성인', ['성인','일반인','일반','대학생','직장인','주민']],
+  ['기타', ['기타','단체','기관','혼합','복합','전체']]
+];
+function normalizeTarget(v){
+  var s = String(v === null || v === undefined ? '' : v).replace(/\s+/g, '');
+  if (!s) return '';
+  var i, j;
+  for (i = 0; i < TARGETS.length; i++){ if (s === TARGETS[i]) return TARGETS[i]; }
+  if (s.indexOf('대학생') >= 0) return '성인';
+  for (i = 0; i < TARGET_ALIAS.length; i++){
+    for (j = 0; j < TARGET_ALIAS[i][1].length; j++){
+      if (s.indexOf(TARGET_ALIAS[i][1][j]) >= 0) return TARGET_ALIAS[i][0];
+    }
+  }
+  return '';
+}
+
+function normalizeRow(r){
+  r = r || {};
+  var sat = toNum(r.satisfaction !== undefined ? r.satisfaction : r.sat);
+  if (sat !== null){
+    if (sat > 5 && sat <= 100) sat = sat / 20;   /* 100점 만점 → 5점 만점 */
+    if (sat < 0) sat = null;
+    if (sat > 5) sat = 5;
+    sat = sat === null ? null : round2(sat);
+  }
+  var nps = toNum(r.nps !== undefined ? r.nps : r.NPS);
+  if (nps !== null){
+    if (nps < -100) nps = -100;
+    if (nps > 100) nps = 100;
+    nps = round2(nps);
+  }
+  var c = toNum(r.count !== undefined ? r.count : r.persons);
+  if (c === null || c < 0) c = 0;
+  var stay = toNum(r.stayNights !== undefined ? r.stayNights : r.nights);
+  if (stay === null || stay < 0) stay = 0;
+  stay = Math.min(30, Math.round(stay));
+  return {
+    id: String(r.id === undefined || r.id === null ? '' : r.id),
+    date: normalizeDate(r.date),
+    program: String(r.program === undefined || r.program === null ? '' : r.program).trim(),
+    venue: normalizeVenue(r.venue !== undefined ? r.venue : r.place),
+    region: normalizeRegion(r.region),
+    target: normalizeTarget(r.target),
+    count: Math.round(c),
+    satisfaction: sat,
+    nps: nps,
+    stayNights: stay,
+    scanUrl: String(r.scanUrl === undefined || r.scanUrl === null ? '' : r.scanUrl),
+    note: String(r.note === undefined || r.note === null ? '' : r.note).trim(),
+    updated: String(r.updated === undefined || r.updated === null ? '' : r.updated)
+  };
+}
+function normalizeRows(list){
+  if (!Array.isArray(list)) return [];
+  var out = [];
+  for (var i = 0; i < list.length; i++){
+    var row = normalizeRow(list[i]);
+    if (!row.id) row.id = 'r' + (i + 1) + '-' + Math.random().toString(36).slice(2, 8);
+    out.push(row);
+  }
+  return out;
+}
+
+function filterRows(rows, f){
+  f = f || {};
+  var q = String(f.q || '').toLowerCase().trim();
+  return rows.filter(function(r){
+    if (f.year && f.year !== 'all' && String(r.date).slice(0, 4) !== f.year) return false;
+    if (f.region && f.region !== 'all' && r.region !== f.region) return false;
+    if (f.target && f.target !== 'all' && r.target !== f.target) return false;
+    if (f.program && f.program !== 'all' && r.program !== f.program) return false;
+    if (q){
+      var hay = (r.program + ' ' + r.region + ' ' + r.target + ' ' + r.note).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function sortRows(rows){
+  return rows.slice().sort(function(a, b){
+    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+
+function summarize(rows){
+  var persons = 0, satSum = 0, satN = 0, npsSum = 0, npsN = 0, undated = 0, regionSeen = {};
+  rows.forEach(function(r){
+    persons += (r.count || 0);
+    if (r.satisfaction !== null && r.satisfaction !== undefined && isFinite(r.satisfaction)){ satSum += r.satisfaction; satN++; }
+    if (r.nps !== null && r.nps !== undefined && isFinite(r.nps)){ npsSum += r.nps; npsN++; }
+    if (r.region && REGIONS.indexOf(r.region) >= 0) regionSeen[r.region] = 1;
+    if (!r.date) undated++;
+  });
+  var covered = 0, k;
+  for (k in regionSeen){ if (Object.prototype.hasOwnProperty.call(regionSeen, k)) covered++; }
+  return {
+    count: rows.length,
+    persons: persons,
+    sat: satN ? round2(satSum / satN) : null,
+    satN: satN,
+    nps: npsN ? round2(npsSum / npsN) : null,
+    npsN: npsN,
+    regionsCovered: covered,
+    undated: undated,
+    perSession: rows.length ? round2(persons / rows.length) : 0
+  };
+}
+
+function monthStats(rows){
+  var out = [], m;
+  for (m = 1; m <= 12; m++) out.push({ month: m, count: 0, persons: 0, satSum: 0, satN: 0, sat: null, npsSum: 0, npsN: 0, nps: null });
+  rows.forEach(function(r){
+    if (!r.date || r.date.length < 7) return;
+    var mm = Number(r.date.slice(5, 7));
+    if (!mm || mm < 1 || mm > 12) return;
+    var o = out[mm - 1];
+    o.count++;
+    o.persons += (r.count || 0);
+    if (r.satisfaction !== null && r.satisfaction !== undefined && isFinite(r.satisfaction)){ o.satSum += r.satisfaction; o.satN++; }
+    if (r.nps !== null && r.nps !== undefined && isFinite(r.nps)){ o.npsSum += r.nps; o.npsN++; }
+  });
+  out.forEach(function(o){
+    o.sat = o.satN ? round2(o.satSum / o.satN) : null;
+    o.nps = o.npsN ? round2(o.npsSum / o.npsN) : null;
+  });
+  return out;
+}
+
+function regionStats(rows){
+  var map = {}, i;
+  for (i = 0; i < ALL_REGIONS.length; i++) map[ALL_REGIONS[i]] = { name: ALL_REGIONS[i], count: 0, persons: 0, satSum: 0, satN: 0, sat: null, npsSum: 0, npsN: 0, nps: null };
+  rows.forEach(function(r){
+    var name = (r.region && map[r.region]) ? r.region : REGION_EXTRA;
+    var o = map[name];
+    o.count++;
+    o.persons += (r.count || 0);
+    if (r.satisfaction !== null && r.satisfaction !== undefined && isFinite(r.satisfaction)){ o.satSum += r.satisfaction; o.satN++; }
+    if (r.nps !== null && r.nps !== undefined && isFinite(r.nps)){ o.npsSum += r.nps; o.npsN++; }
+  });
+  return ALL_REGIONS.map(function(n){
+    var o = map[n];
+    o.sat = o.satN ? round2(o.satSum / o.satN) : null;
+    o.nps = o.npsN ? round2(o.npsSum / o.npsN) : null;
+    return o;
+  });
+}
+
+function groupStats(rows, key){
+  var map = {}, total = rows.length;
+  rows.forEach(function(r){
+    var k = r[key] || '미지정';
+    if (!map[k]) map[k] = { name: k, count: 0, persons: 0, satSum: 0, satN: 0, sat: null, npsSum: 0, npsN: 0, nps: null };
+    var o = map[k];
+    o.count++;
+    o.persons += (r.count || 0);
+    if (r.satisfaction !== null && r.satisfaction !== undefined && isFinite(r.satisfaction)){ o.satSum += r.satisfaction; o.satN++; }
+    if (r.nps !== null && r.nps !== undefined && isFinite(r.nps)){ o.npsSum += r.nps; o.npsN++; }
+  });
+  var out = [];
+  for (var k in map){
+    if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
+    var o = map[k];
+    o.sat = o.satN ? round2(o.satSum / o.satN) : null;
+    o.nps = o.npsN ? round2(o.npsSum / o.npsN) : null;
+    o.ratio = total ? Math.round(o.count / total * 1000) / 10 : 0;
+    out.push(o);
+  }
+  out.sort(function(a, b){
+    if (b.count !== a.count) return b.count - a.count;
+    if (b.persons !== a.persons) return b.persons - a.persons;
+    return String(a.name).localeCompare(String(b.name), 'ko');
+  });
+  return out;
+}
+
+function yearsOf(rows){
+  var seen = {}, out = [];
+  rows.forEach(function(r){
+    var y = String(r.date || '').slice(0, 4);
+    if (/^\d{4}$/.test(y) && !seen[y]){ seen[y] = 1; out.push(y); }
+  });
+  out.sort(function(a, b){ return b.localeCompare(a); });
+  return out;
+}
+function uniquePrograms(rows){
+  var seen = {}, out = [];
+  rows.forEach(function(r){
+    var p = r.program;
+    if (p && !seen[p]){ seen[p] = 1; out.push(p); }
+  });
+  out.sort(function(a, b){ return a.localeCompare(b, 'ko'); });
+  return out;
+}
+
+/* 연간 목표: { '2026': { all:{count,persons}, programs:{ '프로그램':{count,persons} } } } */
+function targetSet(targets, year){
+  if (!targets || !year) return { all: null, programs: {} };
+  var t = targets[year];
+  if (!t) return { all: null, programs: {} };
+  return { all: t.all || null, programs: t.programs || {} };
+}
+function targetFor(targets, year, program){
+  var set = targetSet(targets, year);
+  if (!program || program === 'all') return set.all;
+  return set.programs[program] || null;
+}
+/* 목표 대비 달성률(%) — 소수점 둘째 자리. 목표가 없거나 0이면 null */
+function achieveRate(actual, target){
+  var t = toNum(target);
+  var a = toNum(actual);
+  if (t === null || t <= 0 || a === null) return null;
+  return round2(a / t * 100);
+}
+
+function csvCell(v){
+  var s = (v === null || v === undefined) ? '' : String(v);
+  if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function toCSV(rows){
+  var lines = [CSV_HEADER.map(csvCell).join(',')];
+  rows.forEach(function(r){
+    lines.push([
+      r.id, r.date, r.program, r.venue, r.region, r.target, r.count,
+      (r.satisfaction === null || r.satisfaction === undefined) ? '' : Number(r.satisfaction).toFixed(2),
+      (r.nps === null || r.nps === undefined) ? '' : Number(r.nps).toFixed(2),
+      (r.stayNights ? r.stayNights : ''),
+      r.scanUrl, r.note, r.updated
+    ].map(csvCell).join(','));
+  });
+  return '\ufeff' + lines.join('\r\n') + '\r\n';
+}
+/* ==== CORE_END ==== */
+
+/* ════════════════════════════════════════════════════════════
+   예시 데이터 (데모 모드) — 2026년 19건 + 2025년 2건
+   ════════════════════════════════════════════════════════════ */
+/* DEMO_START */
+var DEMO_RAW = [
+  { id:'d01', date:'2026-01-15', program:'충효예 인성교육', venue:'대학당', region:'공주시', target:'교원/공무원', count:32, satisfaction:4.62, nps:43.75, stayNights:0, note:'관내 초등 교원 대상' },
+  { id:'d02', date:'2026-02-05', program:'찾아가는 유교문화교실', venue:'찾아가는 교육(외부)', region:'논산시', target:'어르신', count:45, satisfaction:4.78, nps:55.56, stayNights:0, note:'경로당 순회' },
+  { id:'d03', date:'2026-02-20', program:'청소년 인문학당', venue:'어울마루', region:'천안시', target:'청소년', count:60, satisfaction:4.42, nps:26.67, stayNights:0, note:'고등학교 2개교 연합' },
+  { id:'d04', date:'2026-03-12', program:'전통예절 체험', venue:'어울마루', region:'부여군', target:'어린이', count:38, satisfaction:4.68, nps:null, stayNights:0, note:'초등 돌봄교실 연계' },
+  { id:'d05', date:'2026-04-08', program:'충효예 인성교육', venue:'대학당', region:'아산시', target:'성인', count:52, satisfaction:4.55, nps:38.46, stayNights:0, note:'' },
+  { id:'d06', date:'2026-04-23', program:'어르신 인문교실', venue:'청연실', region:'서산시', target:'어르신', count:41, satisfaction:4.92, nps:63.41, stayNights:0, note:'노인대학 연계' },
+  { id:'d07', date:'2026-05-14', program:'가족 유교문화 캠프', venue:'한옥연수원', region:'보령시', target:'가족', count:76, satisfaction:4.63, nps:50.00, stayNights:1, note:'1박2일 숙박' },
+  { id:'d08', date:'2026-05-28', program:'청소년 인문학당', venue:'어울마루', region:'홍성군', target:'청소년', count:58, satisfaction:4.31, nps:18.97, stayNights:0, note:'' },
+  { id:'d09', date:'2026-06-11', program:'전통예절 체험', venue:'어울마루', region:'예산군', target:'어린이', count:44, satisfaction:4.83, nps:null, stayNights:0, note:'한복 체험 포함' },
+  { id:'d10', date:'2026-06-25', program:'교원 직무연수', venue:'대학당', region:'공주시', target:'교원/공무원', count:28, satisfaction:4.24, nps:14.29, stayNights:0, note:'직무연수 6시간' },
+  { id:'d11', date:'2026-07-09', program:'찾아가는 유교문화교실', venue:'찾아가는 교육(외부)', region:'서천군', target:'어르신', count:36, satisfaction:4.71, nps:47.22, stayNights:0, note:'' },
+  { id:'d12', date:'2026-07-23', program:'가족 유교문화 캠프', venue:'한옥연수원', region:'태안군', target:'가족', count:82, satisfaction:4.52, nps:41.46, stayNights:1, note:'여름방학 특별 1박2일' },
+  { id:'d13', date:'2026-08-13', program:'청소년 인문학당', venue:'어울마루', region:'당진시', target:'청소년', count:64, satisfaction:4.38, nps:21.88, stayNights:0, note:'' },
+  { id:'d14', date:'2026-09-03', program:'충효예 인성교육', venue:'청연실', region:'금산군', target:'성인', count:47, satisfaction:4.66, nps:44.68, stayNights:0, note:'' },
+  { id:'d15', date:'2026-09-24', program:'어르신 인문교실', venue:'청연실', region:'청양군', target:'어르신', count:33, satisfaction:4.87, nps:57.58, stayNights:0, note:'읍면 순회' },
+  { id:'d16', date:'2026-10-15', program:'전통예절 체험', venue:'어울마루', region:'천안시', target:'어린이', count:55, satisfaction:4.49, nps:null, stayNights:0, note:'문화의 날 연계' },
+  { id:'d17', date:'2026-11-05', program:'평생교육 포럼', venue:'찾아가는 교육(외부)', region:'도외/기타', target:'성인', count:120, satisfaction:4.35, nps:12.50, stayNights:0, note:'서울 개최' },
+  { id:'d18', date:'2026-11-19', program:'찾아가는 유교문화교실', venue:'찾아가는 교육(외부)', region:'아산시', target:'성인', count:39, satisfaction:4.58, nps:35.90, stayNights:0, note:'' },
+  { id:'d19', date:'2026-12-10', program:'충효예 인성교육', venue:'한옥연수원', region:'보령시', target:'청소년', count:51, satisfaction:4.74, nps:52.94, stayNights:2, note:'숙박 2박3일' },
+  { id:'d20', date:'2025-10-16', program:'찾아가는 유교문화교실', venue:'어울마루', region:'부여군', target:'어르신', count:34, satisfaction:4.72, nps:44.12, stayNights:0, note:'2025년 실적' },
+  { id:'d21', date:'2025-11-20', program:'청소년 인문학당', venue:'청연실', region:'서산시', target:'청소년', count:57, satisfaction:4.18, nps:10.53, stayNights:0, note:'2025년 실적' }
+];
+/* DEMO_END */
+var SEED = normalizeRows(DEMO_RAW);
+
+/* 연간 목표 예시 (2026년) */
+var SEED_TARGETS = {
+  '2026': {
+    all: { count: 30, persons: 1300 },
+    programs: {
+      '충효예 인성교육': { count: 8, persons: 300 },
+      '찾아가는 유교문화교실': { count: 6, persons: 200 },
+      '청소년 인문학당': { count: 6, persons: 320 },
+      '전통예절 체험': { count: 6, persons: 260 },
+      '어르신 인문교실': { count: 5, persons: 180 },
+      '가족 유교문화 캠프': { count: 4, persons: 300 },
+      '교원 직무연수': { count: 3, persons: 100 },
+      '평생교육 포럼': { count: 2, persons: 150 }
+    }
+  }
+};
+
+/* ════════════════════════════════════════════════════════════
+   상태·저장소
+   ════════════════════════════════════════════════════════════ */
+var LS = { api:'edu-dashboard.api', key:'edu-dashboard.geminiKey', rows:'edu-dashboard.rows.v1', targets:'edu-dashboard.targets.v1' };
+var state = {
+  api:'', geminiKey:'', rows:[], targets:{}, connected:false, lastSync:null,
+  view:'all',
+  filters:{ year:'all', region:'all', program:'all', target:'all', q:'' },
+  barMetric:'persons', compareYears:3, editingId:null, scan:null
+};
+
+function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k, v){ try{ window.localStorage.setItem(k, v); }catch(e){} }
+function lsDel(k){ try{ window.localStorage.removeItem(k); }catch(e){} }
+
+/* ════════════════════════════════════════════════════════════
+   DOM 헬퍼
+   ════════════════════════════════════════════════════════════ */
+function $(sel, root){ return (root || document).querySelector(sel); }
+function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function escHtml(s){
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function escAttr(s){ return escHtml(s); }
+/* ── 한국 시간(KST, Asia/Seoul) 기준 날짜·시간 ─────────── */
+var WEEKDAYS = ['일','월','화','수','목','금','토'];
+function kstShift(base){
+  var d = base ? new Date(base.getTime()) : new Date();
+  return new Date(d.getTime() + 9 * 3600 * 1000);
+}
+function kstToday(){
+  var d = kstShift();
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+}
+function kstStamp(){
+  var d = kstShift();
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' ' +
+         pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ':' + pad2(d.getUTCSeconds());
+}
+function kstHM(base){
+  var d = kstShift(base);
+  return pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+function kstDateLabel(){
+  var d = kstShift();
+  return d.getUTCFullYear() + '년 ' + pad2(d.getUTCMonth() + 1) + '월 ' + pad2(d.getUTCDate()) + '일 (' +
+         WEEKDAYS[d.getUTCDay()] + ') KST';
+}
+function todayStr(){ return kstToday(); }
+function nowStamp(){ return kstStamp(); }
+function fileStamp(){
+  var d = kstShift();
+  return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + '-' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes());
+}
+function newId(){ return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function toast(msg, kind){
+  var area = $('#toastArea');
+  if (!area) return;
+  var el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.innerHTML = msg;
+  area.appendChild(el);
+  window.setTimeout(function(){
+    el.className += ' out';
+    window.setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 320);
+  }, 3600);
+}
+
+/* ════════════════════════════════════════════════════════════
+   모드 표시
+   ════════════════════════════════════════════════════════════ */
+function updateModeBadge(errMsg){
+  var badge = $('#modeBadge'), sync = $('#lastSync'), footer = $('#footerMode'), note = $('#saveModeNote');
+  if (state.api && state.connected){
+    badge.className = 'mode live';
+    badge.textContent = '● 구글 시트 연동';
+    sync.textContent = '마지막 동기화 ' + (state.lastSync ? kstHM(state.lastSync) + ' KST' : '-') + ' · 30초 자동';
+    footer.textContent = '구글 시트 연동 중 · 부서원과 실시간 공유';
+    if (note) note.textContent = '저장하면 구글 시트에 기록되고 부서원 화면에 30초 안에 반영됩니다.';
+  } else if (state.api && !state.connected){
+    badge.className = 'mode error';
+    badge.textContent = '● 연동 실패';
+    sync.textContent = errMsg ? String(errMsg).slice(0, 70) : '웹앱 주소를 확인해 주세요';
+    footer.textContent = '연동 실패 · 화면은 마지막으로 받은 데이터';
+    if (note) note.textContent = '지금은 데모 저장 모드입니다. 연동이 복구되면 구글 시트에 기록됩니다.';
+  } else {
+    badge.className = 'mode demo';
+    badge.textContent = '● 데모 모드';
+    sync.textContent = '로컬 저장 · 이 브라우저에만 보관';
+    footer.textContent = '데모 모드 · 이 브라우저에만 저장';
+    if (note) note.textContent = '저장하면 이 브라우저(데모 모드)에 기록됩니다. 연동 설정에서 Apps Script 주소를 넣으면 부서원과 실시간으로 공유됩니다.';
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   필터·옵션
+   ════════════════════════════════════════════════════════════ */
+function buildStaticOptions(){
+  $('#filterRegion').innerHTML = '<option value="all">전체 지역</option>' +
+    ALL_REGIONS.map(function(n){ return '<option value="' + escAttr(n) + '">' + escHtml(n) + '</option>'; }).join('');
+  $('#filterTarget').innerHTML = '<option value="all">전체 대상</option>' +
+    TARGETS.map(function(n){ return '<option value="' + escAttr(n) + '">' + escHtml(n) + '</option>'; }).join('');
+  $('#fRegion').innerHTML = '<option value="">선택</option>' +
+    ALL_REGIONS.map(function(n){ return '<option value="' + escAttr(n) + '">' + escHtml(n) + '</option>'; }).join('');
+  $('#fTarget').innerHTML = '<option value="">선택 안 함</option>' +
+    TARGETS.map(function(n){ return '<option value="' + escAttr(n) + '">' + escHtml(n) + '</option>'; }).join('');
+}
+
+function buildDataOptions(){
+  var years = yearsOf(state.rows);
+  var yearSel = $('#filterYear');
+  yearSel.innerHTML = '<option value="all">전체 기간</option>' +
+    years.map(function(y){ return '<option value="' + y + '">' + y + '년</option>'; }).join('');
+  if (state.filters.year !== 'all' && years.indexOf(state.filters.year) < 0) state.filters.year = 'all';
+  yearSel.value = state.filters.year;
+
+  var programs = uniquePrograms(state.rows);
+  var progSel = $('#filterProgram');
+  progSel.innerHTML = '<option value="all">전체 프로그램</option>' +
+    programs.map(function(p){ return '<option value="' + escAttr(p) + '">' + escHtml(p) + '</option>'; }).join('');
+  if (state.view !== 'all' && programs.indexOf(state.view) < 0) state.view = 'all';
+  if (state.filters.program !== 'all' && programs.indexOf(state.filters.program) < 0) state.filters.program = 'all';
+  progSel.value = state.filters.program;
+
+  var merged = programs.slice();
+  PROGRAM_SUGGEST.forEach(function(p){ if (merged.indexOf(p) < 0) merged.push(p); });
+  $('#programOptions').innerHTML = merged.map(function(p){ return '<option value="' + escAttr(p) + '"></option>'; }).join('');
+  $('#venueOptions').innerHTML = VENUE_OPTIONS.map(function(v){ return '<option value="' + escAttr(v) + '"></option>'; }).join('');
+}
+
+/* ════════════════════════════════════════════════════════════
+   탭
+   ════════════════════════════════════════════════════════════ */
+function tabItems(){
+  var programs = uniquePrograms(state.rows);
+  return [{ key:'all', label:'📊 전체 현황', count: state.rows.length }].concat(programs.map(function(p){
+    var n = 0;
+    state.rows.forEach(function(r){ if (r.program === p) n++; });
+    return { key:p, label:p, count:n };
+  }));
+}
+function renderTabs(){
+  var items = tabItems();
+  $('#tabList').innerHTML = items.map(function(it){
+    var on = state.view === it.key;
+    return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" ' +
+      'class="tab' + (it.key === 'all' ? ' all' : '') + (on ? ' on' : '') + '" data-view="' + escAttr(it.key) + '">' +
+      escHtml(it.label) + '<span class="n">' + it.count + '</span></button>';
+  }).join('');
+  var active = $('#tabList').querySelector('.tab.on');
+  if (active && active.scrollIntoView) {
+    try { active.scrollIntoView({ block:'nearest', inline:'nearest' }); } catch(e){}
+  }
+}
+function switchView(key){
+  state.view = key;
+  state.filters.program = key === 'all' ? 'all' : key;
+  $('#filterProgram').value = state.filters.program;
+  renderAll();
+}
+function stepView(delta){
+  var items = tabItems();
+  var idx = 0;
+  items.forEach(function(it, i){ if (it.key === state.view) idx = i; });
+  var next = (idx + delta + items.length) % items.length;
+  switchView(items[next].key);
+}
+
+/* ── 연도별 선택 버튼 ─────────────────────── */
+function renderYearBar(){
+  var el = $('#yearBar');
+  if (!el) return;
+  var ys = yearsOf(state.rows);
+  var html = '<span class="yb-label">연도</span>';
+  html += ys.map(function(y){
+    var n = 0;
+    state.rows.forEach(function(r){ if (String(r.date).slice(0, 4) === y) n++; });
+    var on = state.filters.year === y;
+    return '<button type="button" class="ybtn' + (on ? ' on' : '') + '" data-year="' + escAttr(y) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      escHtml(y) + '년<span class="n">' + n + '</span></button>';
+  }).join('');
+  var onAll = state.filters.year === 'all';
+  html += '<button type="button" class="ybtn' + (onAll ? ' on' : '') + '" data-year="all" aria-pressed="' + (onAll ? 'true' : 'false') + '">전체 연도<span class="n">' + state.rows.length + '</span></button>';
+  el.innerHTML = html;
+}
+
+/* ── 최근 3개년 비교 ─────────────────────── */
+function yearCompareData(){
+  var ys = yearsOf(state.rows);
+  if (state.compareYears !== 'all') ys = ys.slice(0, Number(state.compareYears) || 3);
+  return ys.reverse().map(function(y){
+    var rows = state.rows.filter(function(r){ return String(r.date).slice(0, 4) === y; });
+    var bd = maxDateOf(state.rows, y) || (y + '-12-31');
+    var fac = facilityStats(state.rows, y, bd);
+    var hanok = null;
+    fac.forEach(function(f){ if (f.name === '한옥연수원') hanok = f; });
+    return { year: y, s: summarize(rows), hanok: hanok, basis: bd };
+  });
+}
+
+function renderYearCompare(){
+  var data = yearCompareData();
+  var meta = $('#yearCompareMeta');
+  var title = $('#yearCompareTitle');
+  if (title) title.textContent = state.compareYears === 'all' ? '전체 연도 실적 비교' : '최근 ' + state.compareYears + '개년 실적 비교';
+  if (!data.length){
+    $('#yearCompareChart').innerHTML = '';
+    $('#yearCompareTable').innerHTML = '<div class="empty-state">연도별로 비교할 실적이 없습니다.</div>';
+    if (meta) meta.textContent = '';
+    return;
+  }
+  if (meta) meta.innerHTML = data.map(function(d){ return '<b>' + d.year + '</b>년(~' + escHtml(d.basis) + ')'; }).join(' · ');
+
+  var n = data.length;
+  var W = 900, H = 260, ml = 62, mr = 58, mt = 34, mb = 44;
+  var plotW = W - ml - mr, plotH = H - mt - mb;
+  var band = plotW / n;
+  var barW = Math.min(64, band * 0.42);
+  var bottom = mt + plotH;
+  var maxP = 1;
+  data.forEach(function(d){ if (d.s.persons > maxP) maxP = d.s.persons; });
+  var niceMax = niceCeil(maxP);
+  var y = function(v){ return mt + plotH - (v / niceMax) * plotH; };
+  var yS = function(v){ return mt + plotH - (Math.max(0, Math.min(5, v)) / 5) * plotH; };
+
+  var t = [];
+  t.push('<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="최근 3개년 실적 비교">');
+  t.push('<defs><linearGradient id="yearGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1f4e79"/><stop offset="100%" stop-color="#a8c6df"/></linearGradient></defs>');
+  for (var i = 0; i <= 5; i++){
+    var gv = niceMax * i / 5, gy = y(gv);
+    t.push('<line class="grid" x1="' + ml + '" y1="' + gy.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + gy.toFixed(1) + '"/>');
+    t.push('<text class="axis-l" x="' + (ml - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end">' + fmtNum(Math.round(gv)) + '</text>');
+    t.push('<text class="axis-r" x="' + (W - mr + 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="start">' + i + '</text>');
+  }
+  t.push('<text class="axis-title" x="' + (W - mr + 10) + '" y="' + (mt - 12) + '" text-anchor="start">만족도</text>');
+
+  data.forEach(function(d, idx){
+    var cx = ml + band * idx + band / 2;
+    var by = y(d.s.persons);
+    if (d.s.persons > 0){
+      t.push('<rect class="bar" x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="4" fill="url(#yearGrad)">' +
+        '<title>' + d.year + '년 — ' + d.s.count + '회 · ' + fmtNum(d.s.persons) + '명 · 만족도 ' + fmtSat(d.s.sat) + ' · NPS ' + fmtNps(d.s.nps) + '</title></rect>');
+    }
+    t.push('<text class="xlabel" x="' + cx.toFixed(1) + '" y="' + (bottom + 22) + '" text-anchor="middle">' + d.year + '년</text>');
+    if (d.s.sat !== null){
+      var cy = yS(d.s.sat);
+      t.push('<circle class="sat-dot" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4"><title>' + d.year + '년 평균 만족도 ' + fmtSat(d.s.sat) + '</title></circle>');
+      t.push('<text class="sat-label" x="' + cx.toFixed(1) + '" y="' + (cy - 11).toFixed(1) + '" text-anchor="middle">' + fmtSat(d.s.sat) + '</text>');
+    }
+  });
+  if (n > 1){
+    var dpath = '';
+    data.forEach(function(d, idx){
+      if (d.s.sat === null) return;
+      var cx = ml + band * idx + band / 2, cy = yS(d.s.sat);
+      dpath += (dpath ? 'L' : 'M') + cx.toFixed(1) + ',' + cy.toFixed(1);
+    });
+    if (dpath) t.push('<path class="sat-line" d="' + dpath + '" fill="none"/>');
+  }
+  t.push('<g class="legend"><rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#yearGrad)"/><text x="' + (ml + 18) + '" y="19">참여 인원(명)</text>' +
+    '<line x1="' + (ml + 120) + '" y1="15" x2="' + (ml + 148) + '" y2="15" class="sat-line"/><circle cx="' + (ml + 134) + '" cy="15" r="4" class="sat-dot"/>' +
+    '<text x="' + (ml + 156) + '" y="19">평균 만족도(5점)</text></g>');
+  t.push('</svg>');
+  $('#yearCompareChart').innerHTML = t.join('');
+
+  var maxPersons = 1;
+  data.forEach(function(d){ if (d.s.persons > maxPersons) maxPersons = d.s.persons; });
+  var rows = data.map(function(d){
+    var w = Math.round(d.s.persons / maxPersons * 100);
+    return '<tr>' +
+      '<td class="strong">' + d.year + '년<span class="sub">' + escHtml(d.basis) + '까지</span></td>' +
+      '<td class="num">' + fmtNum(d.s.count) + '회</td>' +
+      '<td class="num">' + fmtNum(d.s.persons) + '명</td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + w + '%</span></div></td>' +
+      '<td class="num strong">' + fmtSat(d.s.sat) + '</td>' +
+      '<td class="num strong ' + npsClass(d.s.nps) + '">' + fmtNps(d.s.nps) + '</td>' +
+      '<td class="num strong">' + (d.hanok ? Number(d.hanok.rate).toFixed(2) + '%' : '-') + '</td>' +
+      '<td class="num">' + (d.hanok ? fmtNum(d.hanok.used) + ' / ' + fmtNum(d.hanok.available) : '-') + '</td>' +
+      '</tr>';
+  }).join('');
+  $('#yearCompareTable').innerHTML = '<table class="tbl"><thead><tr>' +
+    '<th>연도</th><th class="num">교육 횟수</th><th class="num">참여 인원</th><th>인원 비중</th>' +
+    '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th class="num">한옥연수원 가동률</th><th class="num">사용/가용</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<p class="hint small">각 연도의 마지막 입력일까지를 기준으로 계산했습니다. 가동률 분모는 시작일(2022년은 개원 시점인 10월 1일)~기준일에서 월·신정·설·추석을 뺀 일수입니다.</p>';
+}
+
+/* ════════════════════════════════════════════════════════════
+   렌더링
+   ════════════════════════════════════════════════════════════ */
+function currentRows(){ return filterRows(state.rows, state.filters); }
+
+/* 기준일 = 현재 보기(전체/프로그램)에서 가장 최신 입력 날짜 */
+function basisScopeRows(){
+  var prog = state.view !== 'all' ? state.view : state.filters.program;
+  return state.rows.filter(function(r){
+    if (state.filters.year !== 'all' && String(r.date).slice(0, 4) !== state.filters.year) return false;
+    if (prog !== 'all' && r.program !== prog) return false;
+    return true;
+  });
+}
+function basisDate(){
+  var rows = basisScopeRows(), max = '';
+  rows.forEach(function(r){ if (r.date > max) max = r.date; });
+  return max || kstToday();
+}
+function basisYear(){ return basisDate().slice(0, 4); }
+function basisNote(){
+  var d = basisDate();
+  var who = state.view === 'all' ? '전체 최신 입력일 기준' : '「' + state.view + '」 최신 입력일 기준';
+  return { date: d, text: '기준일 ' + d + ' (' + who + ')' };
+}
+function periodRangeText(){
+  return calendarStart(basisYear()) + ' ~ ' + basisDate();
+}
+function goalYear(){ return basisYear(); }
+function goalTarget(program){
+  return targetFor(state.targets, goalYear(), program || null);
+}
+
+function periodText(){
+  var f = state.filters, bits = [];
+  bits.push(f.year === 'all' ? '전체 기간' : f.year + '년');
+  if (f.region !== 'all') bits.push(f.region);
+  if (f.program !== 'all') bits.push(f.program);
+  if (f.target !== 'all') bits.push(f.target);
+  if (f.q) bits.push('“' + f.q + '”');
+  return bits.join(' · ');
+}
+
+function renderAll(){
+  var rows = sortRows(currentRows());
+  renderTabs();
+  var isProgram = state.view !== 'all';
+  $('#summary').hidden = isProgram;
+  $('#programKpi').hidden = !isProgram;
+  $('#programPanel').hidden = isProgram;
+  $('#monthlyHeading').textContent = isProgram ? '월별 추이 · ' + state.view : '월별 추이';
+  $('#regionHeading').textContent = isProgram ? '15개 시군 분포 · ' + state.view : '충남 15개 시군 한눈에 보기';
+  $('#listHeading').textContent = isProgram ? '실적 목록 · ' + state.view : '실적 목록';
+
+  var b = basisNote();
+  var banner = $('#periodBanner');
+  if (banner){
+    banner.innerHTML = '📅 집계 기준 기간 <b>' + escHtml(periodRangeText()) + '</b> · ' + escHtml(b.text) +
+      ' <span class="hint">· 시설 가동률도 같은 기간 기준이며 연간 전체(12/31) 수치를 작게 병기</span>';
+  }
+
+  if (isProgram) renderProgramKpi(rows);
+  else renderSummary(rows);
+  renderYearBar();
+  renderFacilities();
+  $('#yearComparePanel').hidden = isProgram;
+  if (!isProgram) renderYearCompare();
+  renderMonthly(rows);
+  renderRegions(rows);
+  if (!isProgram) renderProgramTable(rows);
+  renderGroupTable($('#targetTable'), groupStats(rows, 'target'), '대상', false, false);
+  renderList(rows);
+  renderChips();
+}
+
+function starHtml(v){
+  var pct = (v === null || v === undefined) ? 0 : Math.max(0, Math.min(100, (Number(v) / 5) * 100));
+  return '<span class="stars" aria-hidden="true"><span class="stars-bg">★★★★★</span>' +
+         '<span class="stars-fg" style="width:' + pct.toFixed(1) + '%">★★★★★</span></span>';
+}
+
+/* 시설·강의실 가동률 — 기준일까지의 가용일 기준 */
+function renderFacilities(){
+  var rows = basisScopeRows();
+  var bd = basisDate();
+  var y = bd.slice(0, 4);
+  var cal = availableCalendar(y, bd);
+  var stats = facilityStats(rows, y, bd);
+  var who = state.view === 'all' ? '전체' : '「' + state.view + '」';
+  $('#facilityMeta').innerHTML = '기준일 <b>' + escHtml(bd) + '</b> (' + escHtml(who) + ' 최신 입력일) · ' +
+    escHtml(cal.start) + '~' + escHtml(bd) + ' 가용 <b>' + fmtNum(cal.available) + '일</b>' +
+    ' <span class="hint">(전체 ' + cal.total + '일 − 월 ' + cal.mondays + '·신정 ' + cal.newYear + '·설 ' + cal.seollal + '·추석 ' + cal.chuseok + ')</span>';
+  $('#facilityGrid').innerHTML = stats.map(function(s){
+    return '<div class="facility-card">' +
+      '<div class="fc-top"><span class="fc-name">' + escHtml(s.name) + '</span>' +
+        '<span class="fc-tag">' + (s.name === '한옥연수원' ? '숙박' : '강의실') + '</span></div>' +
+      '<div class="fc-rate">' + (s.rate === null ? '-' : Number(s.rate).toFixed(2)) + '<span>%</span></div>' +
+      '<div class="fc-sub">사용 <b>' + fmtNum(s.used) + '일</b> / 가용 ' + fmtNum(s.available) + '일</div>' +
+      '<div class="progress"><i style="width:' + (s.rate === null ? 0 : Math.max(2, Math.min(100, s.rate))) + '%"></i></div>' +
+      '<div class="fc-foot">연간 전체(12/31) 기준 ' + fmtPct(s.annualRate) +
+        (s.outside ? ' · 가용일 외 ' + s.outside + '일' : '') + '</div>' +
+      '</div>';
+  }).join('');
+  $('#facilityNote').innerHTML = '한옥연수원은 숙박 표기(<b>숙박</b>·<b>1박2일</b>·<b>N박</b>)가 있는 실적을 시작일부터 N일로 펼쳐 고유 날짜를 세고, 강의실은 해당 장소가 적힌 실적의 고유 날짜를 셉니다. ' +
+    '가용 일수는 ' + escHtml(cal.start) + ' ~ ' + escHtml(bd) + '에서 매주 월요일·신정·설 당일·추석 당일을 제외한 일수입니다.' +
+    (String(y) === '2022' ? ' (2022년은 개원 시점인 10월 1일부터 계산)' : '');
+}
+
+function renderSummary(rows){
+  var s = summarize(rows);
+  var rs = regionStats(rows);
+  var covered = rs.filter(function(r){ return REGIONS.indexOf(r.name) >= 0 && r.count > 0; });
+  var coveredNames = covered.map(function(r){ return r.name; });
+  var missing = REGIONS.filter(function(n){ return coveredNames.indexOf(n) < 0; });
+  var pctCovered = Math.round(covered.length / REGIONS.length * 1000) / 10;
+  var period = periodText();
+  var gy = goalYear();
+  var tAll = goalTarget(null) || {};
+  var rateCount = achieveRate(s.count, tAll.count);
+  var ratePersons = achieveRate(s.persons, tAll.persons);
+
+  var html = '';
+  html += '<div class="stat c1">' +
+    '<div class="stat-label">총 교육 횟수</div>' +
+    '<div class="stat-value">' + fmtNum(s.count) + '<span class="unit">회</span></div>' +
+    (rateCount !== null
+      ? '<div class="stat-sub">' + gy + '년 목표 ' + fmtNum(tAll.count) + '회 · 달성률 <b class="rate ' + rateClass(rateCount) + '">' + fmtPct(rateCount) + '</b></div>' +
+        '<div class="progress blue"><i style="width:' + Math.min(100, Math.max(0, rateCount)) + '%"></i></div>'
+      : '<div class="stat-sub">' + escHtml(period) + ' · 목표 미설정</div>') +
+    (s.undated ? '<div class="stat-sub warn">날짜 미입력 ' + s.undated + '건은 월별 집계에서 제외</div>' : '') +
+    '</div>';
+
+  html += '<div class="stat c2">' +
+    '<div class="stat-label">총 참여 인원</div>' +
+    '<div class="stat-value">' + fmtNum(s.persons) + '<span class="unit">명</span></div>' +
+    (ratePersons !== null
+      ? '<div class="stat-sub">' + gy + '년 목표 ' + fmtNum(tAll.persons) + '명 · 달성률 <b class="rate ' + rateClass(ratePersons) + '">' + fmtPct(ratePersons) + '</b></div>' +
+        '<div class="progress blue"><i style="width:' + Math.min(100, Math.max(0, ratePersons)) + '%"></i></div>'
+      : '<div class="stat-sub">건당 평균 ' + fmtNum(s.perSession) + '명</div>') +
+    '<div class="stat-foot">건당 평균 ' + fmtNum(s.perSession) + '명</div>' +
+    '</div>';
+
+  html += '<div class="stat c3">' +
+    '<div class="stat-label">평균 만족도 (5점 만점)</div>' +
+    '<div class="stat-value">' + fmtSat(s.sat) + '<span class="unit">/ 5.00</span></div>' +
+    '<div class="stat-sub">' + starHtml(s.sat) + ' &nbsp;응답 ' + fmtNum(s.satN) + '건 기준</div>' +
+    '</div>';
+
+  html += '<div class="stat c4">' +
+    '<div class="stat-label">평균 NPS (-100 ~ +100)</div>' +
+    '<div class="stat-value ' + npsClass(s.nps) + '">' + fmtNps(s.nps) + '</div>' +
+    '<div class="stat-sub">NPS 입력 ' + fmtNum(s.npsN) + '건 기준 · 추천자% − 비추천자%</div>' +
+    '</div>';
+
+  html += '<div class="stat c5">' +
+    '<div class="stat-label">충남 15개 시군 달성</div>' +
+    '<div class="stat-value">' + covered.length + '<span class="unit">/ ' + REGIONS.length + '개 시군</span></div>' +
+    '<div class="progress"><i style="width:' + pctCovered + '%"></i></div>' +
+    '<div class="stat-foot">' + (missing.length ? '미실시: ' + escHtml(missing.join(', ')) : '15개 시군 모두 실시') + '</div>' +
+    '</div>';
+
+  $('#summary').innerHTML = html;
+}
+
+function renderProgramKpi(rows){
+  var s = summarize(rows);
+  var rs = regionStats(rows);
+  var covered = rs.filter(function(r){ return REGIONS.indexOf(r.name) >= 0 && r.count > 0; });
+  var coveredNames = covered.map(function(r){ return r.name; });
+  var missing = REGIONS.filter(function(n){ return coveredNames.indexOf(n) < 0; });
+  var gy = goalYear();
+  var t = goalTarget(state.view) || {};
+  var rateCount = achieveRate(s.count, t.count);
+  var ratePersons = achieveRate(s.persons, t.persons);
+
+  var html = '';
+  html += '<div class="stat c1">' +
+    '<div class="stat-label">교육 횟수</div>' +
+    '<div class="stat-value">' + fmtNum(s.count) + '<span class="unit">회</span></div>' +
+    (rateCount !== null
+      ? '<div class="stat-sub">' + gy + '년 목표 ' + fmtNum(t.count) + '회 · 달성률 <b class="rate ' + rateClass(rateCount) + '">' + fmtPct(rateCount) + '</b></div>' +
+        '<div class="progress blue"><i style="width:' + Math.min(100, Math.max(0, rateCount)) + '%"></i></div>'
+      : '<div class="stat-sub">프로그램 목표 미설정 · 🎯 목표 설정에서 입력</div>') +
+    '</div>';
+  html += '<div class="stat c2">' +
+    '<div class="stat-label">참여 인원</div>' +
+    '<div class="stat-value">' + fmtNum(s.persons) + '<span class="unit">명</span></div>' +
+    (ratePersons !== null
+      ? '<div class="stat-sub">' + gy + '년 목표 ' + fmtNum(t.persons) + '명 · 달성률 <b class="rate ' + rateClass(ratePersons) + '">' + fmtPct(ratePersons) + '</b></div>' +
+        '<div class="progress blue"><i style="width:' + Math.min(100, Math.max(0, ratePersons)) + '%"></i></div>'
+      : '<div class="stat-sub">건당 평균 ' + fmtNum(s.perSession) + '명</div>') +
+    '</div>';
+  html += '<div class="stat c3">' +
+    '<div class="stat-label">평균 만족도 (5점 만점)</div>' +
+    '<div class="stat-value">' + fmtSat(s.sat) + '<span class="unit">/ 5.00</span></div>' +
+    '<div class="stat-sub">' + starHtml(s.sat) + ' &nbsp;응답 ' + fmtNum(s.satN) + '건 기준</div>' +
+    '</div>';
+  html += '<div class="stat c4">' +
+    '<div class="stat-label">평균 NPS</div>' +
+    '<div class="stat-value ' + npsClass(s.nps) + '">' + fmtNps(s.nps) + '</div>' +
+    '<div class="stat-sub">NPS 입력 ' + fmtNum(s.npsN) + '건 기준</div>' +
+    '</div>';
+  html += '<div class="stat c5">' +
+    '<div class="stat-label">시군 분포 (15개 시군)</div>' +
+    '<div class="stat-value">' + covered.length + '<span class="unit">/ ' + REGIONS.length + '개 시군</span></div>' +
+    '<div class="stat-sub">' + (missing.length ? '미실시: ' + escHtml(missing.join(', ')) : '15개 시군 모두 실시') + '</div>' +
+    '</div>';
+  $('#programKpi').innerHTML = html;
+}
+
+function niceCeil(v){
+  if (!(v > 0)) return 1;
+  if (v <= 5) return 5;
+  var p = Math.pow(10, Math.floor(Math.log10(v)));
+  var n = v / p;
+  var step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return step * p;
+}
+
+function renderMonthly(rows){
+  var stats = monthStats(rows);
+  var basisMonth = Number(basisDate().slice(5, 7)) || 12;
+  if (basisMonth < 1 || basisMonth > 12) basisMonth = 12;
+  stats = stats.slice(0, basisMonth);
+  var monthCount = stats.length || 12;
+  var metric = state.barMetric;
+  var val = function(m){ return metric === 'count' ? m.count : m.persons; };
+  var maxV = 1;
+  stats.forEach(function(m){ if (val(m) > maxV) maxV = val(m); });
+  var niceMax = niceCeil(maxV);
+  var W = 900, H = 340, ml = 62, mr = 56, mt = 34, mb = 48;
+  var plotW = W - ml - mr, plotH = H - mt - mb;
+  var band = plotW / monthCount;
+  var barW = Math.min(38, band * 0.46);
+  var bottom = mt + plotH;
+  var y = function(v){ return mt + plotH - (v / niceMax) * plotH; };
+  var yS = function(v){ return mt + plotH - (Math.max(0, Math.min(5, v)) / 5) * plotH; };
+
+  var yearLabel = state.filters.year === 'all' ? '전체 기간 누적' : state.filters.year + '년';
+  $('#monthlyTitle').textContent = yearLabel + ' · 막대 ' + (metric === 'count' ? '교육 횟수' : '참여 인원') + ' / 선 평균 만족도(5점)';
+
+  if (!rows.length){
+    $('#monthlyChart').innerHTML = '<div class="empty-state">조건에 맞는 실적이 없습니다. 필터를 바꾸거나 실적을 입력해 주세요.</div>';
+    $('#monthlyTable').innerHTML = '';
+    return;
+  }
+
+  var t = [];
+  t.push('<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="월별 교육 실적 추이">');
+  t.push('<defs><linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">' +
+         '<stop offset="0%" stop-color="#2f6fa8"/><stop offset="100%" stop-color="#a8c6df"/></linearGradient></defs>');
+  for (var i = 0; i <= 5; i++){
+    var gv = niceMax * i / 5;
+    var gy = y(gv);
+    t.push('<line class="grid" x1="' + ml + '" y1="' + gy.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + gy.toFixed(1) + '"/>');
+    t.push('<text class="axis-l" x="' + (ml - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end">' + fmtNum(Math.round(gv)) + '</text>');
+    t.push('<text class="axis-r" x="' + (W - mr + 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="start">' + i + '</text>');
+  }
+  t.push('<text class="axis-title" x="' + (W - mr + 10) + '" y="' + (mt - 12) + '" text-anchor="start">만족도</text>');
+
+  stats.forEach(function(m, idx){
+    var v = val(m);
+    var x = ml + band * idx + (band - barW) / 2;
+    if (v > 0){
+      var by = y(v);
+      t.push('<rect class="bar" x="' + x.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) +
+             '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="3" fill="url(#barGrad)">' +
+             '<title>' + m.month + '월 · 교육 ' + m.count + '회 · 참여 ' + fmtNum(m.persons) + '명 · 만족도 ' + fmtSat(m.sat) + ' · NPS ' + fmtNps(m.nps) + '</title></rect>');
+    }
+    t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 22) + '" text-anchor="middle">' + m.month + '월</text>');
+  });
+
+  var d = '', started = false, pts = [];
+  stats.forEach(function(m, idx){
+    if (m.sat === null){ started = false; return; }
+    var cx = ml + band * idx + band / 2;
+    var cy = yS(m.sat);
+    pts.push({ cx: cx, cy: cy, m: m });
+    d += (started ? 'L' : 'M') + cx.toFixed(1) + ',' + cy.toFixed(1);
+    started = true;
+  });
+  if (d) t.push('<path class="sat-line" d="' + d + '" fill="none"/>');
+  pts.forEach(function(p){
+    t.push('<circle class="sat-dot" cx="' + p.cx.toFixed(1) + '" cy="' + p.cy.toFixed(1) + '" r="4">' +
+           '<title>' + p.m.month + '월 평균 만족도 ' + fmtSat(p.m.sat) + ' (' + p.m.satN + '건)</title></circle>');
+    t.push('<text class="sat-label" x="' + p.cx.toFixed(1) + '" y="' + (p.cy - 11).toFixed(1) + '" text-anchor="middle">' + fmtSat(p.m.sat) + '</text>');
+  });
+
+  t.push('<g class="legend">' +
+    '<rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#barGrad)"/>' +
+    '<text x="' + (ml + 18) + '" y="19">' + (metric === 'count' ? '교육 횟수(회)' : '참여 인원(명)') + '</text>' +
+    '<line x1="' + (ml + 130) + '" y1="15" x2="' + (ml + 158) + '" y2="15" class="sat-line"/>' +
+    '<circle cx="' + (ml + 144) + '" cy="15" r="4" class="sat-dot"/>' +
+    '<text x="' + (ml + 166) + '" y="19">평균 만족도(5점)</text></g>');
+  t.push('</svg>');
+  $('#monthlyChart').innerHTML = t.join('');
+
+  var mt2 = ['<table class="tbl"><thead><tr><th>월</th><th class="num">교육 횟수</th><th class="num">참여 인원</th>' +
+             '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th>비중</th></tr></thead><tbody>'];
+  var totalCount = 0, totalPersons = 0;
+  stats.forEach(function(m){
+    totalCount += m.count; totalPersons += m.persons;
+    var w = maxV ? Math.round((val(m) / maxV) * 100) : 0;
+    mt2.push('<tr><td class="strong">' + m.month + '월</td>' +
+      '<td class="num">' + m.count + '</td>' +
+      '<td class="num">' + fmtNum(m.persons) + '</td>' +
+      '<td class="num strong">' + fmtSat(m.sat) + '</td>' +
+      '<td class="num strong ' + npsClass(m.nps) + '">' + fmtNps(m.nps) + '</td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + w + '%</span></div></td></tr>');
+  });
+  var sum = summarize(rows);
+  mt2.push('</tbody><tfoot><tr><th>합계·평균</th><th class="num">' + fmtNum(totalCount) + '회</th><th class="num">' + fmtNum(totalPersons) + '명</th>' +
+    '<th class="num">' + fmtSat(sum.sat) + '</th><th class="num">' + fmtNps(sum.nps) + '</th><th></th></tr></tfoot></table>');
+  $('#monthlyTable').innerHTML = mt2.join('');
+}
+
+function renderRegions(rows){
+  var stats = regionStats(rows);
+  var maxCount = 1;
+  stats.forEach(function(s){ if (s.count > maxCount) maxCount = s.count; });
+  var covered = stats.filter(function(s){ return REGIONS.indexOf(s.name) >= 0 && s.count > 0; }).length;
+  var missingNames = REGIONS.filter(function(n){
+    return !stats.some(function(s){ return s.name === n && s.count > 0; });
+  });
+  $('#regionSummaryLine').innerHTML = '15개 시군 중 <b>' + covered + '개</b> 실시' +
+    (missingNames.length ? ' · 미실시 ' + missingNames.length + '개 (' + escHtml(missingNames.join(', ')) + ')' : ' · 전 지역 실시');
+
+  $('#regionGrid').innerHTML = stats.map(function(s){
+    var empty = s.count === 0;
+    var w = Math.round((s.count / maxCount) * 100);
+    var active = state.filters.region === s.name;
+    return '<button type="button" class="region-card' + (empty ? ' empty' : '') + (active ? ' active' : '') + '" ' +
+      'data-region="' + escAttr(s.name) + '" aria-pressed="' + (active ? 'true' : 'false') + '" ' +
+      'title="' + escAttr(s.name + (empty ? ' — 실적 없음' : ' — ' + s.count + '회 / ' + fmtNum(s.persons) + '명 / 만족도 ' + fmtSat(s.sat) + ' / NPS ' + fmtNps(s.nps))) + '">' +
+      '<div class="rc-top"><span class="rc-name">' + escHtml(s.name) + '</span>' +
+      (s.name === REGION_EXTRA ? '<span class="rc-tag">도외</span>' : '') + '</div>' +
+      '<div class="rc-value">' + (empty ? '0<span class="unit">건</span>' : s.count + '<span class="unit">회</span>') + '</div>' +
+      '<div class="rc-meta">' + (empty ? '실적 없음' : '참여 ' + fmtNum(s.persons) + '명') + '</div>' +
+      '<div class="rc-meta">' + (empty ? '' : '만족 ' + fmtSat(s.sat) + ' · NPS ' + fmtNps(s.nps)) + '</div>' +
+      '<div class="rc-bar"><i style="width:' + (empty ? 0 : w) + '%"></i></div>' +
+      '</button>';
+  }).join('');
+}
+
+function renderProgramTable(rows){
+  var groups = groupStats(rows, 'program');
+  var el = $('#programTable');
+  if (!groups.length){
+    el.innerHTML = '<div class="empty-state">해당하는 실적이 없습니다.</div>';
+    return;
+  }
+  var maxCount = 1;
+  groups.forEach(function(g){ if (g.count > maxCount) maxCount = g.count; });
+  var gy = goalYear();
+  var head = '<table class="tbl compact"><thead><tr>' +
+    '<th>프로그램</th>' +
+    '<th class="num">횟수 / 목표</th><th>횟수 달성률</th>' +
+    '<th class="num">인원 / 목표</th><th>인원 달성률</th>' +
+    '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th>비율</th>' +
+    '</tr></thead><tbody>';
+  var body = groups.map(function(g){
+    var t = targetFor(state.targets, gy, g.name) || {};
+    var rc = achieveRate(g.count, t.count);
+    var rp = achieveRate(g.persons, t.persons);
+    var w = Math.round((g.count / maxCount) * 100);
+    return '<tr>' +
+      '<td class="strong">' + escHtml(g.name) + '<span class="sub">참여 ' + fmtNum(g.persons) + '명</span></td>' +
+      '<td class="num">' + g.count + '회<span class="sub">목표 ' + (Number(t.count) > 0 ? fmtNum(t.count) + '회' : '—') + '</span></td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill ' + (rc !== null && rc >= 100 ? 'over' : 'under') + '" style="width:' + (rc === null ? 0 : Math.min(100, rc)) + '%"></span></span>' +
+        '<span class="pct rate ' + rateClass(rc) + '">' + fmtPct(rc) + '</span></div></td>' +
+      '<td class="num">' + fmtNum(g.persons) + '명<span class="sub">목표 ' + (Number(t.persons) > 0 ? fmtNum(t.persons) + '명' : '—') + '</span></td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill ' + (rp !== null && rp >= 100 ? 'over' : 'under') + '" style="width:' + (rp === null ? 0 : Math.min(100, rp)) + '%"></span></span>' +
+        '<span class="pct rate ' + rateClass(rp) + '">' + fmtPct(rp) + '</span></div></td>' +
+      '<td class="num strong">' + fmtSat(g.sat) + '</td>' +
+      '<td class="num strong ' + npsClass(g.nps) + '">' + fmtNps(g.nps) + '</td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + g.ratio.toFixed(1) + '%</span></div></td>' +
+      '</tr>';
+  }).join('');
+  el.innerHTML = head + body + '</tbody></table>' +
+    '<p class="hint small">달성률은 <b>' + escHtml(gy) + '년 목표</b> 기준입니다. 목표는 🎯 목표 설정에서 연도별로 입력합니다.</p>';
+}
+
+function renderGroupTable(el, groups, label, withRatio, withGoal){
+  if (!groups.length){
+    el.innerHTML = '<div class="empty-state">해당하는 실적이 없습니다.</div>';
+    return;
+  }
+  var maxCount = 1;
+  groups.forEach(function(g){ if (g.count > maxCount) maxCount = g.count; });
+  var head = '<table class="tbl"><thead><tr><th>' + escHtml(label) + '</th><th class="num">횟수</th><th class="num">인원</th>' +
+    '<th>비중</th><th class="num">평균 만족도</th><th class="num">평균 NPS</th></tr></thead><tbody>';
+  var body = groups.map(function(g){
+    var w = Math.round((g.count / maxCount) * 100);
+    return '<tr><td class="strong">' + escHtml(g.name) + '<span class="sub">참여 ' + fmtNum(g.persons) + '명</span></td>' +
+      '<td class="num">' + g.count + '회</td>' +
+      '<td class="num">' + fmtNum(g.persons) + '명</td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' +
+        (withRatio ? g.ratio.toFixed(1) + '%' : w + '%') + '</span></div></td>' +
+      '<td class="num strong">' + fmtSat(g.sat) + '</td>' +
+      '<td class="num strong ' + npsClass(g.nps) + '">' + fmtNps(g.nps) + '</td></tr>';
+  }).join('');
+  el.innerHTML = head + body + '</tbody></table>';
+}
+
+function renderList(rows){
+  $('#listCount').textContent = '· ' + fmtNum(rows.length) + '건';
+  if (!rows.length){
+    $('#listTable').innerHTML = '<div class="empty-state">조건에 맞는 실적이 없습니다. <b>＋ 실적 입력</b>으로 추가하세요.</div>';
+    return;
+  }
+  var shown = rows.slice(0, 300);
+  var t = ['<table class="tbl"><thead><tr><th>날짜</th><th>프로그램명</th><th>장소</th><th>지역</th><th>대상</th>' +
+           '<th class="num">인원</th><th class="num">만족도</th><th class="num">NPS</th><th>스캔·비고</th><th class="no-print" style="text-align:right">관리</th></tr></thead><tbody>'];
+  shown.forEach(function(r){
+    var scan = r.scanUrl
+      ? '<a href="' + escAttr(r.scanUrl) + '" target="_blank" rel="noopener" title="스캔본 열기">📎 스캔</a>'
+      : '<span class="hint">—</span>';
+    var note = r.note ? escHtml(r.note.length > 30 ? r.note.slice(0, 30) + '…' : r.note) : '';
+    t.push('<tr>' +
+      '<td class="strong">' + escHtml(r.date || '날짜 없음') + '</td>' +
+      '<td>' + escHtml(r.program || '—') + '</td>' +
+      '<td>' + escHtml(r.venue || '—') + '</td>' +
+      '<td>' + escHtml(r.region || '—') + '</td>' +
+      '<td>' + escHtml(r.target || '—') + '</td>' +
+      '<td class="num">' + fmtNum(r.count) + '</td>' +
+      '<td class="num strong">' + fmtSat(r.satisfaction) + '</td>' +
+      '<td class="num strong ' + npsClass(r.nps) + '">' + fmtNps(r.nps) + '</td>' +
+      '<td>' + scan + (note ? '<span class="sub">' + note + '</span>' : '') + '</td>' +
+      '<td class="no-print"><div class="row-actions">' +
+        '<button type="button" class="btn" data-act="edit" data-id="' + escAttr(r.id) + '">수정</button>' +
+        '<button type="button" class="btn danger" data-act="del" data-id="' + escAttr(r.id) + '">삭제</button>' +
+      '</div></td></tr>');
+  });
+  t.push('</tbody></table>');
+  if (rows.length > 300) t.push('<p class="hint small">최근 300건만 표시합니다. 전체 내보내기는 <b>엑셀(CSV)</b>를 이용하세요.</p>');
+  $('#listTable').innerHTML = t.join('');
+}
+
+function renderChips(){
+  var f = state.filters, chips = [];
+  if (f.year !== 'all') chips.push(chipHtml('연도: ' + f.year + '년', 'year'));
+  if (f.region !== 'all') chips.push(chipHtml('지역: ' + f.region, 'region'));
+  if (f.program !== 'all') chips.push(chipHtml('프로그램: ' + f.program, 'program'));
+  if (f.target !== 'all') chips.push(chipHtml('대상: ' + f.target, 'target'));
+  if (f.q) chips.push(chipHtml('검색: ' + f.q, 'q'));
+  $('#filterChips').innerHTML = chips.length
+    ? chips.join('') + '<button type="button" class="chip" id="chipReset" style="background:#fff6f5;border-color:#f1c7c3;color:#b42318">전체 해제 ✕</button>'
+    : '<span class="hint">전체 실적을 보고 있습니다.</span>';
+  var cr = $('#chipReset');
+  if (cr) cr.addEventListener('click', resetFilters);
+}
+function chipHtml(label, key){
+  return '<span class="chip">' + escHtml(label) + '<button type="button" data-chip="' + key + '" aria-label="필터 해제">✕</button></span>';
+}
+
+/* ════════════════════════════════════════════════════════════
+   데이터 로드
+   ════════════════════════════════════════════════════════════ */
+function loadDemo(useSeed){
+  var raw = useSeed ? null : lsGet(LS.rows);
+  if (raw){
+    try{
+      var parsed = JSON.parse(raw);
+      state.rows = normalizeRows(Array.isArray(parsed) ? parsed : (parsed.rows || []));
+      return;
+    }catch(e){}
+  }
+  state.rows = SEED.map(function(r){ return normalizeRow(r); });
+  saveDemo();
+}
+function saveDemo(){
+  if (state.api) return;
+  try{ lsSet(LS.rows, JSON.stringify(state.rows)); }catch(e){}
+}
+function loadTargets(){
+  var raw = lsGet(LS.targets);
+  if (raw){
+    try{
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object'){ state.targets = parsed; return; }
+    }catch(e){}
+  }
+  state.targets = JSON.parse(JSON.stringify(SEED_TARGETS));
+  saveTargetsLocal();
+}
+function saveTargetsLocal(){
+  try{ lsSet(LS.targets, JSON.stringify(state.targets)); }catch(e){}
+}
+
+/* ════════════════════════════════════════════════════════════
+   Apps Script API
+   ════════════════════════════════════════════════════════════ */
+function apiUrl(extra){
+  var url = state.api;
+  var qs = [];
+  for (var k in extra){ if (Object.prototype.hasOwnProperty.call(extra, k)) qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(extra[k])); }
+  if (!qs.length) return url;
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + qs.join('&');
+}
+function payloadRows(data){
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.rows)) return data.rows;
+  if (data && Array.isArray(data.data)) return data.data;
+  if (data && data.ok === false) throw new Error(data.error || '시트에서 오류가 돌아왔습니다.');
+  throw new Error('시트 응답 형식을 알아볼 수 없습니다.');
+}
+function payloadTargets(data){
+  if (data && data.targets && typeof data.targets === 'object') return data.targets;
+  return null;
+}
+function jsonp(url){
+  return new Promise(function(resolve, reject){
+    var cb = '__eduCb' + Date.now() + Math.floor(Math.random() * 1000);
+    var script = document.createElement('script');
+    var timer = window.setTimeout(function(){ cleanup(); reject(new Error('응답 시간 초과(15초)')); }, 15000);
+    function cleanup(){
+      window.clearTimeout(timer);
+      try{ delete window[cb]; }catch(e){ window[cb] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+    window[cb] = function(data){ cleanup(); resolve(data); };
+    script.onerror = function(){ cleanup(); reject(new Error('웹앱 스크립트를 불러오지 못했습니다.')); };
+    script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + cb;
+    document.body.appendChild(script);
+  });
+}
+function getFromApi(){
+  var url = apiUrl({ t: Date.now() });
+  return fetch(url, { method:'GET', cache:'no-store', redirect:'follow' })
+    .then(function(res){ return res.text(); })
+    .then(function(text){
+      try{ return JSON.parse(text); }
+      catch(e){ return jsonp(apiUrl({ t: Date.now() })); }
+    })
+    .catch(function(){ return jsonp(apiUrl({ t: Date.now() })); });
+}
+function postAction(payload){
+  return fetch(state.api, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect:'follow'
+  }).then(function(res){ return res.text(); })
+    .then(function(text){
+      var data;
+      try{ data = JSON.parse(text); }
+      catch(e){ throw new Error('웹앱 응답을 해석하지 못했습니다. 배포 상태(액세스: 모든 사용자)를 확인해 주세요.'); }
+      if (!data || data.ok !== true) throw new Error((data && data.error) || '저장에 실패했습니다.');
+      return data;
+    });
+}
+function refreshFromApi(silent){
+  if (!state.api) return Promise.resolve();
+  if (!silent) $('#lastSync').textContent = '불러오는 중…';
+  return getFromApi().then(function(data){
+    state.rows = normalizeRows(payloadRows(data));
+    var tg = payloadTargets(data);
+    if (tg) state.targets = tg;
+    state.connected = true;
+    state.lastSync = new Date();
+    updateModeBadge();
+    applyDefaultYear();
+    buildDataOptions();
+    renderAll();
+    if (!silent) toast('구글 시트에서 ' + fmtNum(state.rows.length) + '건을 불러왔습니다.', 'ok');
+  }).catch(function(err){
+    state.connected = false;
+    updateModeBadge(err && err.message ? err.message : String(err));
+    if (!state.rows.length){ loadDemo(true); buildDataOptions(); renderAll(); }
+    if (!silent) toast('연동 실패: ' + escHtml(err && err.message ? err.message : String(err)), 'error');
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   모달 공통
+   ════════════════════════════════════════════════════════════ */
+function openModal(id){
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.hidden = false;
+  document.body.classList.add('modal-open');
+}
+function closeModal(id){
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.hidden = true;
+  if (!$$('.modal').some(function(m){ return !m.hidden; })) document.body.classList.remove('modal-open');
+}
+
+/* ════════════════════════════════════════════════════════════
+   입력 폼
+   ════════════════════════════════════════════════════════════ */
+function showFormError(msg){
+  var el = $('#formError');
+  el.hidden = false;
+  el.textContent = msg;
+}
+function hideFormError(){ $('#formError').hidden = true; }
+
+function findRow(id){
+  for (var i = 0; i < state.rows.length; i++) if (state.rows[i].id === id) return state.rows[i];
+  return null;
+}
+
+function openEntry(rec){
+  state.editingId = rec ? rec.id : null;
+  clearScanUI();
+  $('#entryTitle').textContent = rec ? '실적 수정' : '실적 입력';
+  $('#fDate').value = rec && rec.date ? rec.date : todayStr();
+  $('#fProgram').value = rec ? rec.program : '';
+  $('#fVenue').value = rec ? (rec.venue || '') : '';
+  $('#fRegion').value = rec ? rec.region : '';
+  $('#fTarget').value = rec ? rec.target : '';
+  $('#fCount').value = rec ? String(rec.count) : '';
+  $('#fSat').value = rec && rec.satisfaction !== null && rec.satisfaction !== undefined ? Number(rec.satisfaction).toFixed(2) : '';
+  $('#fNps').value = rec && rec.nps !== null && rec.nps !== undefined ? Number(rec.nps).toFixed(2) : '';
+  $('#fStay').checked = !!(rec && rec.stayNights > 0);
+  $('#fNights').value = rec && rec.stayNights > 0 ? String(rec.stayNights) : '1';
+  syncStayUI();
+  $('#fNote').value = rec ? rec.note : '';
+  $('#fScanUrl').value = rec ? rec.scanUrl : '';
+  if (rec && rec.scanUrl) showExistingScan(rec.scanUrl);
+  hideFormError();
+  openModal('entryModal');
+  window.setTimeout(function(){ try{ $('#fDate').focus(); }catch(e){} }, 60);
+}
+
+function syncStayUI(){
+  var on = $('#fStay').checked;
+  var inp = $('#fNights');
+  inp.disabled = !on;
+  if (on && !inp.value) inp.value = '1';
+}
+
+function readForm(){
+  var satRaw = $('#fSat').value.trim();
+  var npsRaw = $('#fNps').value.trim();
+  var sat = null, nps = null;
+  if (satRaw !== ''){ var n1 = Number(satRaw); sat = isFinite(n1) ? round2(n1) : null; }
+  if (npsRaw !== ''){ var n2 = Number(npsRaw); nps = isFinite(n2) ? round2(n2) : null; }
+  var stayChecked = $('#fStay').checked;
+  var nightsRaw = toNum($('#fNights').value);
+  var nights = stayChecked ? Math.max(1, Math.min(30, Math.round(nightsRaw === null ? 1 : nightsRaw))) : 0;
+  return {
+    id: state.editingId || '',
+    date: $('#fDate').value,
+    program: $('#fProgram').value.trim(),
+    venue: $('#fVenue').value.trim(),
+    region: $('#fRegion').value,
+    target: $('#fTarget').value,
+    count: Number($('#fCount').value || 0),
+    satisfaction: sat,
+    nps: nps,
+    stayNights: nights,
+    note: $('#fNote').value.trim(),
+    scanUrl: $('#fScanUrl').value || '',
+    updated: ''
+  };
+}
+
+function validateRow(r){
+  if (!r.date) return '날짜를 선택해 주세요.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return '날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)';
+  if (!r.program) return '프로그램명을 입력해 주세요.';
+  if (!r.region) return '지역(시군)을 선택해 주세요.';
+  if (ALL_REGIONS.indexOf(r.region) < 0) return '지역은 충남 15개 시군 또는 도외/기타 중에서 선택해 주세요.';
+  if (!isFinite(r.count) || r.count < 0) return '인원은 0 이상의 숫자로 입력해 주세요.';
+  if (r.satisfaction !== null && (!isFinite(r.satisfaction) || r.satisfaction < 0 || r.satisfaction > 5))
+    return '만족도는 0.00 ~ 5.00 사이로 입력해 주세요.';
+  if (r.nps !== null && (!isFinite(r.nps) || r.nps < -100 || r.nps > 100))
+    return 'NPS는 -100.00 ~ +100.00 사이로 입력해 주세요.';
+  if (r.venue && r.venue.length > 60) return '장소는 60자 이내로 입력해 주세요.';
+  if (r.stayNights !== null && r.stayNights !== undefined && (r.stayNights < 0 || r.stayNights > 30))
+    return '숙박 박수는 0 ~ 30박 사이로 입력해 주세요.';
+  return '';
+}
+
+function setSaving(on){
+  var btn = $('#btnSave');
+  btn.disabled = !!on;
+  btn.textContent = on ? '저장 중…' : '저장';
+}
+
+function submitEntry(ev){
+  if (ev) ev.preventDefault();
+  hideFormError();
+  var row = readForm();
+  var err = validateRow(row);
+  if (err){ showFormError(err); return; }
+  var isEdit = !!state.editingId;
+  if (isEdit) row.id = state.editingId;
+
+  setSaving(true);
+  if (state.api){
+    var payload = { action: isEdit ? 'update' : 'add', row: row };
+    if (state.scan){
+      payload.scanBase64 = state.scan.base64;
+      payload.scanMime = state.scan.mime;
+      payload.scanName = state.scan.name;
+    }
+    postAction(payload).then(function(){
+      closeModal('entryModal');
+      toast(isEdit ? '수정했습니다.' : '저장했습니다.', 'ok');
+      return refreshFromApi(true);
+    }).catch(function(e){
+      showFormError('저장하지 못했습니다: ' + (e && e.message ? e.message : e));
+      toast('저장 실패 — 입력 내용은 그대로 남아 있습니다.', 'error');
+    }).then(function(){ setSaving(false); });
+  } else {
+    row.updated = nowStamp();
+    if (state.scan){
+      if (state.scan.dataUrl.length < 150000) row.scanUrl = state.scan.dataUrl;
+      else toast('데모 모드에서는 큰 스캔 파일을 보관하지 않습니다. 구글 시트 연동 시 드라이브에 저장됩니다.', 'error');
+    }
+    var nr = normalizeRow(row);
+    if (isEdit){
+      for (var i = 0; i < state.rows.length; i++){
+        if (state.rows[i].id === nr.id){ state.rows[i] = nr; break; }
+      }
+    } else {
+      if (!nr.id) nr.id = newId();
+      state.rows.push(nr);
+    }
+    saveDemo();
+    buildDataOptions();
+    renderAll();
+    closeModal('entryModal');
+    toast(isEdit ? '수정했습니다. (데모 모드 · 이 브라우저에 저장)' : '저장했습니다. (데모 모드 · 이 브라우저에 저장)', 'ok');
+    setSaving(false);
+  }
+}
+
+function deleteRow(id){
+  var rec = findRow(id);
+  if (!rec) return;
+  var label = (rec.date || '') + ' ' + (rec.program || '실적');
+  if (!window.confirm('「' + label + '」 실적을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
+
+  if (state.api){
+    postAction({ action:'delete', id:id }).then(function(){
+      toast('삭제했습니다.', 'ok');
+      return refreshFromApi(true);
+    }).catch(function(e){
+      toast('삭제 실패: ' + escHtml(e && e.message ? e.message : e), 'error');
+    });
+  } else {
+    state.rows = state.rows.filter(function(r){ return r.id !== id; });
+    saveDemo();
+    buildDataOptions();
+    renderAll();
+    toast('삭제했습니다.', 'ok');
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   스캔본 → 만족도·NPS 자동 인식
+   ════════════════════════════════════════════════════════════ */
+var SAT_PROMPT = [
+  '너는 한국유교문화진흥원 교육프로그램의 만족도 조사지·설문지 스캔본에서 "만족도 점수"와 "NPS(순추천지수)"만 읽어내는 도우미다.',
+  '아래 이미지 또는 PDF를 보고, 만족도와 추천의향(재참여의향) 응답을 종합해 JSON으로만 답한다.',
+  '',
+  '[1] 표시 읽기',
+  '- 인쇄된 숫자뿐 아니라 손글씨 숫자, 동그라미(○), 체크(✓), 브이표(∨), X표, 빗금, 별표, 밑줄, 흐릿한 연필 표시 등 어떤 형태로든 표시 흔적이 있으면 빠짐없이 점수로 읽어 반영한다.',
+  '- 표시가 애매하거나 겹쳐 보여 확신이 낮은 항목도 가장 유력한 점수로 포함해 평균을 계산한다. 다만 그런 항목은 uncertain 에 짧게 적는다.',
+  '',
+  '[2] 만족도 (5점 만점)',
+  '- 프로그램마다 설문 양식과 문항 수가 달라도 양식 차이에 구애받지 말고, 해당 스캔본의 만족도 응답을 종합해 5점 만점 평균을 산출한다.',
+  '- 척도 환산: 5점 척도는 그대로, 7점 척도는 (값-1)*5/6, 10점 척도는 값/2, 100점 만점은 값/20.',
+  '- 문항이 여러 개면 응답 전체의 평균을 내고, 문항별 평균만 있으면 그 평균들의 평균을 낸다.',
+  '- 소수점 셋째 자리에서 반올림해 둘째 자리까지 (예: 4.625 → 4.63).',
+  '',
+  '[3] NPS (추천의향)',
+  '- 추천의향·재참여의향·추천 정도 문항이 있으면 NPS를 계산한다. 10점 척도가 아니어도 아래 기준으로 환산한다.',
+  '  · 0~10점(11점 척도): 추천 9~10, 중립 7~8, 비추천 0~6',
+  '  · 1~5점(5점 척도): 추천 5, 중립 4, 비추천 1~3',
+  '  · 1~7점(7점 척도): 추천 6~7, 중립 5, 비추천 1~4',
+  '  · 그 밖의 척도는 비율에 맞춰 위 기준에 준해 분류한다.',
+  '- NPS = ((추천자 수 - 비추천자 수) / 전체 응답 수) * 100, 소수점 셋째 자리에서 반올림해 둘째 자리까지. 범위는 -100 ~ +100.',
+  '- 추천의향 문항이 없으면 nps 는 null 로 둔다. 점수를 지어내지 마라.',
+  '',
+  '[4] 그 밖',
+  '- 날짜·프로그램명·지역·대상·인원 등 다른 항목은 절대 출력하지 않는다.',
+  '- 읽어낸 근거(문항 수, 응답 수, 사용한 척도)를 summary 에 40자 이내로 적는다.',
+  '- 응답자 수를 셀 수 있으면 responses(만족도), nps_responses(NPS)에 정수로 적는다.',
+  '',
+  '아래 JSON 형식으로만 답한다:',
+  '{"satisfaction": 4.63 또는 null, "responses": 32 또는 null, "scale": "5점척도",',
+  ' "nps": 45.45 또는 null, "nps_responses": 22 또는 null, "nps_scale": "0~10점",',
+  ' "promoters": 12 또는 null, "passives": 8 또는 null, "detractors": 2 또는 null,',
+  ' "summary": "근거 40자 이내", "uncertain": "표시가 흐려 확인이 필요한 항목(없으면 빈 문자열)"}'
+].join('\n');
+
+function readFileAsDataURL(file){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){ resolve(String(fr.result)); };
+    fr.onerror = function(){ reject(new Error('파일을 읽지 못했습니다.')); };
+    fr.readAsDataURL(file);
+  });
+}
+function shrinkImage(dataUrl, maxSide, quality){
+  return new Promise(function(resolve){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        var scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      }catch(e){ resolve(dataUrl); }
+    };
+    img.onerror = function(){ resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+function prepareScan(file){
+  var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  var isImg = /^image\//.test(file.type) || /\.(jpe?g|png|webp|heic)$/i.test(file.name);
+  if (!isPdf && !isImg) return Promise.reject(new Error('이미지(JPG·PNG) 또는 PDF 파일만 올릴 수 있습니다.'));
+  if (file.size > 20 * 1024 * 1024) return Promise.reject(new Error('파일이 20MB를 넘습니다. 20MB 이하로 올려 주세요.'));
+  return readFileAsDataURL(file).then(function(dataUrl){
+    var chain = isPdf ? Promise.resolve(dataUrl) : shrinkImage(dataUrl, 1800, 0.9);
+    return chain.then(function(out){
+      var mime = isPdf ? 'application/pdf' : (out.indexOf('image/png') === 0 ? 'image/png' : 'image/jpeg');
+      return {
+        name: file.name,
+        mime: mime,
+        dataUrl: out,
+        base64: out.slice(out.indexOf(',') + 1),
+        isPdf: isPdf,
+        size: out.length
+      };
+    });
+  });
+}
+
+function setScanStatus(kind, msg){
+  var el = $('#scanStatus');
+  if (!msg){ el.hidden = true; el.className = 'scan-status'; el.textContent = ''; return; }
+  el.hidden = false;
+  el.className = 'scan-status' + (kind ? ' ' + kind : '');
+  el.innerHTML = msg;
+}
+function clearScanUI(){
+  state.scan = null;
+  var p = $('#scanPreview');
+  p.hidden = true; p.innerHTML = '';
+  setScanStatus(null, '');
+  $('#btnRemoveScan').hidden = true;
+  $('#dropzone').classList.remove('has-file', 'dragover');
+}
+function renderScanPreview(){
+  var p = $('#scanPreview');
+  if (!state.scan){ p.hidden = true; p.innerHTML = ''; return; }
+  var thumb = state.scan.isPdf
+    ? '<div class="pdfchip">PDF</div>'
+    : '<img src="' + escAttr(state.scan.dataUrl) + '" alt="스캔본 미리보기">';
+  var kb = Math.max(1, Math.round(state.scan.base64.length * 0.75 / 1024));
+  p.innerHTML = thumb + '<div class="meta"><b>' + escHtml(state.scan.name) + '</b>' +
+    '<span>' + (state.scan.isPdf ? 'PDF' : '이미지') + ' · 약 ' + fmtNum(kb) + 'KB · 만족도·NPS 인식 대상</span></div>';
+  p.hidden = false;
+}
+
+function callGemini(model, scan){
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
+            ':generateContent?key=' + encodeURIComponent(state.geminiKey);
+  var body = {
+    contents: [{ role: 'user', parts: [
+      { text: SAT_PROMPT },
+      { inline_data: { mime_type: scan.mime, data: scan.base64 } }
+    ] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+  };
+  return fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) })
+    .catch(function(){ var e = new Error('네트워크 오류로 Gemini에 연결하지 못했습니다.'); e.stop = true; throw e; })
+    .then(function(res){
+      return res.text().then(function(text){
+        if (!res.ok){
+          var msg = 'Gemini 오류 (' + res.status + ')';
+          try{ var j = JSON.parse(text); if (j && j.error && j.error.message) msg = j.error.message; }catch(e){}
+          var err = new Error(msg);
+          if (res.status === 400 && /API key|API_KEY/i.test(msg)){ err.stop = true; err.message = 'API 키가 올바르지 않습니다. 연동 설정에서 확인해 주세요.'; }
+          if (res.status === 401 || res.status === 403){ err.stop = true; err.message = 'API 키 권한이 없습니다. 새 키를 발급해 주세요.'; }
+          if (res.status === 429){ err.stop = true; err.message = '요청 한도(무료 할당량)를 넘었습니다. 잠시 후 다시 시도해 주세요.'; }
+          throw err;
+        }
+        var json = JSON.parse(text);
+        var cand = json.candidates && json.candidates[0];
+        var parts = cand && cand.content && cand.content.parts;
+        var raw = parts ? parts.map(function(p){ return p.text || ''; }).join('') : '';
+        var clean = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
+        if (!clean) throw new Error('인식 결과가 비어 있습니다. 다시 시도해 주세요.');
+        try{ return JSON.parse(clean); }
+        catch(e){ throw new Error('인식 결과를 해석하지 못했습니다. 다시 시도해 주세요.'); }
+      });
+    });
+}
+
+function applyScanResult(out){
+  out = out || {};
+  var lines = [];
+  var sat = out.satisfaction;
+  if (sat !== null && sat !== undefined && sat !== '' && isFinite(Number(sat))){
+    var v = round2(Math.max(0, Math.min(5, Number(sat))));
+    $('#fSat').value = v.toFixed(2);
+    $('#fSat').classList.add('autofilled');
+    window.setTimeout(function(){ $('#fSat').classList.remove('autofilled'); }, 1800);
+    lines.push('만족도 <b>' + v.toFixed(2) + ' / 5.00</b>' + (out.responses ? ' (응답 ' + escHtml(String(out.responses)) + '건)' : ''));
+  } else {
+    lines.push('만족도 <b>—</b> (찾지 못함)');
+  }
+  var nps = out.nps;
+  if (nps !== null && nps !== undefined && nps !== '' && isFinite(Number(nps))){
+    var nv = round2(Math.max(-100, Math.min(100, Number(nps))));
+    $('#fNps').value = nv.toFixed(2);
+    $('#fNps').classList.add('autofilled');
+    window.setTimeout(function(){ $('#fNps').classList.remove('autofilled'); }, 1800);
+    var extra = [];
+    if (out.nps_scale) extra.push(escHtml(String(out.nps_scale)));
+    if (isFinite(Number(out.promoters)) && isFinite(Number(out.detractors))) extra.push('추천 ' + out.promoters + ' · 비추천 ' + out.detractors);
+    lines.push('NPS <b>' + fmtNps(nv) + '</b>' + (extra.length ? ' (' + extra.join(', ') + ')' : ''));
+  } else {
+    lines.push('NPS <b>—</b> (추천의향 문항 없음)');
+  }
+  var kind = (lines.join(' ').indexOf('—</b> (찾지 못함)') >= 0 && lines.join(' ').indexOf('NPS <b>—') >= 0) ? 'warn' : 'ok';
+  if (out.scale) lines.push('척도 ' + escHtml(String(out.scale)));
+  if (out.summary) lines.push(escHtml(String(out.summary)));
+  if (out.uncertain) lines.push('<span class="warn">표시가 흐려 확인 필요: ' + escHtml(String(out.uncertain)) + '</span>');
+  setScanStatus(kind, (kind === 'ok' ? '✅ ' : '⚠️ ') + lines.join(' · ') +
+    '<br><span class="hint">날짜·프로그램명·지역·대상·인원은 직접 입력해 주세요. 인식값은 저장 전에 확인하세요.</span>');
+}
+
+function recognizeScan(){
+  if (!state.scan){ setScanStatus('info', '먼저 스캔본을 첨부해 주세요.'); return; }
+  if (!state.geminiKey){
+    setScanStatus('error', '⚙️ 연동 설정에서 Gemini API 키를 입력하면 만족도와 NPS를 자동으로 읽어 옵니다. 지금은 직접 입력해 주세요.');
+    return;
+  }
+  setScanStatus('busy', '🔍 만족도와 NPS를 읽고 있습니다… (10~20초 정도 걸립니다)');
+  var models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+  var idx = 0, lastErr = null;
+  function fail(err){
+    setScanStatus('error', '인식에 실패했습니다: ' + escHtml(err && err.message ? err.message : '알 수 없는 오류') +
+      '<br><span class="hint">만족도·NPS를 직접 입력해도 저장에는 문제가 없습니다.</span>');
+  }
+  function next(){
+    if (idx >= models.length){ fail(lastErr); return; }
+    var model = models[idx++];
+    callGemini(model, state.scan).then(function(out){
+      applyScanResult(out);
+    }).catch(function(err){
+      lastErr = err;
+      if (err && err.stop){ fail(err); return; }
+      next();
+    });
+  }
+  next();
+}
+
+function attachScanFile(file){
+  if (!file) return;
+  setScanStatus('busy', '스캔본을 준비하고 있습니다…');
+  prepareScan(file).then(function(scan){
+    state.scan = scan;
+    renderScanPreview();
+    $('#btnRemoveScan').hidden = false;
+    $('#dropzone').classList.add('has-file');
+    if (state.geminiKey) recognizeScan();
+    else setScanStatus('info', '첨부했습니다. ⚙️ 연동 설정에서 Gemini API 키를 입력하면 만족도·NPS를 자동 인식합니다. (지금은 직접 입력)');
+  }).catch(function(err){
+    setScanStatus('error', err && err.message ? err.message : String(err));
+  });
+}
+function showExistingScan(url){
+  var p = $('#scanPreview');
+  var isPdf = /\.pdf($|\?)/i.test(url) || url.indexOf('data:application/pdf') === 0;
+  var thumb = isPdf ? '<div class="pdfchip">PDF</div>' : '<img src="' + escAttr(url) + '" alt="저장된 스캔본">';
+  p.innerHTML = thumb + '<div class="meta"><b>저장된 스캔본</b><span>새 파일을 올리면 교체됩니다.</span></div>';
+  p.hidden = false;
+}
+
+/* ════════════════════════════════════════════════════════════
+   내보내기
+   ════════════════════════════════════════════════════════════ */
+function download(filename, content, mime){
+  var blob = new Blob([content], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+}
+function exportRows(){
+  var scope = $('#exportScope').value;
+  return scope === 'all' ? sortRows(state.rows) : sortRows(currentRows());
+}
+function onCsv(){
+  var rows = exportRows();
+  if (!rows.length){ toast('내보낼 실적이 없습니다.'); return; }
+  download('교육프로그램_실적_' + fileStamp() + '.csv', toCSV(rows), 'text/csv;charset=utf-8;');
+  toast(fmtNum(rows.length) + '건을 CSV(엑셀)로 내려받았습니다. UTF-8 BOM 포함.', 'ok');
+}
+function onJson(){
+  if (!state.rows.length){ toast('백업할 실적이 없습니다.'); return; }
+  var payload = {
+    app: 'ikcc-edu-dashboard',
+    exportedAt: new Date().toISOString(),
+    count: state.rows.length,
+    targets: state.targets,
+    rows: sortRows(state.rows)
+  };
+  download('교육프로그램_실적_백업_' + fileStamp() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+  toast('전체 ' + fmtNum(state.rows.length) + '건을 JSON으로 백업했습니다.', 'ok');
+}
+function onPrint(){
+  var el = $('#printPeriod');
+  if (el) el.textContent = periodText() + ' · 출력 ' + nowStamp();
+  $$('#monthlyDetails details').forEach(function(d){ d.open = true; });
+  window.print();
+}
+
+/* ════════════════════════════════════════════════════════════
+   목표 설정
+   ════════════════════════════════════════════════════════════ */
+function openTargets(){
+  var years = yearsOf(state.rows);
+  var nowY = String(new Date().getFullYear());
+  if (years.indexOf(nowY) < 0) years.unshift(nowY);
+  var cur = goalYear();
+  if (years.indexOf(cur) < 0) years.unshift(cur);
+  $('#tYear').innerHTML = years.map(function(y){ return '<option value="' + y + '">' + y + '년</option>'; }).join('');
+  $('#tYear').value = cur;
+  fillTargetForm(cur);
+  $('#tStatus').hidden = true;
+  openModal('targetModal');
+}
+function targetProgramList(){
+  var list = uniquePrograms(state.rows);
+  var set = targetSet(state.targets, $('#tYear').value);
+  Object.keys(set.programs || {}).forEach(function(p){ if (list.indexOf(p) < 0) list.push(p); });
+  PROGRAM_SUGGEST.forEach(function(p){ if (list.indexOf(p) < 0) list.push(p); });
+  return list;
+}
+function fillTargetForm(year){
+  var set = targetSet(state.targets, year);
+  $('#tAllCount').value = set.all && Number(set.all.count) ? set.all.count : '';
+  $('#tAllPersons').value = set.all && Number(set.all.persons) ? set.all.persons : '';
+  var programs = targetProgramList();
+  $('#tProgramRows').innerHTML = programs.map(function(p){
+    var t = set.programs[p] || {};
+    return '<div class="goal-row" data-program="' + escAttr(p) + '">' +
+      '<div class="pname">' + escHtml(p) + '</div>' +
+      '<input type="number" min="0" step="1" data-field="count" placeholder="0" value="' + (Number(t.count) > 0 ? t.count : '') + '" aria-label="' + escAttr(p + ' 목표 횟수') + '">' +
+      '<input type="number" min="0" step="1" data-field="persons" placeholder="0" value="' + (Number(t.persons) > 0 ? t.persons : '') + '" aria-label="' + escAttr(p + ' 목표 인원') + '">' +
+      '</div>';
+  }).join('');
+}
+function saveTargets(){
+  var year = $('#tYear').value;
+  var allCount = toNum($('#tAllCount').value) || 0;
+  var allPersons = toNum($('#tAllPersons').value) || 0;
+  var programs = {};
+  $$('#tProgramRows .goal-row').forEach(function(row){
+    var name = row.getAttribute('data-program');
+    var c = toNum(row.querySelector('[data-field="count"]').value) || 0;
+    var p = toNum(row.querySelector('[data-field="persons"]').value) || 0;
+    if (c > 0 || p > 0) programs[name] = { count: c, persons: p };
+  });
+  state.targets[year] = { all: { count: allCount, persons: allPersons }, programs: programs };
+  saveTargetsLocal();
+  var st = $('#tStatus');
+  st.hidden = false;
+  st.className = 'status-line ok';
+  st.textContent = year + '년 목표를 저장했습니다. 요약 KPI와 프로그램별 달성률에 반영됩니다.';
+  renderAll();
+
+  if (state.api){
+    postAction({ action:'saveTargets', year:year, targets: state.targets[year] }).then(function(){
+      st.textContent = year + '년 목표를 구글 시트에 저장했습니다. 부서원 화면에도 반영됩니다.';
+      toast('목표를 저장했습니다.', 'ok');
+    }).catch(function(e){
+      st.className = 'status-line error';
+      st.textContent = '시트 저장 실패: ' + (e && e.message ? e.message : e) + ' — 이 브라우저에는 저장했습니다.';
+    });
+  } else {
+    toast('목표를 저장했습니다. (데모 모드 · 이 브라우저)', 'ok');
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   연동 설정
+   ════════════════════════════════════════════════════════════ */
+function openSettings(){
+  $('#sApi').value = state.api || '';
+  $('#sKey').value = state.geminiKey || '';
+  $('#sKey').type = 'password';
+  $('#sKeyToggle').textContent = '보기';
+  var st = $('#sStatus');
+  st.hidden = true;
+  st.className = 'status-line';
+  openModal('settingsModal');
+}
+function setSettingsStatus(kind, msg){
+  var st = $('#sStatus');
+  st.hidden = false;
+  st.className = 'status-line' + (kind ? ' ' + kind : '');
+  st.innerHTML = msg;
+}
+function saveSettings(){
+  var api = $('#sApi').value.trim();
+  var key = $('#sKey').value.trim();
+  if (api && !/^https:\/\/script\.google\.com\//.test(api) && !/^https:\/\/script\.googleusercontent\.com\//.test(api)){
+    setSettingsStatus('error', 'Apps Script 웹앱 주소는 <b>https://script.google.com/macros/s/…/exec</b> 형태입니다. 주소를 다시 확인해 주세요.');
+    return;
+  }
+  var apiChanged = api !== state.api;
+  state.api = api;
+  state.geminiKey = key;
+  if (api) lsSet(LS.api, api); else lsDel(LS.api);
+  if (key) lsSet(LS.key, key); else lsDel(LS.key);
+  setSettingsStatus('ok', '저장했습니다.');
+  updateModeBadge();
+  if (api){
+    if (apiChanged || !state.connected) refreshFromApi(false);
+    else renderAll();
+  } else {
+    if (!state.rows.length) loadDemo(true);
+    buildDataOptions();
+    renderAll();
+    toast('연동을 해제하고 데모 모드로 전환했습니다.');
+  }
+  window.setTimeout(function(){ closeModal('settingsModal'); }, 500);
+}
+function testConnection(){
+  var api = $('#sApi').value.trim();
+  if (!api){ setSettingsStatus('error', '웹앱 주소를 먼저 입력해 주세요.'); return; }
+  setSettingsStatus('', '연결을 확인하고 있습니다…');
+  var prevApi = state.api;
+  state.api = api;
+  getFromApi().then(function(data){
+    var rows = normalizeRows(payloadRows(data));
+    setSettingsStatus('ok', '✅ 연결 성공 — 시트에서 ' + fmtNum(rows.length) + '건을 읽었습니다.');
+    state.api = prevApi;
+  }).catch(function(err){
+    state.api = prevApi;
+    setSettingsStatus('error', '❌ 연결 실패 — ' + escHtml(err && err.message ? err.message : err) +
+      '<br><span class="hint">배포 > 웹앱 > 액세스 권한이 <b>모든 사용자</b>인지, 주소가 …/exec 로 끝나는지 확인해 주세요.</span>');
+  });
+}
+function disconnectApi(){
+  state.api = '';
+  state.connected = false;
+  lsDel(LS.api);
+  $('#sApi').value = '';
+  loadDemo();
+  buildDataOptions();
+  renderAll();
+  updateModeBadge();
+  setSettingsStatus('ok', '연동을 해제했습니다. 데모 모드로 동작합니다.');
+  toast('연동을 해제했습니다.');
+}
+function resetDemo(){
+  if (!window.confirm('데모 데이터를 예시 21건으로 되돌릴까요?\n지금 입력한 내용은 사라집니다.')) return;
+  loadDemo(true);
+  buildDataOptions();
+  renderAll();
+  setSettingsStatus('ok', '예시 데이터로 되돌렸습니다.');
+  toast('예시 데이터로 되돌렸습니다.', 'ok');
+}
+
+/* ════════════════════════════════════════════════════════════
+   이벤트
+   ════════════════════════════════════════════════════════════ */
+function resetFilters(){
+  state.filters = { year:'all', region:'all', program:'all', target:'all', q:'' };
+  state.view = 'all';
+  $('#filterYear').value = 'all';
+  $('#filterRegion').value = 'all';
+  $('#filterProgram').value = 'all';
+  $('#filterTarget').value = 'all';
+  $('#searchInput').value = '';
+  renderAll();
+}
+function bindEvents(){
+  $('#btnAdd').addEventListener('click', function(){ openEntry(null); });
+  $('#btnRefresh').addEventListener('click', function(){
+    if (state.api) refreshFromApi(false);
+    else { buildDataOptions(); renderAll(); toast('화면을 새로 고쳤습니다. (데모 모드)'); }
+  });
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#btnTargets').addEventListener('click', openTargets);
+
+  $('#tabList').addEventListener('click', function(e){
+    var tab = e.target.closest ? e.target.closest('[data-view]') : null;
+    if (tab) switchView(tab.getAttribute('data-view'));
+  });
+  $('#tabPrev').addEventListener('click', function(){ stepView(-1); });
+  $('#tabNext').addEventListener('click', function(){ stepView(1); });
+  $('#yearBar').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-year]') : null;
+    if (!b) return;
+    state.filters.year = b.getAttribute('data-year');
+    $('#filterYear').value = state.filters.year;
+    renderAll();
+  });
+
+  $('#filterYear').addEventListener('change', function(e){ state.filters.year = e.target.value; renderAll(); });
+  $('#filterRegion').addEventListener('change', function(e){ state.filters.region = e.target.value; renderAll(); });
+  $('#filterProgram').addEventListener('change', function(e){
+    var v = e.target.value;
+    state.filters.program = v;
+    state.view = (v === 'all') ? 'all' : v;
+    renderAll();
+  });
+  $('#filterTarget').addEventListener('change', function(e){ state.filters.target = e.target.value; renderAll(); });
+  var searchTimer = null;
+  $('#searchInput').addEventListener('input', function(e){
+    var v = e.target.value;
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(function(){ state.filters.q = v.trim(); renderAll(); }, 220);
+  });
+  $('#btnResetFilters').addEventListener('click', resetFilters);
+
+  $('#filterChips').addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('[data-chip]') : null;
+    if (!btn) return;
+    var key = btn.getAttribute('data-chip');
+    if (key === 'q'){ state.filters.q = ''; $('#searchInput').value = ''; }
+    else if (key === 'program'){ state.filters.program = 'all'; $('#filterProgram').value = 'all'; state.view = 'all'; }
+    else {
+      state.filters[key] = 'all';
+      var selMap = { year:'#filterYear', region:'#filterRegion', target:'#filterTarget' };
+      if (selMap[key]) $(selMap[key]).value = 'all';
+    }
+    renderAll();
+  });
+
+  $('#regionGrid').addEventListener('click', function(e){
+    var card = e.target.closest ? e.target.closest('[data-region]') : null;
+    if (!card) return;
+    var name = card.getAttribute('data-region');
+    state.filters.region = (state.filters.region === name) ? 'all' : name;
+    $('#filterRegion').value = state.filters.region;
+    renderAll();
+  });
+
+  $('#barMetric').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-metric]') : null;
+    if (!b) return;
+    state.barMetric = b.getAttribute('data-metric');
+    $$('#barMetric button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    renderMonthly(sortRows(currentRows()));
+  });
+
+  $('#compareRange').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-range]') : null;
+    if (!b) return;
+    var v = b.getAttribute('data-range');
+    state.compareYears = (v === 'all') ? 'all' : Number(v);
+    $$('#compareRange button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    renderYearCompare();
+  });
+
+  $('#listTable').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    if (b.getAttribute('data-act') === 'edit'){ var rec = findRow(id); if (rec) openEntry(rec); }
+    else deleteRow(id);
+  });
+
+  $('#btnCsv').addEventListener('click', onCsv);
+  $('#btnJson').addEventListener('click', onJson);
+  $('#btnPrint').addEventListener('click', onPrint);
+
+  $('#entryForm').addEventListener('submit', submitEntry);
+  $('#fStay').addEventListener('change', syncStayUI);
+  $('#btnSaveTargets').addEventListener('click', saveTargets);
+  $('#tYear').addEventListener('change', function(e){ fillTargetForm(e.target.value); });
+  $('#btnSaveSettings').addEventListener('click', saveSettings);
+  $('#btnTestConn').addEventListener('click', testConnection);
+  $('#btnDisconnect').addEventListener('click', disconnectApi);
+  $('#btnResetDemo').addEventListener('click', resetDemo);
+  $('#sKeyToggle').addEventListener('click', function(){
+    var inp = $('#sKey');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    this.textContent = inp.type === 'password' ? '보기' : '숨기기';
+  });
+
+  document.addEventListener('click', function(e){
+    var closer = e.target.closest ? e.target.closest('[data-close]') : null;
+    if (closer) closeModal(closer.getAttribute('data-close'));
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){
+      $$('.modal').forEach(function(m){ if (!m.hidden) m.hidden = true; });
+      document.body.classList.remove('modal-open');
+    }
+  });
+
+  var dz = $('#dropzone');
+  var fileInput = $('#scanFile');
+  dz.addEventListener('click', function(){ fileInput.click(); });
+  dz.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    attachScanFile(f);
+    fileInput.value = '';
+  });
+  ['dragenter', 'dragover'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover'); });
+  });
+  dz.addEventListener('drop', function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    attachScanFile(f);
+  });
+  $('#btnRecognize').addEventListener('click', recognizeScan);
+  $('#btnRemoveScan').addEventListener('click', function(){
+    clearScanUI();
+    $('#fScanUrl').value = '';
+  });
+
+  window.addEventListener('storage', function(e){
+    if (e.key === LS.rows && !state.api){
+      loadDemo();
+      buildDataOptions();
+      renderAll();
+    }
+    if (e.key === LS.targets && !state.api){
+      loadTargets();
+      renderAll();
+    }
+  });
+}
+
+/* 30초 자동 새로고침 */
+function tickPoll(){
+  if (!state.api || document.hidden) return;
+  if ($$('.modal').some(function(m){ return !m.hidden; })) return;
+  refreshFromApi(true);
+}
+
+/* ════════════════════════════════════════════════════════════
+   시작
+   ════════════════════════════════════════════════════════════ */
+function applyDefaultYear(){
+  if (state.yearDefaulted) return;
+  var ys = yearsOf(state.rows);
+  if (ys.length){
+    state.filters.year = ys[0];
+    $('#filterYear').value = ys[0];
+  }
+  state.yearDefaulted = true;
+}
+function updateClock(){
+  var el = $('#todayKst');
+  if (el) el.textContent = kstDateLabel();
+}
+
+function init(){
+  var params = new URLSearchParams(window.location.search);
+  var urlApi = (params.get('api') || '').trim();
+  var urlKey = (params.get('key') || params.get('gemini') || '').trim();
+
+  state.api = urlApi || (lsGet(LS.api) || '');
+  if (urlApi) lsSet(LS.api, urlApi);
+  state.geminiKey = urlKey || (lsGet(LS.key) || '');
+  if (urlKey) lsSet(LS.key, urlKey);
+
+  buildStaticOptions();
+  bindEvents();
+  loadTargets();
+  updateClock();
+  window.setInterval(updateClock, 60000);
+
+  if (state.api){
+    state.connected = false;
+    updateModeBadge();
+    refreshFromApi(false);
+  } else {
+    loadDemo();
+    applyDefaultYear();
+    updateModeBadge();
+    buildDataOptions();
+    renderAll();
+  }
+  window.setInterval(tickPoll, 30000);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>
