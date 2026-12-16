@@ -41,8 +41,7 @@ function doGet(e) {
       rows: rows,
       targets: targets,
       count: rows.length,
-      updatedAt: nowKst_(),
-      sheet: rows.length ? SHEET_ROWS : SHEET_ROWS
+      updatedAt: nowKst_()
     }, params.callback);
   } catch (err) {
     return respond_({ ok: false, error: String(err && err.message ? err.message : err) }, params.callback);
@@ -88,31 +87,31 @@ function getSs_() {
 function ensureSheet_(name, headers) {
   var ss = getSs_();
   var sh = ss.getSheetByName(name);
-  if (!sh) sh = ss.insertSheet(name);
+  var created = false;
+  if (!sh) { sh = ss.insertSheet(name); created = true; }
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    created = true;
   } else {
     var head = sh.getRange(1, 1, 1, headers.length).getValues()[0];
     if (String(head[0]).trim() === '') {
       sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+      created = true;
     }
   }
-  sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#eef1f7').setVerticalAlignment('middle');
-  sh.setFrozenRows(1);
+  if (created) {
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#eef1f7').setVerticalAlignment('middle');
+    sh.setFrozenRows(1);
+    if (name === SHEET_ROWS) formatRowsSheet_(sh);
+  }
   return sh;
 }
 
 function sheetRows_() {
-  var sh = ensureSheet_(SHEET_ROWS, HEADERS);
-  formatRowsSheet_(sh);
-  return sh;
+  return ensureSheet_(SHEET_ROWS, HEADERS);
 }
 function sheetTargets_() {
-  var sh = ensureSheet_(SHEET_TARGETS, TARGET_HEADERS);
-  if (sh.getLastRow() === 1 && sh.getLastColumn() < 4) {
-    sh.getRange(1, 1, 1, TARGET_HEADERS.length).setValues([TARGET_HEADERS]);
-  }
-  return sh;
+  return ensureSheet_(SHEET_TARGETS, TARGET_HEADERS);
 }
 
 /** 날짜·만족도·NPS 열의 표시 형식을 정리한다. */
