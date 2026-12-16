@@ -693,7 +693,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
             <input type="password" id="sPass" placeholder="예: ikcc2026" autocomplete="off" spellcheck="false">
             <button type="button" class="btn small" id="sPassToggle">보기</button>
           </div>
-          <div class="desc">시트 Apps Script의 <b>DEPT_PASSCODE</b> 와 같아야 실적·방문객을 읽고 쓸 수 있습니다. <b>?api=</b> 주소만 공유하면 비밀번호는 함께 넘어가지 않으므로, 받은 사람은 이 칸에 모르면 열람할 수 없습니다.</div>
+          <div class="desc">시트 Apps Script의 <b>DEPT_PASSCODE</b> 와 같아야 실적·방문객을 읽고 쓸 수 있습니다. <b>?api=</b> 주소만 공유하면 비밀번호는 함께 넘어가지 않으므로, 받은 사람이 비밀번호를 모르면 열람할 수 없습니다.</div>
         </div>
         <div class="status-line" id="sStatus" hidden></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -704,7 +704,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         <div class="danger-zone">
           <button type="button" class="btn small danger" id="btnResetDemo">예시 데이터로 되돌리기</button>
           <button type="button" class="btn small" id="btnForgetPass">이 기기에서 비밀번호 지우기</button>
-          <span class="hint small">공용 PC에서 쓰운 뒤 로그아웃합니다. 다음부터는 🔒 인증 화면이 뜽니다.</span>
+          <span class="hint small">공용 PC에서 쓴 뒤 로그아웃합니다. 다음부터는 🔒 인증 화면이 뜹니다.</span>
         </div>
       </div>
       <div class="modal-actions">
@@ -1629,7 +1629,7 @@ function updateModeBadge(errMsg){
   if (state.api && state.needAuth){
     badge.className = 'mode error';
     badge.textContent = '🔒 부서 인증 필요';
-    sync.textContent = '부서 공용 비밀번호를 입력하면 실데이터가 엄립니다';
+    sync.textContent = '부서 공용 비밀번호를 입력하면 실데이터가 열립니다';
     footer.textContent = '잠김 · 부서 인증 대기 (⚙️에서 비밀번호 입력)';
     if (note) note.textContent = '부서 인증 후 저장할 수 있습니다. ⚙️ 연동 설정에 부서 공용 비밀번호를 넣어 주세요.';
     return;
@@ -3439,7 +3439,7 @@ function testConnection(){
 function forgetPassOnDevice(){
   forgetPasscode();
   $('#sPass').value = '';
-  setSettingsStatus('ok', '이 기기에 저장된 부서 비밀번호를 지웠습니다. 다음부터 🔒 인증 화면이 뜨큅니다.');
+  setSettingsStatus('ok', '이 기기에 저장된 부서 비밀번호를 지웠습니다. 다음부터 🔒 인증 화면이 뜹니다.');
   if (state.api){ state.needAuth = true; refreshFromApi(false); }
 }
 function disconnectApi(){
