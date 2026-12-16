@@ -191,6 +191,14 @@ table.tbl.compact th,table.tbl.compact td{padding:8px 8px;font-size:12.5px}
 .export-row .label{font-size:11.5px;font-weight:700;color:var(--muted)}
 .export-row select{width:auto;padding:6px 8px;font-size:12px}
 
+/* ── 방문객(기관·전시 1·2층) ─────────────── */
+.visitor-summary{grid-template-columns:repeat(auto-fit,minmax(172px,1fr));margin-top:4px}
+.vyear{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 14px}
+.vpanel-actions{display:flex;gap:8px;flex-wrap:wrap}
+.visitor-total{margin-top:14px;background:#f7f9fd;border:1px dashed #dbe3f0;border-radius:9px;padding:9px 12px;font-size:12.5px;color:#41506a;font-weight:600;line-height:1.6}
+.visitor-total b{color:var(--navy)}
+.visitor-total.warn{background:#fff8e6;border-color:#f0d98a;color:var(--amber)}
+
 /* ── 모달 ─────────────────────────────────── */
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -386,6 +394,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         <button type="button" class="btn ghost-light" id="btnRefresh">🔄 새로고침</button>
         <button type="button" class="btn ghost-light" id="btnTargets">🎯 목표 설정</button>
         <button type="button" class="btn ghost-light" id="btnSettings">⚙️ 연동 설정</button>
+        <button type="button" class="btn ghost-light" id="btnVisitor">🏛️ 방문객 입력</button>
         <button type="button" class="btn gold" id="btnAdd">＋ 실적 입력</button>
       </div>
     </div>
@@ -420,6 +429,38 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 
   <section id="summary" class="summary" aria-label="핵심 지표"></section>
   <section id="programKpi" class="summary" aria-label="프로그램 지표" hidden></section>
+
+  <section class="panel" id="visitorPanel" aria-label="방문객 현황">
+    <div class="panel-head">
+      <h2>🏛️ 방문객 현황 <span class="hint" id="visitorMeta"></span></h2>
+      <div class="vpanel-actions no-print">
+        <button type="button" class="btn" id="btnVisitorPanel">🏛️ 방문객 입력</button>
+        <button type="button" class="btn" id="btnVisitorCsv">📥 방문객 CSV 다운로드</button>
+      </div>
+    </div>
+    <div class="vyear no-print" id="visitorYearBar" role="group" aria-label="방문객 연도 선택"></div>
+    <div class="summary visitor-summary" id="visitorCards"></div>
+    <div class="chart-wrap" id="visitorChart"></div>
+    <div class="table-details">
+      <details open>
+        <summary>월별 기관방문객 vs 전시(1층·2층) 추이 표</summary>
+        <div id="visitorMonthlyTable" style="margin-top:10px"></div>
+      </details>
+    </div>
+    <div class="table-details">
+      <details>
+        <summary>연도별 방문객 비교</summary>
+        <div id="visitorYearTable" style="margin-top:10px"></div>
+      </details>
+    </div>
+    <div class="table-details">
+      <details>
+        <summary>방문객 입력 목록 <span class="hint" id="visitorListCount"></span></summary>
+        <div class="table-wrap" id="visitorList" style="margin-top:10px"></div>
+      </details>
+    </div>
+    <p class="hint small">전시 합계는 <b>1층 + 2층</b>으로 자동 계산됩니다. 기관방문객은 전시 관람을 포함한 기관 전체 방문객 수이며, 전시 합계가 더 크면 입력값을 확인하세요.</p>
+  </section>
 
   <section class="panel" id="facilityPanel">
     <div class="panel-head">
@@ -652,6 +693,33 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         <button type="button" class="btn" data-close="settingsModal">닫기</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ══════════ 방문객 입력/수정 모달 ══════════ -->
+<div class="modal" id="visitorModal" hidden>
+  <div class="modal-backdrop" data-close="visitorModal"></div>
+  <div class="modal-card narrow" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
+    <div class="modal-head">
+      <h3 id="visitorTitle">🏛️ 방문객 입력</h3>
+      <button type="button" class="icon-btn" data-close="visitorModal" aria-label="닫기">✕</button>
+    </div>
+    <form class="modal-body" id="visitorForm" novalidate>
+      <div class="form-grid">
+        <label>날짜 <span class="req">*</span><input type="date" id="vDate" required></label>
+        <label>전체 기관방문객 수 <span class="req">*</span><input type="number" id="vVisitors" min="0" step="1" inputmode="numeric" placeholder="예: 412"></label>
+        <label>1층 전시 방문객 수<input type="number" id="vEx1" min="0" step="1" inputmode="numeric" placeholder="예: 86"></label>
+        <label>2층 전시 방문객 수<input type="number" id="vEx2" min="0" step="1" inputmode="numeric" placeholder="예: 64"></label>
+        <label class="wide">비고<textarea id="vNote" rows="2" placeholder="단체 관람, 특별전, 휴관일 등"></textarea></label>
+      </div>
+      <div class="visitor-total" id="vTotal"></div>
+      <div class="form-note">날짜는 한국 시간(KST) 기준 <b>YYYY-MM-DD</b>입니다. 전시 합계(1층+2층)는 저장할 때 자동 계산되어 시트의 <b>전시합계</b> 열에 함께 기록됩니다.</div>
+      <div class="form-error" id="vError" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="visitorModal">취소</button>
+        <button type="submit" class="btn primary" id="btnSaveVisitor">저장</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -1136,6 +1204,125 @@ function achieveRate(actual, target){
   return round2(a / t * 100);
 }
 
+/* ── 방문객(기관 전체 · 전시 1층/2층) ───────────── */
+var VISITOR_CSV_HEADER = ['ID','날짜','기관방문객','전시1층','전시2층','전시합계','비고','수정일시'];
+
+/* 방문객 수 입력값 → 0 이상 정수 */
+function visitorCount(v){
+  var n = toNum(v);
+  if (n === null || !isFinite(n) || n < 0) return 0;
+  return Math.round(n);
+}
+
+function normalizeVisitor(r){
+  r = r || {};
+  var e1 = visitorCount(r.exhibit1 !== undefined ? r.exhibit1 : r.hall1);
+  var e2 = visitorCount(r.exhibit2 !== undefined ? r.exhibit2 : r.hall2);
+  return {
+    id: String(r.id === undefined || r.id === null ? '' : r.id),
+    date: normalizeDate(r.date),
+    visitors: visitorCount(r.visitors),
+    exhibit1: e1,
+    exhibit2: e2,
+    exhibitTotal: e1 + e2,
+    note: String(r.note === undefined || r.note === null ? '' : r.note).trim(),
+    updated: String(r.updated === undefined || r.updated === null ? '' : r.updated)
+  };
+}
+function normalizeVisitors(list){
+  if (!Array.isArray(list)) return [];
+  var out = [];
+  for (var i = 0; i < list.length; i++){
+    var v = normalizeVisitor(list[i]);
+    if (!v.id) v.id = 'v' + (i + 1) + '-' + Math.random().toString(36).slice(2, 8);
+    out.push(v);
+  }
+  return out;
+}
+function filterVisitors(list, f){
+  f = f || {};
+  var q = String(f.q || '').toLowerCase().trim();
+  return (list || []).filter(function(v){
+    if (f.year && f.year !== 'all' && String(v.date).slice(0, 4) !== f.year) return false;
+    if (f.from && v.date < f.from) return false;
+    if (f.to && v.date > f.to) return false;
+    if (q && String(v.note || '').toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function sortVisitors(list){
+  return (list || []).slice().sort(function(a, b){
+    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+function visitorYearsOf(list){
+  var seen = {}, out = [];
+  (list || []).forEach(function(v){
+    var y = String(v.date || '').slice(0, 4);
+    if (/^\d{4}$/.test(y) && !seen[y]){ seen[y] = 1; out.push(y); }
+  });
+  out.sort(function(a, b){ return b.localeCompare(a); });
+  return out;
+}
+function visitorSummary(list){
+  var visitors = 0, ex1 = 0, ex2 = 0, days = {}, last = '';
+  (list || []).forEach(function(v){
+    visitors += visitorCount(v.visitors);
+    ex1 += visitorCount(v.exhibit1);
+    ex2 += visitorCount(v.exhibit2);
+    if (v.date && !days[v.date]) days[v.date] = 1;
+    if (v.date > last) last = v.date;
+  });
+  var dayCount = 0, k;
+  for (k in days){ if (Object.prototype.hasOwnProperty.call(days, k)) dayCount++; }
+  var exhibitTotal = ex1 + ex2;
+  return {
+    records: (list || []).length,
+    days: dayCount,
+    visitors: visitors,
+    exhibit1: ex1,
+    exhibit2: ex2,
+    exhibitTotal: exhibitTotal,
+    exhibitShare: visitors ? round2(exhibitTotal / visitors * 100) : null,
+    avgDaily: dayCount ? Math.round(visitors / dayCount) : 0,
+    lastDate: last
+  };
+}
+function visitorMonthly(list){
+  var out = [], m;
+  for (m = 1; m <= 12; m++) out.push({ month: m, records: 0, visitors: 0, exhibit1: 0, exhibit2: 0, exhibitTotal: 0 });
+  (list || []).forEach(function(v){
+    if (!v.date || v.date.length < 7) return;
+    var mm = Number(v.date.slice(5, 7));
+    if (!mm || mm < 1 || mm > 12) return;
+    var o = out[mm - 1];
+    o.records++;
+    o.visitors += visitorCount(v.visitors);
+    o.exhibit1 += visitorCount(v.exhibit1);
+    o.exhibit2 += visitorCount(v.exhibit2);
+    o.exhibitTotal = o.exhibit1 + o.exhibit2;
+  });
+  return out;
+}
+function visitorYearStats(list, year){
+  var s = visitorSummary(filterVisitors(list, { year: String(year) }));
+  s.year = String(year);
+  s.basis = s.lastDate || '';
+  return s;
+}
+/* 방문객 CSV — 전시합계는 항상 1층+2층으로 계산 */
+function toVisitorCSV(list){
+  var lines = [VISITOR_CSV_HEADER.map(csvCell).join(',')];
+  (list || []).forEach(function(v){
+    var e1 = visitorCount(v.exhibit1), e2 = visitorCount(v.exhibit2);
+    lines.push([
+      v.id, v.date, visitorCount(v.visitors), e1, e2, e1 + e2, v.note, v.updated
+    ].map(csvCell).join(','));
+  });
+  return '\ufeff' + lines.join('\r\n') + '\r\n';
+}
+
 function csvCell(v){
   var s = (v === null || v === undefined) ? '' : String(v);
   if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
@@ -1183,8 +1370,46 @@ var DEMO_RAW = [
   { id:'d20', date:'2025-10-16', program:'찾아가는 유교문화교실', venue:'어울마루', region:'부여군', target:'어르신', count:34, satisfaction:4.72, nps:44.12, stayNights:0, note:'2025년 실적' },
   { id:'d21', date:'2025-11-20', program:'청소년 인문학당', venue:'청연실', region:'서산시', target:'청소년', count:57, satisfaction:4.18, nps:10.53, stayNights:0, note:'2025년 실적' }
 ];
+
+/* 방문객 예시 데이터: 2023~2025년은 월별 집계, 2026년은 11월까지 월별 + 12월 1~15일 일별 */
+var VISITOR_YEAR_TOTAL = { '2023':118400, '2024':131600, '2025':147200, '2026':158300 };
+var VISITOR_MONTH_SHARE = [0.062,0.068,0.083,0.090,0.097,0.085,0.080,0.084,0.092,0.098,0.083,0.078];
+var VISITOR_EX1_SHARE = { '2023':0.184, '2024':0.191, '2025':0.198, '2026':0.205 };
+var VISITOR_EX2_SHARE = { '2023':0.142, '2024':0.148, '2025':0.155, '2026':0.161 };
+var VISITOR_DEC_DAILY = [312,298,341,356,377,402,288,265,431,448,396,372,415,462,388];
+function buildVisitorSeedRows(){
+  var out = [], years = ['2023','2024','2025','2026'];
+  years.forEach(function(y){
+    var months = (y === '2026') ? 11 : 12;
+    for (var m = 1; m <= months; m++){
+      var base = Math.round(VISITOR_YEAR_TOTAL[y] * VISITOR_MONTH_SHARE[m-1]);
+      out.push({
+        id: 'vd' + y + pad2(m),
+        date: y + '-' + pad2(m) + '-25',
+        visitors: base,
+        exhibit1: Math.round(base * VISITOR_EX1_SHARE[y]),
+        exhibit2: Math.round(base * VISITOR_EX2_SHARE[y]),
+        note: '월별 집계'
+      });
+    }
+  });
+  for (var d = 1; d <= VISITOR_DEC_DAILY.length; d++){
+    var v = VISITOR_DEC_DAILY[d-1];
+    out.push({
+      id: 'vd2026' + pad2(12) + pad2(d),
+      date: '2026-12-' + pad2(d),
+      visitors: v,
+      exhibit1: Math.round(v * VISITOR_EX1_SHARE['2026']),
+      exhibit2: Math.round(v * VISITOR_EX2_SHARE['2026']),
+      note: '일별 집계'
+    });
+  }
+  return out;
+}
+var DEMO_VISITORS_RAW = buildVisitorSeedRows();
 /* DEMO_END */
 var SEED = normalizeRows(DEMO_RAW);
+var SEED_VISITORS = normalizeVisitors(DEMO_VISITORS_RAW);
 
 /* 연간 목표 예시 (2026년) */
 var SEED_TARGETS = {
@@ -1206,9 +1431,10 @@ var SEED_TARGETS = {
 /* ════════════════════════════════════════════════════════════
    상태·저장소
    ════════════════════════════════════════════════════════════ */
-var LS = { api:'edu-dashboard.api', key:'edu-dashboard.geminiKey', rows:'edu-dashboard.rows.v1', targets:'edu-dashboard.targets.v1' };
+var LS = { api:'edu-dashboard.api', key:'edu-dashboard.geminiKey', rows:'edu-dashboard.rows.v1', targets:'edu-dashboard.targets.v1', visitors:'edu-dashboard.visitors.v1' };
 var state = {
   api:'', geminiKey:'', rows:[], targets:{}, connected:false, lastSync:null,
+  visitors:[], visitorYear:'', editingVisitorId:null,
   view:'all',
   filters:{ year:'all', region:'all', program:'all', target:'all', q:'' },
   barMetric:'persons', compareYears:3, editingId:null, scan:null
@@ -1402,7 +1628,7 @@ function yearCompareData(){
     var fac = facilityStats(state.rows, y, bd);
     var hanok = null;
     fac.forEach(function(f){ if (f.name === '한옥연수원') hanok = f; });
-    return { year: y, s: summarize(rows), hanok: hanok, basis: bd };
+    return { year: y, s: summarize(rows), hanok: hanok, basis: bd, vis: visitorSummary(filterVisitors(state.visitors, { year: y })) };
   });
 }
 
@@ -1482,15 +1708,20 @@ function renderYearCompare(){
       '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + w + '%</span></div></td>' +
       '<td class="num strong">' + fmtSat(d.s.sat) + '</td>' +
       '<td class="num strong ' + npsClass(d.s.nps) + '">' + fmtNps(d.s.nps) + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.visitors) + '<span class="sub">전시 ' + fmtNum(d.vis.exhibitTotal) + '명</span>' : '-') + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.exhibit1) : '-') + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.exhibit2) : '-') + '</td>' +
       '<td class="num strong">' + (d.hanok ? Number(d.hanok.rate).toFixed(2) + '%' : '-') + '</td>' +
       '<td class="num">' + (d.hanok ? fmtNum(d.hanok.used) + ' / ' + fmtNum(d.hanok.available) : '-') + '</td>' +
       '</tr>';
   }).join('');
   $('#yearCompareTable').innerHTML = '<table class="tbl"><thead><tr>' +
     '<th>연도</th><th class="num">교육 횟수</th><th class="num">참여 인원</th><th>인원 비중</th>' +
-    '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th class="num">한옥연수원 가동률</th><th class="num">사용/가용</th>' +
+    '<th class="num">평균 만족도</th><th class="num">평균 NPS</th>' +
+    '<th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th>' +
+    '<th class="num">한옥연수원 가동률</th><th class="num">사용/가용</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<p class="hint small">각 연도의 마지막 입력일까지를 기준으로 계산했습니다. 가동률 분모는 시작일(2022년은 개원 시점인 10월 1일)~기준일에서 월·신정·설·추석을 뺀 일수입니다.</p>';
+    '<p class="hint small">각 연도의 마지막 입력일까지를 기준으로 계산했습니다. 가동률 분모는 시작일(2022년은 개원 시점인 10월 1일)~기준일에서 월·신정·설·추석을 뺀 일수입니다. 방문객은 그 연도의 입력분 합계입니다.</p>';
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -1556,6 +1787,8 @@ function renderAll(){
 
   if (isProgram) renderProgramKpi(rows);
   else renderSummary(rows);
+  $('#visitorPanel').hidden = isProgram;
+  renderVisitors();
   renderYearBar();
   renderFacilities();
   $('#yearComparePanel').hidden = isProgram;
@@ -1949,6 +2182,358 @@ function chipHtml(label, key){
 }
 
 /* ════════════════════════════════════════════════════════════
+   방문객 현황 · 입력 (기관 전체 · 전시 1층/2층)
+   ════════════════════════════════════════════════════════════ */
+function visitorYears(){ return visitorYearsOf(state.visitors); }
+function defaultVisitorYear(){
+  var ys = visitorYears();
+  return ys.length ? ys[0] : String(kstToday()).slice(0, 4);
+}
+/* 대시보드 연도 필터를 바꿨을 때 방문객 연도도 따라간다(방문객 데이터가 있는 연도일 때만) */
+function syncVisitorYear(){
+  var y = state.filters.year;
+  if (y !== 'all' && visitorYears().indexOf(y) >= 0) state.visitorYear = y;
+}
+function visitorScopeYear(){
+  if (!state.visitorYear) state.visitorYear = defaultVisitorYear();
+  return state.visitorYear;
+}
+function visitorScopeRows(){ return filterVisitors(state.visitors, { year: visitorScopeYear() }); }
+function visitorScopeLabel(){
+  var y = visitorScopeYear();
+  return y === 'all' ? '전체 기간' : y + '년';
+}
+
+function renderVisitorYearBar(){
+  var el = $('#visitorYearBar');
+  if (!el) return;
+  var ys = visitorYears(), cur = visitorScopeYear();
+  var html = '<span class="yb-label">방문객 연도</span>';
+  html += ys.map(function(y){
+    var st = visitorSummary(filterVisitors(state.visitors, { year: y }));
+    var on = cur === y;
+    return '<button type="button" class="ybtn' + (on ? ' on' : '') + '" data-vyear="' + escAttr(y) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      escHtml(y) + '년<span class="n">' + fmtNum(st.records) + '</span></button>';
+  }).join('');
+  var onAll = cur === 'all';
+  html += '<button type="button" class="ybtn' + (onAll ? ' on' : '') + '" data-vyear="all" aria-pressed="' + (onAll ? 'true' : 'false') + '">전체 기간<span class="n">' + fmtNum(state.visitors.length) + '</span></button>';
+  el.innerHTML = html;
+}
+
+function renderVisitors(){
+  var s = visitorSummary(visitorScopeRows());
+  var basis = s.lastDate ? '최신 입력일 ' + s.lastDate + ' 기준' : '입력 없음';
+  var meta = $('#visitorMeta');
+  if (meta) meta.innerHTML = '<b>' + escHtml(visitorScopeLabel()) + '</b> · ' + escHtml(basis) + ' · ' + fmtNum(s.records) + '건 / ' + fmtNum(s.days) + '일';
+  renderVisitorYearBar();
+  renderVisitorCards(s, basis);
+  renderVisitorChart(s);
+  renderVisitorMonthlyTable(s);
+  renderVisitorYearTable();
+  renderVisitorList();
+}
+
+function visitorShare(part, whole){
+  if (!whole) return null;
+  return round2(part / whole * 100);
+}
+function renderVisitorCards(s, basis){
+  var p1 = visitorShare(s.exhibit1, s.visitors);
+  var p2 = visitorShare(s.exhibit2, s.visitors);
+  var pt = visitorShare(s.exhibitTotal, s.visitors);
+  var html = '';
+  html += '<div class="stat c1">' +
+    '<div class="stat-label">전체 기관방문객</div>' +
+    '<div class="stat-value">' + fmtNum(s.visitors) + '<span class="unit">명</span></div>' +
+    '<div class="stat-sub">' + escHtml(basis) + ' · ' + fmtNum(s.records) + '건(' + fmtNum(s.days) + '일) 입력</div>' +
+    '<div class="stat-foot">일평균 ' + fmtNum(s.avgDaily) + '명</div></div>';
+  html += '<div class="stat c3">' +
+    '<div class="stat-label">1층 전시 방문객</div>' +
+    '<div class="stat-value">' + fmtNum(s.exhibit1) + '<span class="unit">명</span></div>' +
+    '<div class="stat-sub">기관방문객의 ' + fmtPct(p1) + '</div></div>';
+  html += '<div class="stat c4">' +
+    '<div class="stat-label">2층 전시 방문객</div>' +
+    '<div class="stat-value">' + fmtNum(s.exhibit2) + '<span class="unit">명</span></div>' +
+    '<div class="stat-sub">기관방문객의 ' + fmtPct(p2) + '</div></div>';
+  html += '<div class="stat c5">' +
+    '<div class="stat-label">전시 합계 (1층+2층)</div>' +
+    '<div class="stat-value">' + fmtNum(s.exhibitTotal) + '<span class="unit">명</span></div>' +
+    '<div class="stat-sub">기관방문객의 ' + fmtPct(pt) + ' · 1층 ' + fmtNum(s.exhibit1) + ' + 2층 ' + fmtNum(s.exhibit2) + '</div></div>';
+  var el = $('#visitorCards');
+  if (el) el.innerHTML = html;
+}
+
+function renderVisitorChart(s){
+  var el = $('#visitorChart');
+  if (!el) return;
+  var rows = visitorScopeRows();
+  if (!rows.length){
+    el.innerHTML = '<div class="empty-state">이 연도의 방문객 기록이 없습니다. <b>🏛️ 방문객 입력</b>으로 추가하세요.</div>';
+    return;
+  }
+  var monthly = visitorMonthly(rows);
+  var lastMonth = s.lastDate ? Number(s.lastDate.slice(5, 7)) : 12;
+  if (!(lastMonth >= 1 && lastMonth <= 12)) lastMonth = 12;
+  monthly = monthly.slice(0, lastMonth);
+  var n = monthly.length || 12;
+  var maxV = 1;
+  monthly.forEach(function(m){ if (m.visitors > maxV) maxV = m.visitors; });
+  var niceMax = niceCeil(maxV);
+  var W = 900, H = 350, ml = 70, mr = 20, mt = 44, mb = 52;
+  var plotW = W - ml - mr, plotH = H - mt - mb;
+  var band = plotW / n;
+  var barW = Math.max(5, Math.min(17, band * 0.24));
+  var gap = Math.max(1, Math.min(3, band * 0.035));
+  var groupW = barW * 3 + gap * 2;
+  var bottom = mt + plotH;
+  var y = function(v){ return mt + plotH - (v / niceMax) * plotH; };
+  var t = [];
+  t.push('<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="월별 방문객 추이">');
+  t.push('<defs>' +
+    '<linearGradient id="visGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1f4e79"/><stop offset="100%" stop-color="#9fc0da"/></linearGradient>' +
+    '<linearGradient id="ex1Grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c9a227"/><stop offset="100%" stop-color="#eedd9c"/></linearGradient>' +
+    '<linearGradient id="ex2Grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#97cdc6"/></linearGradient>' +
+    '</defs>');
+  for (var i = 0; i <= 5; i++){
+    var gv = niceMax * i / 5, gy = y(gv);
+    t.push('<line class="grid" x1="' + ml + '" y1="' + gy.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + gy.toFixed(1) + '"/>');
+    t.push('<text class="axis-l" x="' + (ml - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end">' + fmtNum(Math.round(gv)) + '</text>');
+  }
+  monthly.forEach(function(m, idx){
+    var x0 = ml + band * idx + (band - groupW) / 2;
+    var v = m.visitors;
+    if (v > 0){
+      var by = y(v);
+      t.push('<rect class="bar" x="' + x0.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) +
+        '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="2" fill="url(#visGrad)"><title>' + m.month + '월 기관방문객 ' + fmtNum(v) + '명</title></rect>');
+    }
+    if (m.exhibit1 > 0){
+      var y1 = y(m.exhibit1);
+      t.push('<rect class="bar" x="' + (x0 + barW + gap).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + barW.toFixed(1) +
+        '" height="' + Math.max(1, bottom - y1).toFixed(1) + '" rx="2" fill="url(#ex1Grad)"><title>' + m.month + '월 1층 전시 ' + fmtNum(m.exhibit1) + '명</title></rect>');
+    }
+    if (m.exhibit2 > 0){
+      var y2 = y(m.exhibit2);
+      t.push('<rect class="bar" x="' + (x0 + (barW + gap) * 2).toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barW.toFixed(1) +
+        '" height="' + Math.max(1, bottom - y2).toFixed(1) + '" rx="2" fill="url(#ex2Grad)"><title>' + m.month + '월 2층 전시 ' + fmtNum(m.exhibit2) + '명</title></rect>');
+    }
+    t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 22) + '" text-anchor="middle">' + m.month + '월</text>');
+  });
+  t.push('<g class="legend">' +
+    '<rect x="' + ml + '" y="14" width="12" height="10" rx="2" fill="url(#visGrad)"/><text x="' + (ml + 18) + '" y="23">기관방문객(명)</text>' +
+    '<rect x="' + (ml + 136) + '" y="14" width="12" height="10" rx="2" fill="url(#ex1Grad)"/><text x="' + (ml + 154) + '" y="23">전시 1층</text>' +
+    '<rect x="' + (ml + 236) + '" y="14" width="12" height="10" rx="2" fill="url(#ex2Grad)"/><text x="' + (ml + 254) + '" y="23">전시 2층</text></g>');
+  t.push('</svg>');
+  el.innerHTML = t.join('');
+}
+
+function renderVisitorMonthlyTable(s){
+  var el = $('#visitorMonthlyTable');
+  if (!el) return;
+  var rows = visitorScopeRows();
+  if (!rows.length){ el.innerHTML = '<div class="empty-state">방문객 기록이 없습니다.</div>'; return; }
+  var monthly = visitorMonthly(rows);
+  var lastMonth = s.lastDate ? Number(s.lastDate.slice(5, 7)) : 12;
+  if (!(lastMonth >= 1 && lastMonth <= 12)) lastMonth = 12;
+  monthly = monthly.slice(0, lastMonth);
+  var maxV = 1, tv = 0, t1 = 0, t2 = 0;
+  monthly.forEach(function(m){ if (m.visitors > maxV) maxV = m.visitors; tv += m.visitors; t1 += m.exhibit1; t2 += m.exhibit2; });
+  var t = ['<table class="tbl compact"><thead><tr><th>월</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>전시 비중</th></tr></thead><tbody>'];
+  monthly.forEach(function(m){
+    var share = m.visitors ? Math.round(m.exhibitTotal / m.visitors * 1000) / 10 : 0;
+    t.push('<tr><td class="strong">' + m.month + '월' + (m.records ? '' : '<span class="sub">입력 없음</span>') + '</td>' +
+      '<td class="num">' + (m.visitors ? fmtNum(m.visitors) : '-') + '</td>' +
+      '<td class="num">' + (m.exhibit1 ? fmtNum(m.exhibit1) : '-') + '</td>' +
+      '<td class="num">' + (m.exhibit2 ? fmtNum(m.exhibit2) : '-') + '</td>' +
+      '<td class="num strong">' + (m.exhibitTotal ? fmtNum(m.exhibitTotal) : '-') + '</td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + Math.min(100, share) + '%"></span></span><span class="pct">' + share.toFixed(1) + '%</span></div></td></tr>');
+  });
+  var totalShare = tv ? Math.round((t1 + t2) / tv * 1000) / 10 : 0;
+  t.push('</tbody><tfoot><tr><th>합계</th><th class="num">' + fmtNum(tv) + '</th><th class="num">' + fmtNum(t1) + '</th><th class="num">' + fmtNum(t2) + '</th><th class="num">' + fmtNum(t1 + t2) + '</th><th>' + totalShare.toFixed(1) + '%</th></tr></tfoot></table>');
+  el.innerHTML = t.join('');
+}
+
+function renderVisitorYearTable(){
+  var el = $('#visitorYearTable');
+  if (!el) return;
+  var ys = visitorYears();
+  if (!ys.length){ el.innerHTML = '<div class="empty-state">방문객 기록이 없습니다.</div>'; return; }
+  var cur = visitorScopeYear();
+  var t = ['<table class="tbl compact"><thead><tr><th>연도</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>전시 비중</th><th class="num">입력</th><th class="num">최신 입력일</th></tr></thead><tbody>'];
+  ys.forEach(function(y){
+    var st = visitorSummary(filterVisitors(state.visitors, { year: y }));
+    var share = st.visitors ? Math.round(st.exhibitTotal / st.visitors * 1000) / 10 : 0;
+    t.push('<tr' + (cur === y ? ' style="background:#f7fbff"' : '') + '>' +
+      '<td class="strong">' + escHtml(y) + '년' + (cur === y ? '<span class="sub">보고 있는 연도</span>' : '') + '</td>' +
+      '<td class="num strong">' + fmtNum(st.visitors) + '</td>' +
+      '<td class="num">' + fmtNum(st.exhibit1) + '</td>' +
+      '<td class="num">' + fmtNum(st.exhibit2) + '</td>' +
+      '<td class="num strong">' + fmtNum(st.exhibitTotal) + '</td>' +
+      '<td class="num">' + share.toFixed(1) + '%</td>' +
+      '<td class="num">' + fmtNum(st.records) + '건 / ' + fmtNum(st.days) + '일</td>' +
+      '<td class="num">' + escHtml(st.lastDate || '-') + '</td></tr>');
+  });
+  t.push('</tbody></table>');
+  el.innerHTML = t.join('');
+}
+
+function renderVisitorList(){
+  var rows = sortVisitors(visitorScopeRows());
+  var cnt = $('#visitorListCount');
+  if (cnt) cnt.textContent = '· ' + fmtNum(rows.length) + '건';
+  var el = $('#visitorList');
+  if (!el) return;
+  if (!rows.length){
+    el.innerHTML = '<div class="empty-state">이 연도의 방문객 기록이 없습니다. <b>🏛️ 방문객 입력</b>으로 추가하세요.</div>';
+    return;
+  }
+  var t = ['<table class="tbl compact"><thead><tr><th>날짜</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>비고</th><th class="num">수정일시</th><th class="no-print" style="text-align:right">관리</th></tr></thead><tbody>'];
+  rows.slice(0, 200).forEach(function(v){
+    t.push('<tr><td class="strong">' + escHtml(v.date || '날짜 없음') + '</td>' +
+      '<td class="num">' + fmtNum(v.visitors) + '</td>' +
+      '<td class="num">' + fmtNum(v.exhibit1) + '</td>' +
+      '<td class="num">' + fmtNum(v.exhibit2) + '</td>' +
+      '<td class="num strong">' + fmtNum(v.exhibitTotal) + '</td>' +
+      '<td>' + escHtml(v.note || '') + '</td>' +
+      '<td class="num hint">' + escHtml(String(v.updated || '').slice(5, 16)) + '</td>' +
+      '<td class="no-print"><div class="row-actions">' +
+        '<button type="button" class="btn" data-vact="edit" data-id="' + escAttr(v.id) + '">수정</button>' +
+        '<button type="button" class="btn danger" data-vact="del" data-id="' + escAttr(v.id) + '">삭제</button>' +
+      '</div></td></tr>');
+  });
+  t.push('</tbody></table>');
+  if (rows.length > 200) t.push('<p class="hint small">최근 200건만 표시합니다. 전체는 <b>방문객 CSV 다운로드</b>를 이용하세요.</p>');
+  el.innerHTML = t.join('');
+}
+
+/* ── 방문객 입력 모달 ───────────────────── */
+function findVisitor(id){
+  for (var i = 0; i < state.visitors.length; i++) if (state.visitors[i].id === id) return state.visitors[i];
+  return null;
+}
+function hideVisitorError(){ var el = $('#vError'); if (el) el.hidden = true; }
+function showVisitorError(msg){ var el = $('#vError'); if (!el) return; el.hidden = false; el.textContent = msg; }
+function updateVisitorTotal(){
+  var el = $('#vTotal');
+  if (!el) return;
+  var v = toNum($('#vVisitors').value) || 0;
+  var a = toNum($('#vEx1').value) || 0;
+  var b = toNum($('#vEx2').value) || 0;
+  var sum = a + b;
+  var over = v > 0 && sum > v;
+  el.className = 'visitor-total' + (over ? ' warn' : '');
+  el.innerHTML = '전시 합계 <b>' + fmtNum(sum) + '명</b> = 1층 ' + fmtNum(a) + '명 + 2층 ' + fmtNum(b) + '명' +
+    (over ? ' · 전시 합계가 기관방문객(' + fmtNum(v) + '명)보다 큽니다. 입력값을 확인해 주세요.' : '');
+}
+function openVisitor(rec){
+  state.editingVisitorId = rec ? rec.id : null;
+  var title = $('#visitorTitle');
+  if (title) title.textContent = rec ? '🏛️ 방문객 수정' : '🏛️ 방문객 입력';
+  $('#vDate').value = rec && rec.date ? rec.date : todayStr();
+  $('#vVisitors').value = rec ? String(rec.visitors) : '';
+  $('#vEx1').value = rec ? String(rec.exhibit1) : '';
+  $('#vEx2').value = rec ? String(rec.exhibit2) : '';
+  $('#vNote').value = rec ? rec.note : '';
+  updateVisitorTotal();
+  hideVisitorError();
+  openModal('visitorModal');
+  window.setTimeout(function(){ try{ $('#vDate').focus(); }catch(e){} }, 60);
+}
+function readVisitorForm(){
+  var e1 = toNum($('#vEx1').value);
+  var e2 = toNum($('#vEx2').value);
+  return {
+    id: state.editingVisitorId || '',
+    date: $('#vDate').value,
+    visitors: toNum($('#vVisitors').value),
+    exhibit1: e1 === null ? 0 : e1,
+    exhibit2: e2 === null ? 0 : e2,
+    note: $('#vNote').value.trim(),
+    updated: ''
+  };
+}
+function validateVisitor(v){
+  if (!v.date) return '날짜를 선택해 주세요.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return '날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)';
+  if (v.visitors === null) return '전체 기관방문객 수를 입력해 주세요.';
+  if (!isFinite(v.visitors) || v.visitors < 0) return '전체 기관방문객 수는 0 이상의 숫자로 입력해 주세요.';
+  if (!isFinite(v.exhibit1) || v.exhibit1 < 0) return '1층 전시 방문객 수는 0 이상의 숫자로 입력해 주세요.';
+  if (!isFinite(v.exhibit2) || v.exhibit2 < 0) return '2층 전시 방문객 수는 0 이상의 숫자로 입력해 주세요.';
+  if (v.note && v.note.length > 200) return '비고는 200자 이내로 입력해 주세요.';
+  return '';
+}
+function setVisitorSaving(on){
+  var btn = $('#btnSaveVisitor');
+  if (!btn) return;
+  btn.disabled = !!on;
+  btn.textContent = on ? '저장 중…' : '저장';
+}
+function submitVisitor(ev){
+  if (ev) ev.preventDefault();
+  hideVisitorError();
+  var row = readVisitorForm();
+  var err = validateVisitor(row);
+  if (err){ showVisitorError(err); return; }
+  var isEdit = !!state.editingVisitorId;
+  if (isEdit) row.id = state.editingVisitorId;
+
+  setVisitorSaving(true);
+  if (state.api){
+    postAction({ action: isEdit ? 'updateVisitor' : 'addVisitor', visitor: row }).then(function(){
+      closeModal('visitorModal');
+      toast(isEdit ? '방문객 기록을 수정했습니다.' : '방문객 기록을 저장했습니다.', 'ok');
+      return refreshFromApi(true);
+    }).catch(function(e){
+      showVisitorError('저장하지 못했습니다: ' + (e && e.message ? e.message : e));
+      toast('방문객 저장 실패 — 입력 내용은 그대로 남아 있습니다.', 'error');
+    }).then(function(){ setVisitorSaving(false); });
+  } else {
+    row.updated = nowStamp();
+    var nv = normalizeVisitor(row);
+    if (isEdit){
+      for (var i = 0; i < state.visitors.length; i++){
+        if (state.visitors[i].id === nv.id){ state.visitors[i] = nv; break; }
+      }
+    } else {
+      if (!nv.id) nv.id = newId();
+      state.visitors.push(nv);
+    }
+    saveVisitorsLocal();
+    if (nv.date && state.visitorYear !== 'all') state.visitorYear = nv.date.slice(0, 4);
+    renderVisitors();
+    closeModal('visitorModal');
+    toast(isEdit ? '방문객 기록을 수정했습니다. (데모 모드)' : '방문객 기록을 저장했습니다. (데모 모드)', 'ok');
+    setVisitorSaving(false);
+  }
+}
+function deleteVisitorRecord(id){
+  var rec = findVisitor(id);
+  if (!rec) return;
+  var label = (rec.date || '') + ' 방문객 기록';
+  if (!window.confirm('「' + label + '」을(를) 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
+  if (state.api){
+    postAction({ action:'deleteVisitor', id:id }).then(function(){
+      toast('방문객 기록을 삭제했습니다.', 'ok');
+      return refreshFromApi(true);
+    }).catch(function(e){
+      toast('삭제 실패: ' + escHtml(e && e.message ? e.message : e), 'error');
+    });
+  } else {
+    state.visitors = state.visitors.filter(function(v){ return v.id !== id; });
+    saveVisitorsLocal();
+    renderVisitors();
+    toast('방문객 기록을 삭제했습니다.', 'ok');
+  }
+}
+function onVisitorCsv(){
+  var rows = sortVisitors(visitorScopeRows());
+  if (!rows.length){ toast('내보낼 방문객 기록이 없습니다.'); return; }
+  var year = visitorScopeYear();
+  download('방문객_실적_' + (year === 'all' ? '전체' : year) + '_' + fileStamp() + '.csv', toVisitorCSV(rows), 'text/csv;charset=utf-8;');
+  toast(fmtNum(rows.length) + '건을 방문객 CSV로 내려받았습니다. UTF-8 BOM 포함.', 'ok');
+}
+
+/* ════════════════════════════════════════════════════════════
    데이터 로드
    ════════════════════════════════════════════════════════════ */
 function loadDemo(useSeed){
@@ -1981,6 +2566,22 @@ function loadTargets(){
 function saveTargetsLocal(){
   try{ lsSet(LS.targets, JSON.stringify(state.targets)); }catch(e){}
 }
+function loadVisitors(useSeed){
+  var raw = useSeed ? null : lsGet(LS.visitors);
+  if (raw){
+    try{
+      var parsed = JSON.parse(raw);
+      state.visitors = normalizeVisitors(Array.isArray(parsed) ? parsed : (parsed && parsed.visitors) || []);
+      return;
+    }catch(e){}
+  }
+  state.visitors = SEED_VISITORS.map(function(v){ return normalizeVisitor(v); });
+  saveVisitorsLocal();
+}
+function saveVisitorsLocal(){
+  if (state.api) return;
+  try{ lsSet(LS.visitors, JSON.stringify(state.visitors)); }catch(e){}
+}
 
 /* ════════════════════════════════════════════════════════════
    Apps Script API
@@ -2001,6 +2602,10 @@ function payloadRows(data){
 }
 function payloadTargets(data){
   if (data && data.targets && typeof data.targets === 'object') return data.targets;
+  return null;
+}
+function payloadVisitors(data){
+  if (data && Array.isArray(data.visitors)) return data.visitors;
   return null;
 }
 function jsonp(url){
@@ -2051,6 +2656,9 @@ function refreshFromApi(silent){
     state.rows = normalizeRows(payloadRows(data));
     var tg = payloadTargets(data);
     if (tg) state.targets = tg;
+    var vs = payloadVisitors(data);
+    if (vs) state.visitors = normalizeVisitors(vs);
+    if (!state.visitorYear || visitorYears().indexOf(state.visitorYear) < 0) state.visitorYear = defaultVisitorYear();
     state.connected = true;
     state.lastSync = new Date();
     updateModeBadge();
@@ -2662,8 +3270,10 @@ function disconnectApi(){
   toast('연동을 해제했습니다.');
 }
 function resetDemo(){
-  if (!window.confirm('데모 데이터를 예시 21건으로 되돌릴까요?\n지금 입력한 내용은 사라집니다.')) return;
+  if (!window.confirm('데모 데이터를 예시 실적 21건 · 방문객 62건으로 되돌릴까요?\n지금 입력한 내용은 사라집니다.')) return;
   loadDemo(true);
+  loadVisitors(true);
+  state.visitorYear = defaultVisitorYear();
   buildDataOptions();
   renderAll();
   setSettingsStatus('ok', '예시 데이터로 되돌렸습니다.');
@@ -2676,6 +3286,7 @@ function resetDemo(){
 function resetFilters(){
   state.filters = { year:'all', region:'all', program:'all', target:'all', q:'' };
   state.view = 'all';
+  state.visitorYear = 'all';
   $('#filterYear').value = 'all';
   $('#filterRegion').value = 'all';
   $('#filterProgram').value = 'all';
@@ -2703,10 +3314,11 @@ function bindEvents(){
     if (!b) return;
     state.filters.year = b.getAttribute('data-year');
     $('#filterYear').value = state.filters.year;
+    syncVisitorYear();
     renderAll();
   });
 
-  $('#filterYear').addEventListener('change', function(e){ state.filters.year = e.target.value; renderAll(); });
+  $('#filterYear').addEventListener('change', function(e){ state.filters.year = e.target.value; syncVisitorYear(); renderAll(); });
   $('#filterRegion').addEventListener('change', function(e){ state.filters.region = e.target.value; renderAll(); });
   $('#filterProgram').addEventListener('change', function(e){
     var v = e.target.value;
@@ -2774,6 +3386,30 @@ function bindEvents(){
   $('#btnCsv').addEventListener('click', onCsv);
   $('#btnJson').addEventListener('click', onJson);
   $('#btnPrint').addEventListener('click', onPrint);
+
+  var btnVisitor = $('#btnVisitor');
+  if (btnVisitor) btnVisitor.addEventListener('click', function(){ openVisitor(null); });
+  var btnVisitorPanel = $('#btnVisitorPanel');
+  if (btnVisitorPanel) btnVisitorPanel.addEventListener('click', function(){ openVisitor(null); });
+  $('#btnVisitorCsv').addEventListener('click', onVisitorCsv);
+  $('#visitorYearBar').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-vyear]') : null;
+    if (!b) return;
+    state.visitorYear = b.getAttribute('data-vyear');
+    renderVisitors();
+  });
+  $('#visitorList').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-vact]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    if (b.getAttribute('data-vact') === 'edit'){ var rec = findVisitor(id); if (rec) openVisitor(rec); }
+    else deleteVisitorRecord(id);
+  });
+  $('#visitorForm').addEventListener('submit', submitVisitor);
+  ['#vVisitors', '#vEx1', '#vEx2'].forEach(function(sel){
+    var el = $(sel);
+    if (el) el.addEventListener('input', updateVisitorTotal);
+  });
 
   $('#entryForm').addEventListener('submit', submitEntry);
   $('#fStay').addEventListener('change', syncStayUI);
@@ -2858,6 +3494,7 @@ function applyDefaultYear(){
     $('#filterYear').value = ys[0];
   }
   state.yearDefaulted = true;
+  syncVisitorYear();
 }
 function updateClock(){
   var el = $('#todayKst');
@@ -2877,6 +3514,8 @@ function init(){
   buildStaticOptions();
   bindEvents();
   loadTargets();
+  loadVisitors();
+  state.visitorYear = defaultVisitorYear();
   updateClock();
   window.setInterval(updateClock, 60000);
 

@@ -86,6 +86,12 @@ var CAL26MID = availableCalendar(2026, '2026-06-15');
 var CAL25 = availableCalendar(2025);
 var FAC = facilityStats(ROWS, 2026, '2026-12-10');
 var TGT = {'2026': {all:{count:30, persons:1300}, programs:{'청소년 인문학당':{count:6, persons:320}}}};
+var VIS = normalizeVisitors(DEMO_VISITORS_RAW);
+var V2026 = filterVisitors(VIS, {year:'2026'});
+var VS = visitorSummary(V2026);
+var VM = visitorMonthly(V2026);
+var VCSV = toVisitorCSV(VIS);
+var VY25 = visitorYearStats(VIS, '2025');
 """
 ctx.eval(code)
 
@@ -196,6 +202,66 @@ ok("지역 필터(천안시) 2건", js("filterRows(ROWS,{region:'천안시'}).le
 ok("대상 필터(어르신) 5건", js("filterRows(ROWS,{target:'어르신'}).length") == 5)
 ok("검색 필터", js("filterRows(ROWS,{q:'캠프'}).length") == 2)
 ok("연도+지역 결합", js("filterRows(ROWS,{year:'2025',region:'서산시'}).length") == 1)
+
+# ── 방문객 ─────────────────────────────────────────────
+section("방문객 데이터 정규화")
+ok("예시 방문객 62건 (2023~2026)", js("VIS.length") == 62, js("VIS.length"))
+ok("전시합계 = 1층+2층 (전건)",
+   js("VIS.every(function(v){return v.exhibitTotal === v.exhibit1 + v.exhibit2})"))
+ok("방문객 수 쉼표 문자열 해석",
+   js("normalizeVisitor({date:'2026-01-05',visitors:'1,200',exhibit1:'300',exhibit2:'210'}).visitors") == 1200)
+ok("전시합계 자동 계산 (300+210)",
+   js("normalizeVisitor({date:'2026-01-05',visitors:1200,exhibit1:300,exhibit2:210}).exhibitTotal") == 510)
+ok("음수·빈값은 0", js("normalizeVisitor({visitors:-5,exhibit1:'',exhibit2:null}).exhibitTotal") == 0)
+ok("날짜 정규화 2026.3.4", js("normalizeVisitor({date:'2026.3.4'}).date") == "2026-03-04")
+ok("저장된 전시합계는 무시하고 재계산",
+   js("normalizeVisitor({date:'2026-01-05',visitors:100,exhibit1:10,exhibit2:20,exhibitTotal:999}).exhibitTotal") == 30)
+
+section("방문객 연도 필터·집계")
+ok("2026년 26건 (월별 11 + 12월 일별 15)", js("V2026.length") == 26, js("V2026.length"))
+ok("2025년 12건", js("filterVisitors(VIS,{year:'2025'}).length") == 12, js("filterVisitors(VIS,{year:'2025'}).length"))
+ok("2023년 12건", js("filterVisitors(VIS,{year:'2023'}).length") == 12, js("filterVisitors(VIS,{year:'2023'}).length"))
+ok("전체 연도 = 62건", js("filterVisitors(VIS,{year:'all'}).length") == 62)
+ok("연도 목록 내림차순 2026~2023", js("JSON.stringify(visitorYearsOf(VIS))") == '["2026","2025","2024","2023"]',
+   js("JSON.stringify(visitorYearsOf(VIS))"))
+annual_visitors = js("DEMO_VISITORS_RAW.filter(function(v){return String(v.date).slice(0,4)==='2026'}).reduce(function(a,v){return a+v.visitors},0)")
+ok("2026 기관방문객 합계 = 원자료 합", js("VS.visitors") == annual_visitors, f"{js('VS.visitors')} vs {annual_visitors}")
+ok("전시 합계 = 1층 합 + 2층 합", js("VS.exhibitTotal") == js("VS.exhibit1 + VS.exhibit2"))
+ok("최신 입력일 2026-12-15", js("VS.lastDate") == "2026-12-15", js("VS.lastDate"))
+ok("입력 일수 26일", js("VS.days") == 26, js("VS.days"))
+ok("일평균 = round(기관방문객/일수)", js("VS.avgDaily") == round(js("VS.visitors") / js("VS.days")), js("VS.avgDaily"))
+ok("전시 비중 = 전시합계/기관방문객", js("VS.exhibitShare") == round(js("VS.exhibitTotal") / js("VS.visitors") * 100, 2),
+   js("VS.exhibitShare"))
+ok("빈 집계는 0·null", js("visitorSummary([]).visitors") == 0 and js("visitorSummary([]).exhibitShare") is None)
+
+section("방문객 월별 집계")
+ok("월별 기관방문객 합 = 전체", js("VM.reduce(function(a,m){return a+m.visitors},0)") == js("VS.visitors"))
+ok("월별 전시1층 합 = 전체", js("VM.reduce(function(a,m){return a+m.exhibit1},0)") == js("VS.exhibit1"))
+ok("월별 전시2층 합 = 전체", js("VM.reduce(function(a,m){return a+m.exhibit2},0)") == js("VS.exhibit2"))
+ok("1~11월 각 1건", js("VM.slice(0,11).every(function(m){return m.records === 1})"))
+ok("12월 일별 15건", js("VM[11].records") == 15, js("VM[11].records"))
+ok("월별 전시합계 = 그 달 1층+2층", js("VM.every(function(m){return m.exhibitTotal === m.exhibit1 + m.exhibit2})"))
+ok("2025년 연도별 집계 최신일 2025-12-25",
+   js("VY25.lastDate") == "2025-12-25" and js("VY25.records") == 12, f"{js('VY25.lastDate')}/{js('VY25.records')}")
+
+section("방문객 CSV")
+ok("방문객 CSV UTF-8 BOM", js("VCSV.charCodeAt(0)") == 0xFEFF)
+vheader = js("VCSV.split('\\r\\n')[0]")
+ok("헤더 = ID·날짜·기관방문객·전시1층·전시2층·전시합계·비고·수정일시",
+   vheader == "\ufeffID,날짜,기관방문객,전시1층,전시2층,전시합계,비고,수정일시", vheader)
+vlines = [l for l in js("VCSV").split("\r\n") if l.strip()]
+ok("데이터 62행 + 헤더", len(vlines) == 63, len(vlines))
+row1 = [l for l in vlines if l.startswith("vd202601,")][0].split(",")
+ok("CSV 전시합계 = 1층+2층", int(row1[5]) == int(row1[3]) + int(row1[4]), row1)
+dec1 = [l for l in vlines if l.startswith("vd20261201,")][0].split(",")
+ok("CSV 일별 행 날짜·수치", dec1[1] == "2026-12-01" and int(dec1[2]) == 312, dec1)
+vnotes = js('''toVisitorCSV([{id:'x',date:'2026-01-01',visitors:10,exhibit1:1,exhibit2:2,note:'a,b "q"',updated:''}])''')
+ok("방문객 CSV 쉼표·따옴표 이스케이프", '"a,b ""q"""' in vnotes, vnotes)
+
+section("방문객 연도 비교")
+year_totals = json.loads(js("JSON.stringify(visitorYearsOf(VIS).map(function(y){return visitorSummary(filterVisitors(VIS,{year:y})).visitors}))"))
+ok("연도별 합 = 전체 합", sum(year_totals) == js("visitorSummary(VIS).visitors"), f"{year_totals} vs {js('visitorSummary(VIS).visitors')}")
+ok("2026년이 가장 큰 연도", js("visitorYearsOf(VIS)[0]") == "2026")
 
 # ── 3. HTML id 참조 확인 ─────────────────────────────────────
 section("HTML id 정합성")

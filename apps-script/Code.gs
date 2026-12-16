@@ -15,13 +15,17 @@
  * 시트 구성(자동 생성)
  *   · '실적' : ID | 날짜 | 프로그램명 | 장소 | 지역 | 대상 | 인원 | 만족도 | NPS | 숙박박수 | 스캔링크 | 비고 | 수정일시
  *   · '목표' : 연도 | 프로그램명 | 목표횟수 | 목표인원
+ *   · '방문객' : ID | 날짜 | 기관방문객 | 전시1층 | 전시2층 | 전시합계 | 비고 | 수정일시
+ *     (전시합계 = 전시1층 + 전시2층, 저장 시 자동 계산)
  */
 
 var SHEET_ROWS = '실적';
 var SHEET_TARGETS = '목표';
+var SHEET_VISITORS = '방문객';
 var SCAN_FOLDER_NAME = '교육프로그램_스캔본';
 var HEADERS = ['ID', '날짜', '프로그램명', '장소', '지역', '대상', '인원', '만족도', 'NPS', '숙박박수', '스캔링크', '비고', '수정일시'];
 var TARGET_HEADERS = ['연도', '프로그램명', '목표횟수', '목표인원'];
+var VISITOR_HEADERS = ['ID', '날짜', '기관방문객', '전시1층', '전시2층', '전시합계', '비고', '수정일시'];
 var TZ = 'Asia/Seoul';
 
 /* ────────────────────────────────────────────────
@@ -36,11 +40,14 @@ function doGet(e) {
     }
     var rows = readRows_();
     var targets = readTargets_();
+    var visitors = readVisitors_();
     return respond_({
       ok: true,
       rows: rows,
       targets: targets,
+      visitors: visitors,
       count: rows.length,
+      visitorCount: visitors.length,
       updatedAt: nowKst_()
     }, params.callback);
   } catch (err) {
@@ -62,6 +69,9 @@ function doPost(e) {
     if (action === 'add') result = addRow_(body);
     else if (action === 'update') result = updateRow_(body);
     else if (action === 'delete') result = deleteRow_(body);
+    else if (action === 'addvisitor') result = addVisitor_(body);
+    else if (action === 'updatevisitor') result = updateVisitor_(body);
+    else if (action === 'deletevisitor') result = deleteVisitor_(body);
     else if (action === 'savetargets') result = saveTargets_(body);
     else throw new Error('알 수 없는 action 입니다: ' + action);
 
@@ -103,6 +113,7 @@ function ensureSheet_(name, headers) {
     sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#eef1f7').setVerticalAlignment('middle');
     sh.setFrozenRows(1);
     if (name === SHEET_ROWS) formatRowsSheet_(sh);
+    if (name === SHEET_VISITORS) formatVisitorsSheet_(sh);
   }
   return sh;
 }
@@ -112,6 +123,20 @@ function sheetRows_() {
 }
 function sheetTargets_() {
   return ensureSheet_(SHEET_TARGETS, TARGET_HEADERS);
+}
+function sheetVisitors_() {
+  return ensureSheet_(SHEET_VISITORS, VISITOR_HEADERS);
+}
+
+/** 방문객 시트의 날짜·인원 열 표시 형식을 정리한다. */
+function formatVisitorsSheet_(sh) {
+  try {
+    var last = Math.max(sh.getMaxRows(), 2);
+    sh.getRange(2, 2, last - 1, 1).setNumberFormat('@');          // 날짜
+    sh.getRange(2, 3, last - 1, 4).setNumberFormat('#,##0');      // 기관방문객·전시1층·전시2층·전시합계
+    var widths = [110, 100, 110, 100, 100, 110, 250, 150];
+    for (var i = 0; i < widths.length; i++) sh.setColumnWidth(i + 1, widths[i]);
+  } catch (ignore) {}
 }
 
 /** 날짜·만족도·NPS 열의 표시 형식을 정리한다. */
@@ -159,6 +184,35 @@ function readRows_() {
       scanUrl: String(v[10] || ''),
       note: String(v[11] || ''),
       updated: v[12] instanceof Date ? formatStamp_(v[12]) : String(v[12] || '')
+    });
+  }
+  return out;
+}
+
+function readVisitors_() {
+  var sh = sheetVisitors_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var values = sh.getRange(2, 1, last - 1, VISITOR_HEADERS.length).getValues();
+  var out = [];
+  for (var i = 0; i < values.length; i++) {
+    var v = values[i];
+    if (!v[0] && !v[1]) continue;                          // 빈 줄
+    var date = v[1];
+    if (date instanceof Date) date = formatDate_(date);
+    else date = String(date || '').slice(0, 10);
+    var visitors = toNum_(v[2]) || 0;
+    var ex1 = toNum_(v[3]) || 0;
+    var ex2 = toNum_(v[4]) || 0;
+    out.push({
+      id: String(v[0] || ''),
+      date: date,
+      visitors: visitors,
+      exhibit1: ex1,
+      exhibit2: ex2,
+      exhibitTotal: ex1 + ex2,                             // 합계는 항상 1층+2층으로 다시 계산
+      note: String(v[6] || ''),
+      updated: v[7] instanceof Date ? formatStamp_(v[7]) : String(v[7] || '')
     });
   }
   return out;
@@ -231,6 +285,57 @@ function deleteRow_(body) {
   return { id: id, deleted: true };
 }
 
+/* ── 방문객(기관 전체 · 전시 1층/2층) ─────────────── */
+function addVisitor_(body) {
+  var v = body.visitor || body.row || {};
+  var sh = sheetVisitors_();
+  var id = String(v.id || '').trim() || newId_();
+  var values = visitorValues_(v, id);
+  sh.appendRow(values);
+  return { id: id, rowIndex: sh.getLastRow(), exhibitTotal: values[5] };
+}
+
+function updateVisitor_(body) {
+  var v = body.visitor || body.row || {};
+  var id = String(v.id || body.id || '').trim();
+  if (!id) throw new Error('수정할 방문객 ID가 없습니다.');
+  var sh = sheetVisitors_();
+  var found = findById_(sh, id, VISITOR_HEADERS.length);
+  if (!found) throw new Error('해당 ID의 방문객 기록을 찾지 못했습니다: ' + id);
+  var values = visitorValues_(v, id);
+  sh.getRange(found.rowIndex, 1, 1, VISITOR_HEADERS.length).setValues([values]);
+  return { id: id, rowIndex: found.rowIndex, exhibitTotal: values[5] };
+}
+
+function deleteVisitor_(body) {
+  var id = String(body.id || (body.visitor && body.visitor.id) || (body.row && body.row.id) || '').trim();
+  if (!id) throw new Error('삭제할 방문객 ID가 없습니다.');
+  var sh = sheetVisitors_();
+  var found = findById_(sh, id, VISITOR_HEADERS.length);
+  if (!found) throw new Error('해당 ID의 방문객 기록을 찾지 못했습니다: ' + id);
+  sh.deleteRow(found.rowIndex);
+  return { id: id, deleted: true };
+}
+
+function visitorValues_(v, id) {
+  var date = String(v.date || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('방문객 날짜가 올바르지 않습니다. (YYYY-MM-DD): ' + date);
+  var visitors = Math.round(toNum_(v.visitors) || 0);
+  var ex1 = Math.round(toNum_(v.exhibit1) || 0);
+  var ex2 = Math.round(toNum_(v.exhibit2) || 0);
+  if (visitors < 0 || ex1 < 0 || ex2 < 0) throw new Error('방문객 수는 0 이상의 숫자여야 합니다.');
+  return [
+    id,
+    date,
+    visitors,
+    ex1,
+    ex2,
+    ex1 + ex2,                       // 전시합계 = 1층 + 2층
+    String(v.note || ''),
+    nowKst_()
+  ];
+}
+
 function saveTargets_(body) {
   var year = String(body.year || '').slice(0, 4);
   if (!/^\d{4}$/.test(year)) throw new Error('목표 연도가 올바르지 않습니다.');
@@ -281,11 +386,16 @@ function rowValues_(row, id, scanUrl) {
 }
 
 function findRowById_(sh, id) {
+  return findById_(sh, id, HEADERS.length);
+}
+
+/** 시트 1열(ID)에서 id를 찾아 행 번호와 값을 돌려준다. */
+function findById_(sh, id, ncols) {
   var last = sh.getLastRow();
   if (last < 2) return null;
-  var ids = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
-  for (var i = 0; i < ids.length; i++) {
-    if (String(ids[i][0]).trim() === id) return { rowIndex: i + 2, values: ids[i] };
+  var values = sh.getRange(2, 1, last - 1, ncols).getValues();
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][0]).trim() === id) return { rowIndex: i + 2, values: values[i] };
   }
   return null;
 }
@@ -372,11 +482,14 @@ function newId_() {
 function setup() {
   var rows = sheetRows_();
   sheetTargets_();
+  var visitors = sheetVisitors_();
   var url = '';
   try { url = ScriptApp.getService().getUrl() || ''; } catch (ignore) {}
   var msg = [
     '교육프로그램 실적 대시보드 준비 완료',
     '- 실적 시트: ' + rows.getName(),
+    '- 목표 시트: ' + SHEET_TARGETS,
+    '- 방문객 시트: ' + visitors.getName(),
     '- 웹앱 주소: ' + (url || '(배포 후 생성됩니다)'),
     '- 스캔본 폴더: ' + getScanFolder_().getName()
   ].join('\n');

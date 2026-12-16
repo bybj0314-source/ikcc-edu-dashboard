@@ -34,7 +34,7 @@ function El(tag){
   this.children = [];
   this.classList = { add:function(){}, remove:function(){}, toggle:function(){}, contains:function(){ return false; } };
 }
-El.prototype.addEventListener = function(){};
+El.prototype.addEventListener = function(t, f){ this.__h = this.__h || {}; this.__h[t] = f; };
 El.prototype.appendChild = function(c){ this.children.push(c); return c; };
 El.prototype.removeChild = function(){};
 El.prototype.remove = function(){};
@@ -87,6 +87,7 @@ fail = False
 scenarios = [
     ("예시 데이터", ""),
     ("저장된 데이터", "window.localStorage.setItem('edu-dashboard.rows.v1', JSON.stringify([{id:'s1',date:'2026-03-04',program:'테스트 프로그램',venue:'대학당',region:'계룡시',target:'성인',count:12,satisfaction:4.5,nps:20,basis:false}]));"),
+    ("저장된 방문객", "window.localStorage.setItem('edu-dashboard.visitors.v1', JSON.stringify([{id:'v1',date:'2026-02-03',visitors:500,exhibit1:120,exhibit2:90,note:'테스트 방문객'}]));"),
 ]
 for label, preset in scenarios:
     ctx = quickjs.Context()
@@ -100,13 +101,72 @@ for label, preset in scenarios:
         summary = ctx.eval("document.querySelector('#summary').innerHTML.length")
         industry = ctx.eval("document.querySelector('#yearCompareTable').innerHTML.length")
         tabs = ctx.eval("document.querySelector('#tabList').innerHTML.length")
-        print(f"  ✓ {label}: init·renderAll 정상 (summary {summary}자, 연도비교 {industry}자, 탭 {tabs}자)")
-        if not (summary and industry and tabs):
+        vcards = ctx.eval("document.querySelector('#visitorCards').innerHTML")
+        vchart = ctx.eval("document.querySelector('#visitorChart').innerHTML.length")
+        vmonth = ctx.eval("document.querySelector('#visitorMonthlyTable').innerHTML.length")
+        vyears = ctx.eval("document.querySelector('#visitorYearTable').innerHTML.length")
+        vyears_html = ctx.eval("document.querySelector('#visitorYearTable').innerHTML")
+        vlist = ctx.eval("document.querySelector('#visitorList').innerHTML.length")
+        vybar = ctx.eval("document.querySelector('#visitorYearBar').innerHTML")
+        print(f"  ✓ {label}: init·renderAll 정상 (summary {summary}자, 연도비교 {industry}자, 탭 {tabs}자, "
+              f"방문객 카드 {len(vcards)}자/차트 {vchart}자/월표 {vmonth}자/연도표 {vyears}자/목록 {vlist}자)")
+        if not (summary and industry and tabs and vcards and vchart and vmonth and vyears and vlist and vybar):
             print("    ! 일부 영역이 비어 있습니다.")
             fail = True
+        if label == "저장된 방문객":
+            if "500" not in vcards or "210" not in vcards:
+                print(f"    ! 저장된 방문객 집계가 반영되지 않았습니다: {vcards}")
+                fail = True
+            else:
+                print("  ✓ 저장된 방문객: 기관 500명 · 전시 합계 210명이 카드에 반영")
+        if label == "예시 데이터":
+            vmeta = ctx.eval("document.querySelector('#visitorMeta').innerHTML")
+            if "2026년" not in vmeta or "2026-12-15" not in vmeta:
+                print(f"    ! 예시 방문객 기준 연도·최신 입력일이 표시되지 않았습니다: {vmeta}")
+                fail = True
+            elif "2023년" not in vyears_html or "2024년" not in vyears_html or "2025년" not in vyears_html:
+                print("    ! 연도별 방문객 비교에 2023~2025년 행이 없습니다.")
+                fail = True
+            else:
+                print("  ✓ 예시 방문객: 2026년 기준·최신 입력일 2026-12-15, 연도별 비교에 2023~2026년 표시")
     except Exception as e:  # noqa: BLE001
         print(f"  ✗ {label}: {e}")
         fail = True
+
+print("\n[방문객 입력·저장]")
+ctx2 = quickjs.Context()
+ctx2.eval(STUB)
+try:
+    ctx2.eval("new Function(" + json.dumps(script) + ").call(window);")
+    ctx2.eval("__handlers['DOMContentLoaded']();")
+    # 빈 값 검증
+    ctx2.eval("document.querySelector('#vDate').value='2026-12-16'; document.querySelector('#vVisitors').value=''; document.querySelector('#visitorForm').__h.submit({preventDefault:function(){}});")
+    err = ctx2.eval("document.querySelector('#vError')")
+    shown = ctx2.eval("document.querySelector('#vError').hidden") is False
+    msg = ctx2.eval("document.querySelector('#vError').textContent")
+    print(f"  {'✓' if shown and '기관방문객' in msg else '✗'} 빈 기관방문객 수는 저장 거부: {msg}")
+    fail = fail or not (shown and "기관방문객" in msg)
+
+    # 정상 저장 (데모 모드 → localStorage + 화면 반영)
+    ctx2.eval("""
+      document.querySelector('#vDate').value = '2026-12-16';
+      document.querySelector('#vVisitors').value = '1000';
+      document.querySelector('#vEx1').value = '100';
+      document.querySelector('#vEx2').value = '50';
+      document.querySelector('#vNote').value = '저장 테스트';
+      document.querySelector('#visitorForm').__h.submit({preventDefault:function(){}});
+    """)
+    stored = json.loads(ctx2.eval("window.localStorage.getItem('edu-dashboard.visitors.v1')"))
+    saved = [v for v in stored if v['date'] == '2026-12-16']
+    cards = ctx2.eval("document.querySelector('#visitorCards').innerHTML")
+    if saved and saved[0]['exhibitTotal'] == 150 and "152,504" in cards:
+        print(f"  ✓ 방문객 저장: localStorage {len(stored)}건 · 전시합계 150명 · 카드 합계 152,504명")
+    else:
+        print(f"  ✗ 방문객 저장 실패: {saved} / 카드 {cards[:200]}")
+        fail = True
+except Exception as e:  # noqa: BLE001
+    print(f"  ✗ 방문객 입력: {e}")
+    fail = True
 
 print("\n스모크 테스트 실패" if fail else "\n스모크 테스트 통과")
 sys.exit(1 if fail else 0)
