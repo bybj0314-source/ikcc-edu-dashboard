@@ -77,6 +77,21 @@ var window = {
 };
 var localStorage = window.localStorage;
 var location = window.location;
+/* sessionStorage · fetch 스텁 (부서 비밀번호 인증 흐름 검사용) */
+var __session = {};
+window.sessionStorage = {
+  getItem: function(k){ return __session[k] === undefined ? null : __session[k]; },
+  setItem: function(k, v){ __session[k] = String(v); },
+  removeItem: function(k){ delete __session[k]; }
+};
+var sessionStorage = window.sessionStorage;
+window.__fetchHandler = function(){ return { ok: false, error: '부서 비밀번호가 올바르지 않습니다.' }; };
+var fetch = function(url, opts){
+  if (opts && opts.method === 'POST') window.__lastPost = opts.body;
+  var body = window.__fetchHandler(url, opts);
+  return Promise.resolve({ ok: true, status: 200, text: function(){ return Promise.resolve(JSON.stringify(body)); } });
+};
+window.fetch = fetch;
 if (typeof URLSearchParams === 'undefined') {
   var URLSearchParams = function(s){ this.s = s || ''; };
   URLSearchParams.prototype.get = function(){ return null; };
@@ -166,6 +181,80 @@ try:
         fail = True
 except Exception as e:  # noqa: BLE001
     print(f"  ✗ 방문객 입력: {e}")
+    fail = True
+
+print("\n[부서 공용 비밀번호 인증]")
+def pump(c):
+    while c.execute_pending_job():
+        pass
+
+ctx3 = quickjs.Context()
+ctx3.eval(STUB)
+ctx3.eval("""
+window.localStorage.setItem('edu-dashboard.api', 'https://script.google.com/macros/s/AKfycbTEST/exec');
+var __allow = false;
+window.__fetchHandler = function(url){
+  if (!__allow || String(url).indexOf('passcode=ikcc2026') < 0) {
+    return { ok: false, error: '부서 비밀번호가 올바르지 않습니다.' };
+  }
+  return { ok: true,
+    rows: [{id:'a1', date:'2026-03-04', program:'테스트 프로그램', venue:'대학당', region:'계룡시', target:'성인', count:7, satisfaction:4.4, nps:10}],
+    targets: {},
+    visitors: [{id:'pv1', date:'2026-03-04', visitors:300, exhibit1:80, exhibit2:60, note:'시트'}] };
+};
+""")
+try:
+    ctx3.eval("new Function(" + json.dumps(script) + ").call(window);")
+    ctx3.eval("__handlers['DOMContentLoaded']();")
+    pump(ctx3)
+    opened = ctx3.eval("document.getElementById('authModal').hidden") is False
+    badge = ctx3.eval("document.querySelector('#modeBadge').textContent")
+    print(f"  {'✓' if opened and '🔒' in badge else '✗'} 비밀번호 없이 접속 → 🔒 인증 모달 (배지: {badge})")
+    fail = fail or not (opened and "🔒" in badge)
+
+    # 틀린 비밀번호
+    ctx3.eval("document.querySelector('#aPass').value='wrong-pass'; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
+    pump(ctx3)
+    err_shown = ctx3.eval("document.querySelector('#aError').hidden") is False
+    err_msg = ctx3.eval("document.querySelector('#aError').textContent")
+    still_open = ctx3.eval("document.getElementById('authModal').hidden") is False
+    print(f"  {'✓' if err_shown and still_open and '비밀번호' in err_msg else '✗'} 틀린 비밀번호는 거부: {err_msg}")
+    fail = fail or not (err_shown and still_open and "비밀번호" in err_msg)
+
+    # 맞는 비밀번호 → 실데이터 로드 + 세션 보관
+    ctx3.eval("__allow = true;")
+    ctx3.eval("document.querySelector('#aPass').value='ikcc2026'; document.querySelector('#aRemember').checked=false; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
+    pump(ctx3)
+    closed = ctx3.eval("document.getElementById('authModal').hidden") is True
+    summary = ctx3.eval("document.querySelector('#summary').innerHTML")
+    vcards = ctx3.eval("document.querySelector('#visitorCards').innerHTML")
+    sess = ctx3.eval("window.sessionStorage.getItem('edu-dashboard.pass.session')")
+    remembered = ctx3.eval("window.localStorage.getItem('edu-dashboard.pass.remember')")
+    ok_load = closed and "7" in summary and "300" in vcards and sess == "ikcc2026"
+    print(f"  {'✓' if ok_load else '✗'} 맞는 비밀번호 → 인증·로드 (모달 닫힘 {closed}, 세션 {sess}, 기억 {remembered})")
+    if not ok_load:
+        print(f"    ! summary={summary[:120]} / vcards={vcards[:120]}")
+    fail = fail or not ok_load
+    if remembered is not None:
+        print("    ! '이 기기에 기억'을 끘는데도 localStorage에 남았습니다.")
+        fail = True
+
+    # 인증 후에는 폴링·저장 요청에 passcode가 붙는다
+    ctx3.eval("document.querySelector('#vDate').value='2026-12-16'; document.querySelector('#vVisitors').value='400'; document.querySelector('#vEx1').value='50'; document.querySelector('#vEx2').value='40'; document.querySelector('#visitorForm').__h.submit({preventDefault:function(){}});")
+    pump(ctx3)
+    posts = ctx3.eval("window.__lastPost || ''")
+    ok_post = '"action":"addVisitor"' in str(posts) and '"passcode":"ikcc2026"' in str(posts)
+    print(f"  {'✓' if ok_post else '✗'} 저장 요청에 action·passcode 포함: {str(posts)[:110]}")
+    fail = fail or not ok_post
+
+    # '이 기기에 기억' → localStorage 보관
+    ctx3.eval("document.querySelector('#aPass').value='ikcc2026'; document.querySelector('#aRemember').checked=true; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
+    pump(ctx3)
+    kept = ctx3.eval("window.localStorage.getItem('edu-dashboard.pass.remember')")
+    print(f"  {'✓' if kept == 'ikcc2026' else '✗'} '이 기기에 기억' 선택 → localStorage 보관 ({kept})")
+    fail = fail or kept != "ikcc2026"
+except Exception as e:  # noqa: BLE001
+    print(f"  ✗ 부서 인증: {e}")
     fail = True
 
 print("\n스모크 테스트 실패" if fail else "\n스모크 테스트 통과")

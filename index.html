@@ -199,6 +199,14 @@ table.tbl.compact th,table.tbl.compact td{padding:8px 8px;font-size:12.5px}
 .visitor-total b{color:var(--navy)}
 .visitor-total.warn{background:#fff8e6;border-color:#f0d98a;color:var(--amber)}
 
+/* ── 개인정보 안내 · 부서 인증 ─────────────── */
+.scan-privacy{margin-bottom:10px;background:#fff8e6;border:1px solid #f0d98a;border-left:4px solid var(--amber);border-radius:9px;padding:9px 12px;font-size:12px;font-weight:700;color:#8a5c00;line-height:1.6}
+.auth-note{background:#f7f9fd;border:1px dashed #dbe3f0;border-radius:10px;padding:11px 13px;font-size:12px;color:#41506a;line-height:1.7}
+.auth-note b{color:var(--navy)}
+.auth-check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;font-weight:700;color:#41506a}
+.auth-check input[type=checkbox]{width:16px;height:16px;accent-color:var(--brand)}
+.lock-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#8a5c00;background:#fff8e6;border:1px solid #f0d98a;border-radius:999px;padding:4px 11px}
+
 /* ── 모달 ─────────────────────────────────── */
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -599,6 +607,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
 
       <div class="scan-box">
         <div class="scan-head">📷 스캔본으로 만족도·NPS 자동 인식 <span class="tag">설문지 · 만족도 조사지</span></div>
+        <div class="scan-privacy">⚠️ 수강생 이름·연락처 등 개인정보가 포함된 설문지는 해당 부분을 가리거나 수기 입력해 주세요.</div>
         <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="스캔본 파일 선택 또는 끌어다 놓기">
           <div class="dz-icon">⬆</div>
           <div class="dz-text">스캔본을 끌어다 놓거나 <u>파일 선택</u></div>
@@ -678,6 +687,14 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
           </div>
           <div class="desc">Google AI Studio에서 무료로 발급합니다. 키가 없어도 입력·집계·내보내기는 모두 동작하고, 스캔 자동 인식만 꺼집니다. 키는 이 브라우저에만 저장됩니다.</div>
         </div>
+        <div class="field">
+          <label for="sPass">부서 공용 비밀번호</label>
+          <div class="key-row">
+            <input type="password" id="sPass" placeholder="예: ikcc2026" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn small" id="sPassToggle">보기</button>
+          </div>
+          <div class="desc">시트 Apps Script의 <b>DEPT_PASSCODE</b> 와 같아야 실적·방문객을 읽고 쓸 수 있습니다. <b>?api=</b> 주소만 공유하면 비밀번호는 함께 넘어가지 않으므로, 받은 사람은 이 칸에 모르면 열람할 수 없습니다.</div>
+        </div>
         <div class="status-line" id="sStatus" hidden></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn primary" id="btnSaveSettings">저장</button>
@@ -686,7 +703,8 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         </div>
         <div class="danger-zone">
           <button type="button" class="btn small danger" id="btnResetDemo">예시 데이터로 되돌리기</button>
-          <span class="hint small">데모 모드에서 입력한 내용을 지우고 예시 21건으로 복구합니다.</span>
+          <button type="button" class="btn small" id="btnForgetPass">이 기기에서 비밀번호 지우기</button>
+          <span class="hint small">공용 PC에서 쓰운 뒤 로그아웃합니다. 다음부터는 🔒 인증 화면이 뜽니다.</span>
         </div>
       </div>
       <div class="modal-actions">
@@ -718,6 +736,38 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
       <div class="modal-actions">
         <button type="button" class="btn" data-close="visitorModal">취소</button>
         <button type="submit" class="btn primary" id="btnSaveVisitor">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════ 부서 인증 모달 ══════════ -->
+<div class="modal" id="authModal" hidden>
+  <div class="modal-backdrop" data-close="authModal"></div>
+  <div class="modal-card narrow" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-head">
+      <h3 id="authTitle">🔒 부서 인증</h3>
+      <button type="button" class="icon-btn" data-close="authModal" aria-label="닫기">✕</button>
+    </div>
+    <form class="modal-body" id="authForm" novalidate>
+      <div class="auth-note">
+        이 대시보드는 <b>부서 공용 비밀번호</b>로 잠겨 있습니다. 비밀번호를 입력해야 실적·방문객을 보고 입력·수정·삭제할 수 있습니다.
+        <br>받은 <b>?api=</b> 주소에는 비밀번호가 들어 있지 않으니, 부서에서 따로 전달받은 비밀번호를 넣어 주세요.
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label for="aPass">부서 공용 비밀번호</label>
+        <div class="key-row">
+          <input type="password" id="aPass" placeholder="부서 공용 비밀번호" autocomplete="current-password" spellcheck="false">
+          <button type="button" class="btn small" id="aPassToggle">보기</button>
+        </div>
+      </div>
+      <label class="auth-check">
+        <input type="checkbox" id="aRemember"> 이 기기에 기억 (다음에도 묻지 않음)
+      </label>
+      <div class="form-error" id="aError" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="authModal">나중에</button>
+        <button type="submit" class="btn primary" id="btnAuth">확인</button>
       </div>
     </form>
   </div>
@@ -1431,10 +1481,12 @@ var SEED_TARGETS = {
 /* ════════════════════════════════════════════════════════════
    상태·저장소
    ════════════════════════════════════════════════════════════ */
-var LS = { api:'edu-dashboard.api', key:'edu-dashboard.geminiKey', rows:'edu-dashboard.rows.v1', targets:'edu-dashboard.targets.v1', visitors:'edu-dashboard.visitors.v1' };
+var LS = { api:'edu-dashboard.api', key:'edu-dashboard.geminiKey', rows:'edu-dashboard.rows.v1', targets:'edu-dashboard.targets.v1', visitors:'edu-dashboard.visitors.v1', pass:'edu-dashboard.pass.remember' };
+var SS = { pass:'edu-dashboard.pass.session' };
 var state = {
   api:'', geminiKey:'', rows:[], targets:{}, connected:false, lastSync:null,
   visitors:[], visitorYear:'', editingVisitorId:null,
+  passcode:'', needAuth:false, authenticated:false,
   view:'all',
   filters:{ year:'all', region:'all', program:'all', target:'all', q:'' },
   barMetric:'persons', compareYears:3, editingId:null, scan:null
@@ -1443,6 +1495,9 @@ var state = {
 function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k, v){ try{ window.localStorage.setItem(k, v); }catch(e){} }
 function lsDel(k){ try{ window.localStorage.removeItem(k); }catch(e){} }
+function ssGet(k){ try{ return window.sessionStorage.getItem(k); }catch(e){ return null; } }
+function ssSet(k, v){ try{ window.sessionStorage.setItem(k, v); }catch(e){} }
+function ssDel(k){ try{ window.sessionStorage.removeItem(k); }catch(e){} }
 
 /* ════════════════════════════════════════════════════════════
    DOM 헬퍼
@@ -1501,10 +1556,84 @@ function toast(msg, kind){
 }
 
 /* ════════════════════════════════════════════════════════════
+   부서 공용 비밀번호 (인증)
+   ════════════════════════════════════════════════════════════
+   · 비밀번호는 서버(Code.gs의 DEPT_PASSCODE)가 검사합니다.
+   · 브라우저에는 탭 세션(sessionStorage)에만 두고, '이 기기에 기억'을 고르면
+     localStorage 에 남깁니다. 공유 URL(?api=…)?에는 비밀번호가 들어가지 않는다. */
+function isPasscodeError(msg){ return /비밀번호/.test(String(msg || '')); }
+function loadPasscode(){ return ssGet(SS.pass) || lsGet(LS.pass) || ''; }
+function savePasscode(pass, remember){
+  state.passcode = pass || '';
+  if (pass) ssSet(SS.pass, pass); else ssDel(SS.pass);
+  if (remember && pass) lsSet(LS.pass, pass); else lsDel(LS.pass);
+}
+function forgetPasscode(){
+  ssDel(SS.pass);
+  lsDel(LS.pass);
+  state.passcode = '';
+  state.authenticated = false;
+  state.connected = false;
+}
+function openAuthModal(){
+  var el = document.getElementById('authModal');
+  if (!el || !el.hidden) return;
+  var inp = $('#aPass');
+  if (inp) inp.value = '';
+  var rem = $('#aRemember');
+  if (rem) rem.checked = !!lsGet(LS.pass);
+  hideAuthError();
+  setAuthBusy(false);
+  openModal('authModal');
+  window.setTimeout(function(){ try{ $('#aPass').focus(); }catch(e){} }, 60);
+}
+function hideAuthError(){ var el = $('#aError'); if (el) el.hidden = true; }
+function showAuthError(msg){ var el = $('#aError'); if (!el) return; el.hidden = false; el.textContent = msg; }
+function setAuthBusy(on){
+  var btn = $('#btnAuth');
+  if (!btn) return;
+  btn.disabled = !!on;
+  btn.textContent = on ? '확인 중…' : '확인';
+}
+function submitAuth(ev){
+  if (ev) ev.preventDefault();
+  hideAuthError();
+  var pass = String($('#aPass').value || '').trim();
+  var remember = !!($('#aRemember') && $('#aRemember').checked);
+  if (!pass){ showAuthError('부서 공용 비밀번호를 입력해 주세요.'); return; }
+  var prev = state.passcode;
+  state.passcode = pass;
+  setAuthBusy(true);
+  getFromApi().then(function(data){
+    if (data && data.ok === false) throw new Error(data.error || '부서 비밀번호가 올바르지 않습니다.');
+    savePasscode(pass, remember);
+    state.authenticated = true;
+    state.needAuth = false;
+    applyApiData(data, true);
+    closeModal('authModal');
+    toast('✅ 부서 인증 완료 — 시트에서 ' + fmtNum(state.rows.length) + '건을 불러왔습니다.', 'ok');
+  }).catch(function(err){
+    state.passcode = prev;
+    state.connected = false;
+    state.needAuth = true;
+    updateModeBadge();
+    showAuthError(err && err.message ? err.message : '부서 비밀번호가 올바르지 않습니다.');
+  }).then(function(){ setAuthBusy(false); });
+}
+
+/* ════════════════════════════════════════════════════════════
    모드 표시
    ════════════════════════════════════════════════════════════ */
 function updateModeBadge(errMsg){
   var badge = $('#modeBadge'), sync = $('#lastSync'), footer = $('#footerMode'), note = $('#saveModeNote');
+  if (state.api && state.needAuth){
+    badge.className = 'mode error';
+    badge.textContent = '🔒 부서 인증 필요';
+    sync.textContent = '부서 공용 비밀번호를 입력하면 실데이터가 엄립니다';
+    footer.textContent = '잠김 · 부서 인증 대기 (⚙️에서 비밀번호 입력)';
+    if (note) note.textContent = '부서 인증 후 저장할 수 있습니다. ⚙️ 연동 설정에 부서 공용 비밀번호를 넣어 주세요.';
+    return;
+  }
   if (state.api && state.connected){
     badge.className = 'mode live';
     badge.textContent = '● 구글 시트 연동';
@@ -2593,6 +2722,13 @@ function apiUrl(extra){
   if (!qs.length) return url;
   return url + (url.indexOf('?') >= 0 ? '&' : '?') + qs.join('&');
 }
+/* 인증 파라미터를 더한다. 비밀번호가 없으면 빈 문자열로 넘겨 서버가 판단한다. */
+function withPasscode(extra){
+  var out = {};
+  for (var k in (extra || {})){ if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k]; }
+  if (state.passcode) out.passcode = state.passcode;
+  return out;
+}
 function payloadRows(data){
   if (Array.isArray(data)) return data;
   if (data && Array.isArray(data.rows)) return data.rows;
@@ -2625,52 +2761,74 @@ function jsonp(url){
   });
 }
 function getFromApi(){
-  var url = apiUrl({ t: Date.now() });
+  var url = apiUrl(withPasscode({ t: Date.now() }));
   return fetch(url, { method:'GET', cache:'no-store', redirect:'follow' })
     .then(function(res){ return res.text(); })
     .then(function(text){
       try{ return JSON.parse(text); }
-      catch(e){ return jsonp(apiUrl({ t: Date.now() })); }
+      catch(e){ return jsonp(apiUrl(withPasscode({ t: Date.now() }))); }
     })
-    .catch(function(){ return jsonp(apiUrl({ t: Date.now() })); });
+    .catch(function(){ return jsonp(apiUrl(withPasscode({ t: Date.now() }))); });
 }
 function postAction(payload){
+  var body = {};
+  for (var k in (payload || {})){ if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k]; }
+  if (state.passcode) body.passcode = state.passcode;
   return fetch(state.api, {
     method:'POST',
     headers:{ 'Content-Type':'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
     redirect:'follow'
   }).then(function(res){ return res.text(); })
     .then(function(text){
       var data;
       try{ data = JSON.parse(text); }
       catch(e){ throw new Error('웹앱 응답을 해석하지 못했습니다. 배포 상태(액세스: 모든 사용자)를 확인해 주세요.'); }
-      if (!data || data.ok !== true) throw new Error((data && data.error) || '저장에 실패했습니다.');
+      if (!data || data.ok !== true){
+        var msg = (data && data.error) || '저장에 실패했습니다.';
+        if (isPasscodeError(msg)){ state.needAuth = true; state.connected = false; updateModeBadge(); openAuthModal(); }
+        throw new Error(msg);
+      }
       return data;
     });
+}
+function applyApiData(data, silent){
+  state.rows = normalizeRows(payloadRows(data));
+  var tg = payloadTargets(data);
+  if (tg) state.targets = tg;
+  var vs = payloadVisitors(data);
+  if (vs) state.visitors = normalizeVisitors(vs);
+  if (!state.visitorYear || visitorYears().indexOf(state.visitorYear) < 0) state.visitorYear = defaultVisitorYear();
+  state.connected = true;
+  state.needAuth = false;
+  state.authenticated = true;
+  state.lastSync = new Date();
+  updateModeBadge();
+  applyDefaultYear();
+  buildDataOptions();
+  renderAll();
+  if (!silent) toast('구글 시트에서 ' + fmtNum(state.rows.length) + '건을 불러왔습니다.', 'ok');
 }
 function refreshFromApi(silent){
   if (!state.api) return Promise.resolve();
   if (!silent) $('#lastSync').textContent = '불러오는 중…';
   return getFromApi().then(function(data){
-    state.rows = normalizeRows(payloadRows(data));
-    var tg = payloadTargets(data);
-    if (tg) state.targets = tg;
-    var vs = payloadVisitors(data);
-    if (vs) state.visitors = normalizeVisitors(vs);
-    if (!state.visitorYear || visitorYears().indexOf(state.visitorYear) < 0) state.visitorYear = defaultVisitorYear();
-    state.connected = true;
-    state.lastSync = new Date();
-    updateModeBadge();
-    applyDefaultYear();
-    buildDataOptions();
-    renderAll();
-    if (!silent) toast('구글 시트에서 ' + fmtNum(state.rows.length) + '건을 불러왔습니다.', 'ok');
+    if (data && data.ok === false) throw new Error(data.error || '시트에서 오류가 돌아왔습니다.');
+    applyApiData(data, silent);
   }).catch(function(err){
+    var msg = err && err.message ? err.message : String(err);
     state.connected = false;
-    updateModeBadge(err && err.message ? err.message : String(err));
+    if (isPasscodeError(msg)){
+      state.needAuth = true;
+      updateModeBadge();
+      openAuthModal();
+      renderAll();
+      if (!silent) toast('🔒 부서 인증이 필요합니다. 부서 공용 비밀번호를 입력해 주세요.', 'error');
+      return;
+    }
+    updateModeBadge(msg);
     if (!state.rows.length){ loadDemo(true); buildDataOptions(); renderAll(); }
-    if (!silent) toast('연동 실패: ' + escHtml(err && err.message ? err.message : String(err)), 'error');
+    if (!silent) toast('연동 실패: ' + escHtml(msg), 'error');
   });
 }
 
@@ -3205,6 +3363,9 @@ function openSettings(){
   $('#sKey').value = state.geminiKey || '';
   $('#sKey').type = 'password';
   $('#sKeyToggle').textContent = '보기';
+  $('#sPass').value = state.passcode || '';
+  $('#sPass').type = 'password';
+  $('#sPassToggle').textContent = '보기';
   var st = $('#sStatus');
   st.hidden = true;
   st.className = 'status-line';
@@ -3219,21 +3380,30 @@ function setSettingsStatus(kind, msg){
 function saveSettings(){
   var api = $('#sApi').value.trim();
   var key = $('#sKey').value.trim();
+  var pass = $('#sPass').value.trim();
   if (api && !/^https:\/\/script\.google\.com\//.test(api) && !/^https:\/\/script\.googleusercontent\.com\//.test(api)){
     setSettingsStatus('error', 'Apps Script 웹앱 주소는 <b>https://script.google.com/macros/s/…/exec</b> 형태입니다. 주소를 다시 확인해 주세요.');
     return;
   }
   var apiChanged = api !== state.api;
+  var passChanged = pass !== state.passcode;
   state.api = api;
   state.geminiKey = key;
   if (api) lsSet(LS.api, api); else lsDel(LS.api);
   if (key) lsSet(LS.key, key); else lsDel(LS.key);
-  setSettingsStatus('ok', '저장했습니다.');
+  if (pass){
+    savePasscode(pass, passChanged ? false : !!lsGet(LS.pass));
+    state.needAuth = false;
+  } else if (!api){
+    forgetPasscode();
+  }
+  setSettingsStatus('ok', '저장했습니다.' + (api && !pass ? ' 부서 비밀번호를 입력하면 실데이터가 열립니다.' : ''));
   updateModeBadge();
   if (api){
-    if (apiChanged || !state.connected) refreshFromApi(false);
+    if (apiChanged || passChanged || !state.connected) refreshFromApi(false);
     else renderAll();
   } else {
+    state.needAuth = false;
     if (!state.rows.length) loadDemo(true);
     buildDataOptions();
     renderAll();
@@ -3244,22 +3414,39 @@ function saveSettings(){
 function testConnection(){
   var api = $('#sApi').value.trim();
   if (!api){ setSettingsStatus('error', '웹앱 주소를 먼저 입력해 주세요.'); return; }
-  setSettingsStatus('', '연결을 확인하고 있습니다…');
-  var prevApi = state.api;
+  setSettingsStatus('', '연결과 비밀번호를 확인하고 있습니다…');
+  var prevApi = state.api, prevPass = state.passcode;
   state.api = api;
+  state.passcode = $('#sPass').value.trim();
   getFromApi().then(function(data){
+    if (data && data.ok === false) throw new Error(data.error || '시트에서 오류가 돌아왔습니다.');
     var rows = normalizeRows(payloadRows(data));
-    setSettingsStatus('ok', '✅ 연결 성공 — 시트에서 ' + fmtNum(rows.length) + '건을 읽었습니다.');
+    var vs = payloadVisitors(data);
+    setSettingsStatus('ok', '✅ 연결·비밀번호 성공 — 시트에서 ' + fmtNum(rows.length) + '건' +
+      (vs ? ' · 방문객 ' + fmtNum(normalizeVisitors(vs).length) + '건' : '') + '을 읽었습니다.');
     state.api = prevApi;
+    state.passcode = prevPass;
   }).catch(function(err){
+    var msg = err && err.message ? err.message : String(err);
     state.api = prevApi;
-    setSettingsStatus('error', '❌ 연결 실패 — ' + escHtml(err && err.message ? err.message : err) +
-      '<br><span class="hint">배포 > 웹앱 > 액세스 권한이 <b>모든 사용자</b>인지, 주소가 …/exec 로 끝나는지 확인해 주세요.</span>');
+    state.passcode = prevPass;
+    setSettingsStatus('error', '❌ 연결 실패 — ' + escHtml(msg) +
+      '<br><span class="hint">' + (isPasscodeError(msg)
+        ? 'Code.gs의 <b>DEPT_PASSCODE</b> 와 위 비밀번호가 같은지 확인해 주세요.'
+        : '배포 > 웹앱 > 액세스 권한이 <b>모든 사용자</b>인지, 주소가 …/exec 로 끝나는지 확인해 주세요.') + '</span>');
   });
+}
+function forgetPassOnDevice(){
+  forgetPasscode();
+  $('#sPass').value = '';
+  setSettingsStatus('ok', '이 기기에 저장된 부서 비밀번호를 지웠습니다. 다음부터 🔒 인증 화면이 뜨큅니다.');
+  if (state.api){ state.needAuth = true; refreshFromApi(false); }
 }
 function disconnectApi(){
   state.api = '';
   state.connected = false;
+  state.needAuth = false;
+  state.authenticated = false;
   lsDel(LS.api);
   $('#sApi').value = '';
   loadDemo();
@@ -3424,6 +3611,18 @@ function bindEvents(){
     inp.type = inp.type === 'password' ? 'text' : 'password';
     this.textContent = inp.type === 'password' ? '보기' : '숨기기';
   });
+  $('#sPassToggle').addEventListener('click', function(){
+    var inp = $('#sPass');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    this.textContent = inp.type === 'password' ? '보기' : '숨기기';
+  });
+  $('#btnForgetPass').addEventListener('click', forgetPassOnDevice);
+  $('#authForm').addEventListener('submit', submitAuth);
+  $('#aPassToggle').addEventListener('click', function(){
+    var inp = $('#aPass');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    this.textContent = inp.type === 'password' ? '보기' : '숨기기';
+  });
 
   document.addEventListener('click', function(e){
     var closer = e.target.closest ? e.target.closest('[data-close]') : null;
@@ -3478,7 +3677,7 @@ function bindEvents(){
 
 /* 30초 자동 새로고침 */
 function tickPoll(){
-  if (!state.api || document.hidden) return;
+  if (!state.api || document.hidden || state.needAuth) return;
   if ($$('.modal').some(function(m){ return !m.hidden; })) return;
   refreshFromApi(true);
 }
@@ -3510,6 +3709,7 @@ function init(){
   if (urlApi) lsSet(LS.api, urlApi);
   state.geminiKey = urlKey || (lsGet(LS.key) || '');
   if (urlKey) lsSet(LS.key, urlKey);
+  state.passcode = loadPasscode();
 
   buildStaticOptions();
   bindEvents();

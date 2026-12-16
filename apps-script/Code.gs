@@ -17,12 +17,23 @@
  *   · '목표' : 연도 | 프로그램명 | 목표횟수 | 목표인원
  *   · '방문객' : ID | 날짜 | 기관방문객 | 전시1층 | 전시2층 | 전시합계 | 비고 | 수정일시
  *     (전시합계 = 전시1층 + 전시2층, 저장 시 자동 계산)
+ *
+ * 부서 공용 비밀번호
+ *   · 아래 DEPT_PASSCODE 와 대시보드 ⚙️ 연동 설정의 '부서 공용 비밀번호' 가 같아야
+ *     실적·방문객을 읽고 쓸 수 있다. 빈 문자열('')로 두면 잠금이 해제된다.
+ *   · 바꾸는 법: 이 값을 고쳐 저장(💾) → 배포 > 배포 관리 > 수정 > 새 버전으로 재배포.
+ *     (구버전 배포 주소는 그대로 쓴다)
  */
+
+/* 부서 공용 비밀번호 — 빈 문자열이면 잠금 없음 */
+const DEPT_PASSCODE = "ikcc2026";
 
 var SHEET_ROWS = '실적';
 var SHEET_TARGETS = '목표';
 var SHEET_VISITORS = '방문객';
 var SCAN_FOLDER_NAME = '교육프로그램_스캔본';
+var BACKUP_FOLDER_NAME = '교육프로그램_자동백업';
+var BACKUP_PREFIX = 'ikcc_edu_backup_';
 var HEADERS = ['ID', '날짜', '프로그램명', '장소', '지역', '대상', '인원', '만족도', 'NPS', '숙박박수', '스캔링크', '비고', '수정일시'];
 var TARGET_HEADERS = ['연도', '프로그램명', '목표횟수', '목표인원'];
 var VISITOR_HEADERS = ['ID', '날짜', '기관방문객', '전시1층', '전시2층', '전시합계', '비고', '수정일시'];
@@ -35,6 +46,7 @@ function doGet(e) {
   e = e || {};
   var params = e.parameter || {};
   try {
+    if (!checkPasscode_(params.passcode)) throw new Error(PASSCODE_ERROR);
     if (String(params.ping) === '1') {
       return respond_({ ok: true, pong: true, time: nowKst_() }, params.callback);
     }
@@ -63,6 +75,7 @@ function doPost(e) {
       return respond_({ ok: false, error: '다른 사용자가 저장 중입니다. 잠시 후 다시 시도해 주세요.' });
     }
     var body = parseBody_(e);
+    if (!checkPasscode_(body.passcode)) throw new Error(PASSCODE_ERROR);
     var action = String(body.action || 'add').toLowerCase();
     var result;
 
@@ -75,7 +88,11 @@ function doPost(e) {
     else if (action === 'savetargets') result = saveTargets_(body);
     else throw new Error('알 수 없는 action 입니다: ' + action);
 
-    return respond_({ ok: true, result: result, updatedAt: nowKst_() });
+    /* 저장이 끝나면 그날 날짜의 자동 백업 파일을 생성·갱신한다.
+       백업 실패는 본 저장을 막지 않는다. (autoBackupToDrive_ 내부 try/catch) */
+    var backup = autoBackupToDrive_();
+
+    return respond_({ ok: true, result: result, backup: backup, updatedAt: nowKst_() });
   } catch (err) {
     return respond_({ ok: false, error: String(err && err.message ? err.message : err) });
   } finally {
@@ -426,6 +443,60 @@ function saveScan_(base64, name, mime, row) {
   return { url: file.getUrl(), id: file.getId(), name: fileName };
 }
 
+/* ────────────────────────────────────────
+   자동 백업 (Google Drive)
+   ────────────────────────────────────────
+   · 실적·목표·방문객을 저장(추가·수정·삭제)할 때마다
+     드라이브 '교육프로그램_자동백업' 폴더의
+     ikcc_edu_backup_YYYY-MM-DD.json (KST 날짜) 을 생성·갱신한다.
+   · 같은 날 여러 번 저장하면 그날 파일을 최신 내용으로 덮어쓰고,
+     날짜가 바뀌면 새 파일이 쌓인다.
+   · 백업이 실패해도 저장(응답)은 그대로 진행한다. */
+function autoBackupToDrive_() {
+  var name = '';
+  try {
+    var rows = readRows_();
+    var targets = readTargets_();
+    var visitors = readVisitors_();
+    var stamp = nowKst_();
+    name = BACKUP_PREFIX + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') + '.json';
+    var payload = {
+      app: 'ikcc-edu-dashboard',
+      kind: '자동백업',
+      backedUpAt: stamp,
+      timezone: TZ,
+      counts: { rows: rows.length, visitors: visitors.length, targetYears: Object.keys(targets).length },
+      rows: rows,
+      targets: targets,
+      visitors: visitors
+    };
+    var json = JSON.stringify(payload, null, 2);
+
+    var folder = getBackupFolder_();
+    var it = folder.getFilesByName(name);
+    if (it.hasNext()) {
+      it.next().setContent(json);          // 같은 날짜 파일은 덮어쓰기
+    } else {
+      folder.createFile(name, json, MimeType.JSON);
+    }
+    return { ok: true, name: name, rows: rows.length, visitors: visitors.length, at: stamp };
+  } catch (err) {
+    return { ok: false, name: name, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+function getBackupFolder_() {
+  var props = PropertiesService.getScriptProperties();
+  var savedId = props.getProperty('BACKUP_FOLDER_ID');
+  if (savedId) {
+    try { return DriveApp.getFolderById(savedId); } catch (ignore) {}
+  }
+  var it = DriveApp.getFoldersByName(BACKUP_FOLDER_NAME);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER_NAME);
+  props.setProperty('BACKUP_FOLDER_ID', folder.getId());
+  return folder;
+}
+
 function getScanFolder_() {
   var props = PropertiesService.getScriptProperties();
   var savedId = props.getProperty('SCAN_FOLDER_ID');
@@ -465,6 +536,15 @@ function parseBody_(e) {
 function nowKst_() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
 }
+
+/* ── 부서 공용 비밀번호 ──────────────────────── */
+var PASSCODE_ERROR = '부서 비밀번호가 올바르지 않습니다.';
+function checkPasscode_(value) {
+  var required = (typeof DEPT_PASSCODE === 'undefined' || DEPT_PASSCODE === null) ? '' : String(DEPT_PASSCODE);
+  if (!required) return true;                     // 빈 문자열이면 잠금 해제
+  return String(value === undefined || value === null ? '' : value) === required;
+}
+
 function formatDate_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function formatStamp_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm:ss'); }
 function toNum_(v) {
@@ -483,6 +563,8 @@ function setup() {
   var rows = sheetRows_();
   sheetTargets_();
   var visitors = sheetVisitors_();
+  var backup = '';
+  try { backup = getBackupFolder_().getName(); } catch (ignore) {}
   var url = '';
   try { url = ScriptApp.getService().getUrl() || ''; } catch (ignore) {}
   var msg = [
@@ -490,6 +572,8 @@ function setup() {
     '- 실적 시트: ' + rows.getName(),
     '- 목표 시트: ' + SHEET_TARGETS,
     '- 방문객 시트: ' + visitors.getName(),
+    '- 자동 백업 폴더: ' + (backup || '(만들지 못했습니다)'),
+    '- 부서 비밀번호: ' + (String(typeof DEPT_PASSCODE === 'undefined' ? '' : DEPT_PASSCODE) === '' ? '잠금 없음' : '사용 중 (DEPT_PASSCODE)'),
     '- 웹앱 주소: ' + (url || '(배포 후 생성됩니다)'),
     '- 스캔본 폴더: ' + getScanFolder_().getName()
   ].join('\n');

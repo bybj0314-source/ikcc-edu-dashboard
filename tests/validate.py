@@ -264,6 +264,121 @@ ok("연도별 합 = 전체 합", sum(year_totals) == js("visitorSummary(VIS).vis
 ok("2026년이 가장 큰 연도", js("visitorYearsOf(VIS)[0]") == "2026")
 
 # ── 3. HTML id 참조 확인 ─────────────────────────────────────
+section("부서 공용 비밀번호 (Code.gs)")
+gs_text = GS.read_text(encoding="utf-8") if GS.exists() else ""
+ok("DEPT_PASSCODE 기본값 ikcc2026", 'DEPT_PASSCODE = "ikcc2026"' in gs_text)
+ok("checkPasscode_ 정의", "function checkPasscode_(" in gs_text)
+ok("doGet 에서 passcode 검사", "checkPasscode_(params.passcode)" in gs_text)
+ok("doPost 에서 passcode 검사", "checkPasscode_(body.passcode)" in gs_text)
+ok("오류 문구 상수", "부서 비밀번호가 올바르지 않습니다." in gs_text)
+for label, arg, expected in [("일치", "'ikcc2026'", True), ("불일치", "'nope'", False),
+                             ("빈 값", "''", False), ("누락(undefined)", "undefined", False)]:
+    c = quickjs.Context()
+    c.eval(gs_text)
+    got = c.eval(f"checkPasscode_({arg})")
+    ok(f"Code.gs 비밀번호 {label} → {expected}", got == expected, got)
+ok("Code.gs 오류 문구", c.eval("PASSCODE_ERROR") == "부서 비밀번호가 올바르지 않습니다.")
+
+c_open = quickjs.Context()
+c_open.eval(gs_text.replace('DEPT_PASSCODE = "ikcc2026"', 'DEPT_PASSCODE = ""'))
+ok("DEPT_PASSCODE 가 빈 문자열이면 잠금 해제",
+   c_open.eval("checkPasscode_('')") is True and c_open.eval("checkPasscode_('아무거나')") is True)
+
+section("부서 인증 (index.html)")
+ok("🔒 부서 인증 모달·비밀번호 입력칸",
+   'id="authModal"' in html and 'id="aPass"' in html and 'id="aRemember"' in html and 'id="btnAuth"' in html)
+ok("연동 설정에 부서 공용 비밀번호 칸", 'id="sPass"' in html and 'id="sPassToggle"' in html)
+ok("설정에 기기 비밀번호 삭제 버튼", 'id="btnForgetPass"' in html)
+ok("스캔 개인정보 안내 문구", "개인정보가 포함된 설문지는 해당 부분을 가리거나 수기 입력" in html)
+ok("API 요청에 passcode 전송 (GET/POST)",
+   "function withPasscode(" in script and "withPasscode({ t: Date.now() })" in script and "body.passcode = state.passcode" in script)
+ok("잠금 상태 배지", "🔒 부서 인증 필요" in script)
+ok("비밀번호는 sessionStorage/localStorage 에 보관", "sessionStorage" in script and "SS.pass" in script)
+ok("비밀번호 오류 판별", "function isPasscodeError(" in script)
+
+section("자동 백업 (Drive)")
+ok("백업 폴더 상수", "BACKUP_FOLDER_NAME = '교육프로그램_자동백업'" in gs_text)
+ok("날짜 파일명 규칙", "BACKUP_PREFIX = 'ikcc_edu_backup_'" in gs_text and "'yyyy-MM-dd'" in gs_text)
+ok("doPost 저장 후 자동 백업 호출", "autoBackupToDrive_()" in gs_text.split("function doPost")[1].split("/* ─")[0])
+ok("백업 실패가 본 저장을 막지 않음", "return { ok: false, name: name, error:" in gs_text)
+
+# DriveApp·PropertiesService·Utilities 스텁으로 실제 동작 검사
+BACKUP_HARNESS = r"""
+var __files = {};
+var __folders = {};
+function __mkFolder(name){
+  var id = 'F_' + name;
+  __folders[id] = name;
+  return {
+    getId: function(){ return id; },
+    getName: function(){ return name; },
+    getFilesByName: function(n){
+      var keys = [];
+      for (var k in __files){ if (__files[k].name === n && __files[k].folder === id) keys.push(k); }
+      var i = 0;
+      return { hasNext: function(){ return i < keys.length; }, next: function(){ return __files[keys[i++]]; } };
+    },
+    createFile: function(name, content, mime){
+      var fid = 'file_' + name;
+      __files[fid] = { name: name, folder: id, content: content, mime: String(mime), setContent: function(c){ this.content = c; } };
+      return __files[fid];
+    }
+  };
+}
+var __props = {};
+var PropertiesService = { getScriptProperties: function(){ return { getProperty: function(k){ return __props[k] === undefined ? null : __props[k]; }, setProperty: function(k, v){ __props[k] = v; } }; } };
+var DriveApp = {
+  getFoldersByName: function(n){
+    var f = __mkFolder(n);
+    return { hasNext: function(){ return true; }, next: function(){ return f; } };
+  },
+  createFolder: function(n){ return __mkFolder(n); },
+  getFolderById: function(id){ return __mkFolder(__folders[id] || 'x'); }
+};
+var Utilities = { formatDate: function(d, tz, fmt){ var t = new Date(d.getTime() + 9 * 3600 * 1000); return t.toISOString().slice(0, 10); } };
+var MimeType = { JSON: 'application/json' };
+/* 시트 읽기는 이미 검증된 다른 함수들로 대체 */
+readRows_ = function(){ return [{ id: 'r1' }, { id: 'r2' }]; };
+readTargets_ = function(){ return { '2026': { all: { count: 30, persons: 1300 }, programs: {} } }; };
+readVisitors_ = function(){ return [{ id: 'v1', visitors: 100 }]; };
+"""
+cb = quickjs.Context()
+cb.eval(gs_text)
+cb.eval(BACKUP_HARNESS)
+first = cb.eval("JSON.stringify(autoBackupToDrive_())")
+b1 = json.loads(first)
+ok("자동 백업 성공 · 파일명 ikcc_edu_backup_YYYY-MM-DD.json",
+   b1.get("ok") is True and re.fullmatch(r"ikcc_edu_backup_\d{4}-\d{2}-\d{2}\.json", b1.get("name", "")) is not None,
+   first)
+name1 = b1.get("name")
+content1 = json.loads(cb.eval(f"__files['file_{name1}'].content"))
+ok("백업 내용에 실적·목표·방문객 포함",
+   len(content1.get("rows", [])) == 2 and "2026" in content1.get("targets", {}) and len(content1.get("visitors", [])) == 1,
+   list(content1.keys()))
+ok("백업 파일 MIME = application/json", cb.eval(f"__files['file_{name1}'].mime") == "application/json")
+ok("백업 폴더 = 교육프로그램_자동백업", cb.eval("getBackupFolder_().getName()") == "교육프로그램_자동백업")
+
+# 같은 날 두 번째 저장 → 새 파일 없이 내용만 갱신
+cb.eval("readRows_ = function(){ return [{ id: 'r1' }]; };")
+second = json.loads(cb.eval("JSON.stringify(autoBackupToDrive_())"))
+file_count = cb.eval("Object.keys(__files).length")
+content2 = json.loads(cb.eval(f"__files['file_{name1}'].content"))
+ok("같은 날짜는 파일 1개 유지", second.get("name") == name1 and file_count == 1, f"{second.get('name')} / files {file_count}")
+ok("같은 날짜 파일은 최신 내용으로 덮어씀", len(content2.get("rows", [])) == 1)
+
+# 날짜가 바뀌면 새 파일이 생김(전날 파일을 미리 두고 확인)
+cb.eval("__files['file_ikcc_edu_backup_2026-12-15.json'] = { name:'ikcc_edu_backup_2026-12-15.json', folder:'F_교육프로그램_자동백업', content:'{}', mime:'application/json', setContent:function(c){ this.content=c; } };")
+third = json.loads(cb.eval("JSON.stringify(autoBackupToDrive_())"))
+ok("날짜가 바뀌면 새 파일 누적 (전날 파일도 남음)",
+   cb.eval("Object.keys(__files).length") == 2 and cb.eval("__files['file_ikcc_edu_backup_2026-12-15.json'].content") == "{}",
+   f"{third} / files {cb.eval('Object.keys(__files).length')}")
+
+# 백업 실패가 본 저장을 막지 않음 (Drive 오류)
+cb.eval("getBackupFolder_ = function(){ throw new Error('Drive 접근 실패'); };")
+failed = json.loads(cb.eval("JSON.stringify(autoBackupToDrive_())"))
+ok("백업 실패는 예외 없이 ok:false 로 돌아옴", failed.get("ok") is False and "Drive 접근 실패" in failed.get("error", ""), failed)
+
+# ── 3. HTML id 참조 확인 ─────────────────────────────────────
 section("HTML id 정합성")
 ids_used = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", script))
 ids_defined = set(re.findall(r'id="([A-Za-z0-9_-]+)"', html))
