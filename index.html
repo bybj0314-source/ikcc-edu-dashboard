@@ -1247,13 +1247,14 @@ function regionStats(rows){
 }
 
 function groupStats(rows, key){
-  var map = {}, total = rows.length;
+  var map = {}, total = rows.length, totalPersons = 0;
   rows.forEach(function(r){
     var k = r[key] || '미지정';
     if (!map[k]) map[k] = { name: k, count: 0, persons: 0, satSum: 0, satN: 0, sat: null, npsSum: 0, npsN: 0, nps: null };
     var o = map[k];
     o.count++;
     o.persons += (r.count || 0);
+    totalPersons += (r.count || 0);
     if (r.satisfaction !== null && r.satisfaction !== undefined && isFinite(r.satisfaction)){ o.satSum += r.satisfaction; o.satN++; }
     if (r.nps !== null && r.nps !== undefined && isFinite(r.nps)){ o.npsSum += r.nps; o.npsN++; }
   });
@@ -1264,6 +1265,7 @@ function groupStats(rows, key){
     o.sat = o.satN ? round2(o.satSum / o.satN) : null;
     o.nps = o.npsN ? round2(o.npsSum / o.npsN) : null;
     o.ratio = total ? Math.round(o.count / total * 1000) / 10 : 0;
+    o.personRatio = totalPersons ? Math.round(o.persons / totalPersons * 1000) / 10 : 0;
     out.push(o);
   }
   out.sort(function(a, b){
@@ -2086,7 +2088,7 @@ function reportHtml(m){
       var t = (m.targets.programs || {})[g.name] || {};
       var rate = achieveRate(g.count, t.count);
       return '<tr>' + td(g.name, 'strong') + td(g.count + '회', 'num') + td(fmtNum(g.persons) + '명', 'num') +
-        td(fmtPct(g.ratio), 'num') + td(fmtSat(g.sat), 'num') + td(fmtNps(g.nps), 'num') +
+        td(fmtPct(g.personRatio), 'num') + td(fmtSat(g.sat), 'num') + td(fmtNps(g.nps), 'num') +
         td(Number(t.count) > 0 ? fmtNum(t.count) + '회' : '-', 'num') +
         '<td class="num">' + (rate === null ? '-' : rptBar(rate, rptRateCls(rate)) + ' ' + fmtPct(rate)) + '</td></tr>';
     }).join('');
@@ -2102,7 +2104,7 @@ function reportHtml(m){
     o.push(donutBlock(donutItems(m.tgroups, 'persons'), { unit: '명', size: 200, label: '대상별 참여 인원 비중', totalLabel: '참여 인원' }));
     var gBody = m.tgroups.map(function(g){
       return '<tr>' + td(g.name, 'strong') + td(g.count + '회', 'num') + td(fmtNum(g.persons) + '명', 'num') +
-        td(fmtPct(g.ratio), 'num') + td(fmtSat(g.sat), 'num') + td(fmtNps(g.nps), 'num') + '</tr>';
+        td(fmtPct(g.personRatio), 'num') + td(fmtSat(g.sat), 'num') + td(fmtNps(g.nps), 'num') + '</tr>';
     }).join('');
     o.push(rptTable([{ label:'대상' }, { label:'횟수', num:true }, { label:'참여 인원', num:true }, { label:'인원 비중', num:true },
       { label:'평균 만족도', num:true }, { label:'평균 NPS', num:true }], gBody));
@@ -3134,7 +3136,7 @@ function renderProgramTable(rows){
     '<th>프로그램</th>' +
     '<th class="num">횟수 / 목표</th><th>횟수 달성률</th>' +
     '<th class="num">인원 / 목표</th><th>인원 달성률</th>' +
-    '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th>비율</th>' +
+    '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th>횟수 비율</th>' +
     '</tr></thead><tbody>';
   var body = groups.map(function(g){
     var t = targetFor(state.targets, gy, g.name) || {};
@@ -3173,7 +3175,7 @@ function renderGroupTable(el, groups, label, withRatio, withGoal){
       '<td class="num">' + g.count + '회</td>' +
       '<td class="num">' + fmtNum(g.persons) + '명</td>' +
       '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' +
-        escHtml(g.ratio.toFixed(1) + '%') + '</span></div></td>' +
+        escHtml((g.personRatio === undefined ? g.ratio : g.personRatio).toFixed(1) + '%') + '</span></div></td>' +
       '<td class="num strong">' + fmtSat(g.sat) + '</td>' +
       '<td class="num strong ' + npsClass(g.nps) + '">' + fmtNps(g.nps) + '</td></tr>';
   }).join('');

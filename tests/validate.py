@@ -135,6 +135,11 @@ ok("시군 인원 합 = 전체 인원", js("REGIONS26.reduce(function(a,r){retur
 ok("시군 횟수 합 = 전체 횟수", js("REGIONS26.reduce(function(a,r){return a+r.count},0)") == js("S.count"))
 ratio_sum = js("Math.round(PROGS.reduce(function(a,g){return a+g.ratio},0)*10)/10")
 ok("프로그램 비율 합 100%", abs(ratio_sum - 100) <= 0.3, ratio_sum)
+person_ratio_sum = js("Math.round(PROGS.reduce(function(a,g){return a+g.personRatio},0)*10)/10")
+ok("프로그램 인원 비중 합 100%", abs(person_ratio_sum - 100) <= 0.3, person_ratio_sum)
+ok("인원 비중 = 그룹 인원/전체 인원",
+   js("PROGS[0].personRatio") == round(js("PROGS[0].persons") / js("S.persons") * 100, 1),
+   f"{js('PROGS[0].personRatio')} vs {round(js('PROGS[0].persons') / js('S.persons') * 100, 1)}")
 ok("프로그램 8종", js("PROGS.length") == 8, js("PROGS.length"))
 ok("대상 인원 합 = 전체 인원", js("TARGETS26.reduce(function(a,g){return a+g.persons},0)") == js("S.persons"))
 ok("프로그램 만족도·NPS 노출", js("PROGS[0].sat") is not None and js("PROGS[0].nps") is not None)
