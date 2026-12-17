@@ -1621,7 +1621,7 @@ function donutBlock(items, opts){
   return '<div class="donut-wrap">' + donutSvg(items, opts) + donutLegend(items, opts) + '</div>';
 }
 
-/* 증감률 가로 막대 (0 기준 좌우로 뻗는 diverging bar) */
+/* 증감률 가로 막대 (0 기준 좌우로 뻗는 diverging bar) — 막대 길이는 ±100%에서 자른다 */
 function changeBarsSvg(items, opts){
   opts = opts || {};
   items = items || [];
@@ -1631,7 +1631,8 @@ function changeBarsSvg(items, opts){
   var mid = labelW + plotW / 2;
   var maxAbs = 0;
   items.forEach(function(it){ var a = Math.abs(Number(it.change) || 0); if (a > maxAbs) maxAbs = a; });
-  if (maxAbs < 5) maxAbs = 5;
+  var scaleMax = Math.min(maxAbs, 100);
+  if (scaleMax < 5) scaleMax = 5;
   var t = ['<svg viewBox="0 0 ' + W + ' ' + H + '" class="hbars" role="img" aria-label="' + repEsc(opts.label || '증감률') + '">'];
   t.push('<line x1="' + mid.toFixed(1) + '" y1="2" x2="' + mid.toFixed(1) + '" y2="' + (H - 2) + '" stroke="#dbe3f0" stroke-width="1"/>');
   items.forEach(function(it, i){
@@ -1640,10 +1641,14 @@ function changeBarsSvg(items, opts){
     var ch = Number(it.change);
     t.push('<text x="' + (labelW - 10) + '" y="' + (cy + 4).toFixed(1) + '" text-anchor="end" class="hbar-label">' + repEsc(it.name) + '</text>');
     if (has && ch !== 0){
-      var w = Math.min(plotW / 2, Math.abs(ch) / maxAbs * (plotW / 2));
+      var capped = Math.abs(ch) > scaleMax;
+      var w = Math.min(plotW / 2, Math.min(Math.abs(ch), scaleMax) / scaleMax * (plotW / 2));
       var x = ch > 0 ? mid : mid - w;
       t.push('<rect x="' + x.toFixed(1) + '" y="' + (cy - 9).toFixed(1) + '" width="' + w.toFixed(1) + '" height="18" rx="3" fill="' +
-        (ch >= 0 ? '#0f766e' : '#b42318') + '" opacity="0.85"><title>' + repEsc(it.name) + ' ' + fmtSignedPct(ch) + '</title></rect>');
+        (ch >= 0 ? '#0f766e' : '#b42318') + '" opacity="0.85"><title>' + repEsc(it.name) + ' ' + fmtSignedPct(ch) + (capped ? ' (막대 길이는 100%에서 자름)' : '') + '</title></rect>');
+      if (capped){
+        t.push('<text x="' + (ch > 0 ? (mid + w + 3) : (mid - w - 3)).toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '" text-anchor="' + (ch > 0 ? 'start' : 'end') + '" class="hbar-value">' + (ch > 0 ? '▸' : '◂') + '</text>');
+      }
     }
     t.push('<text x="' + (W - 4) + '" y="' + (cy + 4).toFixed(1) + '" text-anchor="end" class="hbar-value">' + (has ? fmtSignedPct(ch) : '-') + '</text>');
   });
@@ -2053,6 +2058,7 @@ function reportHtml(m){
   if (changeItems.length){
     o.push('<h3 class="sub">전년 대비 증감률</h3>');
     o.push(changeBarsSvg(changeItems, { label: '전년 대비 증감률', width: 720, labelW: 150 }));
+    o.push('<div class="note">막대 길이는 ±100%에서 잘랐으며, 실제 증감률은 오른쪽 수치를 보세요.</div>');
   }
   o.push('<div class="note">달성률 = 실적 ÷ 연간 목표 × 100 (목표가 없거나 0이면 표시하지 않음). 증감률 = (올해 − 전년) ÷ |전년| × 100. 전년(' + repEsc(m.prevYearLabel) + ') 실적 ' + fmtNum(m.prevS.count) + '건 · 올해 ' + fmtNum(s.count) + '건 기준.</div>');
 
@@ -2648,15 +2654,16 @@ function renderYearCompare(){
   t.push('</svg>');
   $('#yearCompareChart').innerHTML = t.join('');
 
-  var maxPersons = 1;
-  data.forEach(function(d){ if (d.s.persons > maxPersons) maxPersons = d.s.persons; });
+  var maxPersons = 1, totalPersons = 0;
+  data.forEach(function(d){ totalPersons += d.s.persons; if (d.s.persons > maxPersons) maxPersons = d.s.persons; });
   var rows = data.map(function(d){
     var w = Math.round(d.s.persons / maxPersons * 100);
+    var share = totalPersons ? Math.round(d.s.persons / totalPersons * 1000) / 10 : 0;
     return '<tr>' +
       '<td class="strong">' + d.year + '년<span class="sub">' + escHtml(d.basis) + '까지</span></td>' +
       '<td class="num">' + fmtNum(d.s.count) + '회</td>' +
       '<td class="num">' + fmtNum(d.s.persons) + '명</td>' +
-      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + w + '%</span></div></td>' +
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + share.toFixed(1) + '%</span></div></td>' +
       '<td class="num strong">' + fmtSat(d.s.sat) + '</td>' +
       '<td class="num strong ' + npsClass(d.s.nps) + '">' + fmtNps(d.s.nps) + '</td>' +
       '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.visitors) + '<span class="sub">전시 ' + fmtNum(d.vis.exhibitTotal) + '명</span>' : '-') + '</td>' +
@@ -2788,7 +2795,14 @@ function renderCompare(rows){
     withVisitors: true
   });
   var meta = $('#compareMeta');
-  if (meta) meta.innerHTML = '<b>' + escHtml(year) + '년</b> vs <b>' + escHtml(py) + '년</b> 같은 기간 · ' + escHtml(periodText());
+  if (meta){
+    var cond = [];
+    if (base.region !== 'all') cond.push(base.region);
+    if (base.program !== 'all') cond.push(base.program);
+    if (base.target !== 'all') cond.push(base.target);
+    if (base.q) cond.push('“' + base.q + '”');
+    meta.innerHTML = '<b>' + escHtml(year) + '년</b> vs <b>' + escHtml(py) + '년</b> 같은 기간 · ' + (cond.length ? escHtml(cond.join(' · ')) : '전체 조건');
+  }
 
   var head = '<table class="tbl compact"><thead><tr><th>지표</th>' +
     '<th class="num">전년(' + escHtml(py) + ')</th><th class="num">올해(' + escHtml(year) + ')</th>' +
@@ -2825,7 +2839,8 @@ function renderCompare(rows){
   if (bEl){
     var items = cmp.filter(function(x){ return x.change !== null; }).map(function(x){ return { name: x.label, change: x.change }; });
     bEl.innerHTML = items.length
-      ? changeBarsSvg(items, { label: '전년 대비 증감률', width: 640, labelW: 132, rowH: 30 })
+      ? changeBarsSvg(items, { label: '전년 대비 증감률', width: 640, labelW: 132, rowH: 30 }) +
+        '<p class="hint small">막대 길이는 ±100%에서 잘랐고, 실제 증감률은 오른쪽 수치로 확인하세요.</p>'
       : '<div class="empty-state">전년(' + escHtml(py) + '년) 자료가 없어 증감률을 계산하지 못했습니다.</div>';
   }
 }
@@ -3151,14 +3166,14 @@ function renderGroupTable(el, groups, label, withRatio, withGoal){
   var maxCount = 1;
   groups.forEach(function(g){ if (g.count > maxCount) maxCount = g.count; });
   var head = '<table class="tbl"><thead><tr><th>' + escHtml(label) + '</th><th class="num">횟수</th><th class="num">인원</th>' +
-    '<th>비중</th><th class="num">평균 만족도</th><th class="num">평균 NPS</th></tr></thead><tbody>';
+    '<th>인원 비중</th><th class="num">평균 만족도</th><th class="num">평균 NPS</th></tr></thead><tbody>';
   var body = groups.map(function(g){
     var w = Math.round((g.count / maxCount) * 100);
     return '<tr><td class="strong">' + escHtml(g.name) + '<span class="sub">참여 ' + fmtNum(g.persons) + '명</span></td>' +
       '<td class="num">' + g.count + '회</td>' +
       '<td class="num">' + fmtNum(g.persons) + '명</td>' +
       '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' +
-        (withRatio ? g.ratio.toFixed(1) + '%' : w + '%') + '</span></div></td>' +
+        escHtml(g.ratio.toFixed(1) + '%') + '</span></div></td>' +
       '<td class="num strong">' + fmtSat(g.sat) + '</td>' +
       '<td class="num strong ' + npsClass(g.nps) + '">' + fmtNps(g.nps) + '</td></tr>';
   }).join('');
