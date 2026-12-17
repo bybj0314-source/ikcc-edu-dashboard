@@ -430,6 +430,13 @@ try:
     print(f"  {'✓' if name2.startswith('교육프로그램_보고용_PPT_') else '✗'} 내보내기 영역 버튼도 동작: {name2}")
     fail = fail or not name2.startswith("교육프로그램_보고용_PPT_")
 
+    # 미리보기(팝업 불가 환경 → 파일로 대체)
+    ctx6.eval("document.querySelector('#btnDeckPreview').__h.click({});")
+    prev_doc = str(ctx6.eval("window.__lastBlob.parts[0]"))
+    prev_ok = prev_doc.startswith("<!DOCTYPE html>") and prev_doc.count('class="slide') == 7
+    print(f"  {'✓' if prev_ok else '✗'} PPT 미리보기 버튼도 동작(팝업 불가 시 내려받기로 대체)")
+    fail = fail or not prev_ok
+
     ctx6.eval("document.querySelector('#btnJson').__h.click({});")
     import json as _json
     payload = _json.loads(str(ctx6.eval("window.__lastBlob.parts[0]")))

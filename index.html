@@ -632,6 +632,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         <button type="button" class="btn" id="btnJson">📥 JSON 백업</button>
         <button type="button" class="btn primary" id="btnReport">📄 HTML 보고서</button>
         <button type="button" class="btn gold" id="btnDeckRow">📽️ 보고용 PPT(HTML)</button>
+        <button type="button" class="btn" id="btnDeckPreview">👁 PPT 미리보기</button>
         <button type="button" class="btn" id="btnReportPreview">👁 미리보기</button>
         <button type="button" class="btn" id="btnPrint">🖨️ 보고서 인쇄</button>
       </div>
@@ -2810,7 +2811,7 @@ function deckHtml(m){
     '<div><div class="l">기관방문객</div><div class="v">' + (v.records ? fmtNum(v.visitors) : '-') + '<span>명</span></div></div>' +
     '</div>');
   cover.push('<div class="cover-foot"><span>집계 기간 ' + repEsc(m.periodText) + ' · 기준일 ' + repEsc(m.basisText) + '</span>' +
-    '<span>' + repEsc(stamp) + ' 작성 (KST)</span></div>');
+    '<span>' + repEsc(stamp) + ' 작성</span></div>');
   cover.push('</div>');
   o.push('<section class="slide cover" data-slide="1" aria-label="표지">' + cover.join('') + '</section>');
   /* ② 핵심 요약 KPI */
@@ -2918,7 +2919,7 @@ function deckHtml(m){
   deckInsights(m).forEach(function(it){
     b7.push('<div class="card"><h4>' + repEsc(it.title) + '</h4><p>' + it.text + '</p></div>');
   });
-  b7.push('</div><div class="note">자료 출처 — ' + repEsc(m.org) + ' 교육프로그램 실적 대시보드' + (m.sourceText ? ' (' + repEsc(m.sourceText) + ')' : '') + ' · ' + repEsc(stamp) + ' 생성 (KST). ' +
+  b7.push('</div><div class="note">자료 출처 — ' + repEsc(m.org) + ' 교육프로그램 실적 대시보드' + (m.sourceText ? ' (' + repEsc(m.sourceText) + ')' : '') + ' · ' + repEsc(stamp) + ' 생성. ' +
     '평균 만족도는 기록된 건의 단순 평균(5점 만점), NPS는 입력된 건의 단순 평균(−100~+100)입니다.</div></div>');
   o.push(deckSlide(7, total, { title:'종합 시사점' }, b7.join(''), repEsc(m.org + ' 미래전략부 · 종합 시사점')));
 
@@ -4952,6 +4953,26 @@ function onDeck(){
   download(deckFileName(m), deckHtml(m), 'text/html;charset=utf-8');
   toast('보고용 HTML PPT(' + DECK_SLIDE_COUNT + '장 · 16:9)를 내려받았습니다 — ←/→ 키·화면 클릭으로 넘기고 F로 전체화면, P로 인쇄합니다.', 'ok');
 }
+/* 새 탭에서 바로 발표 모드로 미리보기(팝업이 막히면 파일로 내려받기) */
+function onDeckPreview(){
+  var m = buildCurrentReportModel();
+  if (!m){ toast('PPT로 만들 실적이 없습니다.'); return; }
+  var html = deckHtml(m);
+  try{
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var w = (typeof window.open === 'function') ? window.open(url, '_blank') : null;
+    if (!w){
+      download(deckFileName(m), html, 'text/html;charset=utf-8');
+      toast('새 탭을 열 수 없어 파일로 내려받았습니다.', 'warn');
+      return;
+    }
+    window.setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 600000);
+    toast('보고용 PPT 미리보기를 새 탭으로 열었습니다. ←/→ 로 넘기고 F로 전체화면입니다.', 'ok');
+  }catch(e){
+    download(deckFileName(m), html, 'text/html;charset=utf-8');
+  }
+}
 
 /* ════════════════════════════════════════════════════════════
    목표 설정
@@ -5245,6 +5266,8 @@ function bindEvents(){
   if (deckBtn) deckBtn.addEventListener('click', onDeck);
   var deckRow = $('#btnDeckRow');
   if (deckRow) deckRow.addEventListener('click', onDeck);
+  var deckPrev = $('#btnDeckPreview');
+  if (deckPrev) deckPrev.addEventListener('click', onDeckPreview);
   var heroReport = $('#btnReportHero');
   if (heroReport) heroReport.addEventListener('click', onReport);
   var vmode = $('#visitorMode');
