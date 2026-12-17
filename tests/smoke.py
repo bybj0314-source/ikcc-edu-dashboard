@@ -44,7 +44,7 @@ El.prototype.querySelector = function(){ return new El('div'); };
 El.prototype.querySelectorAll = function(){ return []; };
 El.prototype.closest = function(){ return null; };
 El.prototype.focus = function(){};
-El.prototype.click = function(){};
+El.prototype.click = function(){ window.__lastClick = this; };
 El.prototype.scrollIntoView = function(){};
 El.prototype.getContext = function(){ return { fillRect:function(){}, drawImage:function(){}, fillStyle:'' }; };
 El.prototype.toDataURL = function(){ return 'data:image/jpeg;base64,AAA'; };
@@ -92,6 +92,14 @@ var fetch = function(url, opts){
   return Promise.resolve({ ok: true, status: 200, text: function(){ return Promise.resolve(JSON.stringify(body)); } });
 };
 window.fetch = fetch;
+/* 파일 내려받기 스텁 (HTML 보고서·CSV 경로 검사용) */
+var Blob = function(parts, opts){ this.parts = parts; this.type = opts && opts.type; window.__lastBlob = this; };
+var URL = {
+  createObjectURL: function(b){ window.__lastBlob = b; return 'blob:test';
+  },
+  revokeObjectURL: function(){}
+};
+window.URL = URL;
 if (typeof URLSearchParams === 'undefined') {
   var URLSearchParams = function(s){ this.s = s || ''; };
   URLSearchParams.prototype.get = function(){ return null; };
@@ -123,10 +131,28 @@ for label, preset in scenarios:
         vyears_html = ctx.eval("document.querySelector('#visitorYearTable').innerHTML")
         vlist = ctx.eval("document.querySelector('#visitorList').innerHTML.length")
         vybar = ctx.eval("document.querySelector('#visitorYearBar').innerHTML")
+        cmp_table = ctx.eval("document.querySelector('#compareTable').innerHTML")
+        cmp_gauges = ctx.eval("document.querySelector('#compareGoalDonuts').innerHTML")
+        cmp_bars = ctx.eval("document.querySelector('#compareChangeBars').innerHTML")
+        pdonut = ctx.eval("document.querySelector('#programDonut').innerHTML")
+        tdonut = ctx.eval("document.querySelector('#targetDonut').innerHTML")
+        vdonut = ctx.eval("document.querySelector('#visitorDonut').innerHTML")
+        mtable = ctx.eval("document.querySelector('#monthlyTable').innerHTML")
         print(f"  ✓ {label}: init·renderAll 정상 (summary {summary}자, 연도비교 {industry}자, 탭 {tabs}자, "
               f"방문객 카드 {len(vcards)}자/차트 {vchart}자/월표 {vmonth}자/연도표 {vyears}자/목록 {vlist}자)")
+        print(f"    · 전년비교 표 {len(cmp_table)}자 · 달성률 게이지 {len(cmp_gauges)}자 · 증감 막대 {len(cmp_bars)}자")
+        print(f"    · 프로그램 도넛 {len(pdonut)}자 · 대상 도넛 {len(tdonut)}자 · 방문객 도넛 {len(vdonut)}자")
         if not (summary and industry and tabs and vcards and vchart and vmonth and vyears and vlist and vybar):
             print("    ! 일부 영역이 비어 있습니다.")
+            fail = True
+        if not (cmp_table and cmp_gauges and cmp_bars and pdonut and tdonut and vdonut and mtable):
+            print("    ! 가시화 영역(전년비교·도넛)이 비어 있습니다.")
+            fail = True
+        if not all(x not in cmp_table + pdonut + tdonut + vdonut + mtable for x in ["NaN", "undefined", "[object"]):
+            print("    ! 가시화 영역에 잘못된 값이 섞였습니다.")
+            fail = True
+        if "누적 인원" not in mtable or "인원 비중" not in mtable:
+            print("    ! 월별 상세 표에 누적·비중 열이 없습니다.")
             fail = True
         if label == "저장된 방문객":
             if "500" not in vcards or "210" not in vcards:
@@ -255,6 +281,56 @@ try:
     fail = fail or kept != "2027ikcc"
 except Exception as e:  # noqa: BLE001
     print(f"  ✗ 부서 인증: {e}")
+    fail = True
+
+print("\n[HTML 현황 보고서 내보내기]")
+ctx4 = quickjs.Context()
+ctx4.eval(STUB)
+try:
+    ctx4.eval("new Function(" + json.dumps(script) + ").call(window);")
+    ctx4.eval("__handlers['DOMContentLoaded']();")
+    ctx4.eval("document.querySelector('#exportScope').value='filtered';")
+    ctx4.eval("document.querySelector('#btnReport').__h.click({});")
+    name = str(ctx4.eval("window.__lastClick ? window.__lastClick.download : ''"))
+    mime = str(ctx4.eval("window.__lastBlob ? window.__lastBlob.type : ''"))
+    doc = str(ctx4.eval("window.__lastBlob && window.__lastBlob.parts ? window.__lastBlob.parts[0] : ''"))
+    name_ok = name.startswith("교육프로그램_실적_보고서_2026년_") and name.endswith(".html")
+    print(f"  {'✓' if name_ok else '✗'} 파일명·형식: {name} ({mime})")
+    fail = fail or not name_ok or "text/html" not in mime
+    body_ok = doc.startswith("<!DOCTYPE html>") and doc.rstrip().endswith("</html>")
+    print(f"  {'✓' if body_ok else '✗'} 단일 HTML 문서 생성({len(doc)}자)")
+    fail = fail or not body_ok
+    parts_ok = all(x in doc for x in ["1. 핵심 요약", "2. 전년·목표 대비 성과", "4. 프로그램별 실적", "8. 방문객 현황", "10. 실적 목록 (19건)", "<svg", "@media print"])
+    print(f"  {'✓' if parts_ok else '✗'} 절·표·SVG 차트·인쇄 스타일 포함 (실적 19건)")
+    fail = fail or not parts_ok
+    no_ext = ('src="http' not in doc and 'href="http' not in doc and "<link" not in doc)
+    print(f"  {'✓' if no_ext else '✗'} 외부 리소스 없이 단독 실행(오프라인 공유 가능)")
+    fail = fail or not no_ext
+
+    # 화면 필터(지역) → 보고서도 그 범위만
+    ctx4.eval("document.querySelector('#filterRegion').__h.change({target:{value:'천안시'}});")
+    ctx4.eval("document.querySelector('#btnReport').__h.click({});")
+    doc_f = str(ctx4.eval("window.__lastBlob.parts[0]"))
+    f_ok = "10. 실적 목록 (2건)" in doc_f
+    print(f"  {'✓' if f_ok else '✗'} 현재 화면(천안시) 보고서 = 2건")
+    fail = fail or not f_ok
+
+    # 전체 데이터 → 필터 해제된 해당 연도 전체
+    ctx4.eval("document.querySelector('#exportScope').value='all';")
+    ctx4.eval("document.querySelector('#btnReport').__h.click({});")
+    doc_all = str(ctx4.eval("window.__lastBlob.parts[0]"))
+    a_ok = "10. 실적 목록 (19건)" in doc_all and "필터 해제" in doc_all
+    print(f"  {'✓' if a_ok else '✗'} 전체 데이터 보고서 = 해당 연도 19건·필터 해제 표기")
+    fail = fail or not a_ok
+
+    # 미리보기 버튼 (팝업 불가 환경 → 파일로 대체)
+    ctx4.eval("document.querySelector('#btnReportPreview').__h.click({});")
+    doc_prev = str(ctx4.eval("window.__lastBlob.parts[0]"))
+    prev_ok = doc_prev.startswith("<!DOCTYPE html>")
+    print(f"  {'✓' if prev_ok else '✗'} 미리보기 버튼도 동작(팝업 불가 시 내려받기로 대체)")
+    fail = fail or not prev_ok
+except Exception as e:  # noqa: BLE001
+    print(f"  ✗ HTML 보고서: {e}")
     fail = True
 
 print("\n스모크 테스트 실패" if fail else "\n스모크 테스트 통과")

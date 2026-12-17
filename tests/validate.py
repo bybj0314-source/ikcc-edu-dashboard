@@ -263,6 +263,79 @@ year_totals = json.loads(js("JSON.stringify(visitorYearsOf(VIS).map(function(y){
 ok("연도별 합 = 전체 합", sum(year_totals) == js("visitorSummary(VIS).visitors"), f"{year_totals} vs {js('visitorSummary(VIS).visitors')}")
 ok("2026년이 가장 큰 연도", js("visitorYearsOf(VIS)[0]") == "2026")
 
+# ── 성과 비교·도해·HTML 보고서 ─────────────────────────────
+section("성과 비교 (전년·목표 대비)")
+ok("증감률 +20%", js("pctChange(120,100)") == 20, js("pctChange(120,100)"))
+ok("증감률 -20%", js("pctChange(80,100)") == -20, js("pctChange(80,100)"))
+ok("전년 0이면 null", js("pctChange(5,0)") is None)
+ok("전년 없으면 null", js("pctChange(5,null)") is None)
+ok("증감값 4.62-4.57 = 0.05", js("diffOf(4.62,4.57)") == 0.05, js("diffOf(4.62,4.57)"))
+ok("증감률 표시 부호", js("fmtSignedPct(8.25)") == "+8.25%" and js("fmtSignedPct(-3.1)") == "-3.10%",
+   f"{js('fmtSignedPct(8.25)')}/{js('fmtSignedPct(-3.1)')}")
+ok("증감값 표시(단위)", js("fmtSignedValue(0.05,2,'점')") == "+0.05점", js("fmtSignedValue(0.05,2,'점')"))
+metric = json.loads(js("(function(){var m=compareMetric('교육 횟수','회',19,12,30,{key:'count'});return JSON.stringify([m.cur,m.prev,m.diff,m.change,m.target,m.achieve,m.curText,m.prevText,m.achieveText]);})()"))
+ok("지표 비교 = 올해·전년·증감·증감률·목표·달성률",
+   metric == [19, 12, 7, 58.33, 30, 63.33, "19", "12", "63.33%"], metric)
+ok("비교 표 6행(방문객 포함)",
+   js("compareTable({cur:{count:19,persons:1001,sat:4.59,nps:39.08,visitors:151504,exhibitTotal:55448},prev:{count:2,persons:91,sat:4.45,nps:27.33,visitors:147201,exhibitTotal:51961},targets:{all:{count:30,persons:1300}},withVisitors:true}).length") == 6)
+ok("방문객·전시 줄은 목표 없음",
+   js("compareTable({cur:{visitors:10},prev:{visitors:5},targets:{},withVisitors:true})[4].target") is None)
+ok("만족도 증감은 소수 2자리",
+   js("compareMetric('평균 만족도','점',4.62,4.57,null,{key:'sat',digits:2,kind:'sat'}).diffText") == "+0.05점",
+   js("compareMetric('평균 만족도','점',4.62,4.57,null,{key:'sat',digits:2,kind:'sat'}).diffText"))
+ok("누적 인원 = 월별 합의 누계",
+   js("(function(){var c=cumulativeStats(monthStats(R2026),'persons');return c[c.length-1].cumulative===S.persons && c.every(function(x,i){return i===0||x.cumulative>=c[i-1].cumulative;});})()") is True)
+
+section("도넛·증감 막대 도해 (순수 SVG)")
+d = js("donutSvg([{name:'A',value:60,color:'#111'},{name:'B',value:40,color:'#222'}],{size:200,unit:'명',totalLabel:'합계'})")
+ok("도넛 SVG 생성", d.startswith("<svg") and d.endswith("</svg>"), d[:40])
+ok("도넛 조각 2개(stroke-dasharray)", d.count("stroke-dasharray") == 2, d.count("stroke-dasharray"))
+ok("도넛 합계 100 표시", ">100<" in d)
+ok("도넛 비율 라벨 60.0%", "60.0%" in d)
+ok("도넛에 외부 리소스 없음", "http" not in d)
+ok("도넛 합계 0 → 조각 없음", js("donutSvg([{name:'A',value:0}],{})").count("stroke-dasharray") == 0)
+leg = js("donutLegend([{name:'A',value:60},{name:'B',value:40}],{unit:'명'})")
+ok("범례 2행 · 비중 60.0%", leg.count("<li>") == 2 and "60.0%" in leg, leg[:120])
+bars = js("changeBarsSvg([{name:'인원',change:850},{name:'만족도',change:-1.2}],{})")
+ok("증감 막대 SVG", bars.startswith("<svg") and "+850.00%" in bars and "-1.20%" in bars)
+ok("증감 막대 상승·하락 색 구분", "#0f766e" in bars and "#b42318" in bars)
+mchart = js("monthlyChartSvg(monthStats(R2026),{metric:'cum',id:'t1'})")
+ok("월별 차트 누적 모드", "누적 참여 인원" in mchart and mchart.count("<rect") >= 12)
+vchart = js("visitorChartSvg(visitorMonthly(V2026),{mode:'month',id:'t2'})")
+ok("방문객 차트 3계열", "기관방문객" in vchart and "전시 1층" in vchart and "전시 2층" in vchart)
+vcum = js("visitorChartSvg(visitorMonthly(V2026),{mode:'cum',id:'t3'})")
+ok("방문객 차트 누적 모드", "누적 기관방문객" in vcum)
+
+section("HTML 현황 보고서")
+js("var RMODEL = buildReportModel({rows:R2026, prevRows:filterRows(ROWS,{year:'2025'}), visitors:V2026, prevVisitors:filterVisitors(VIS,{year:'2025'}), allRows:ROWS, allVisitors:VIS, year:'2026', targets:TGT, basisDate:'2026-12-10', scopeText:'현재 화면', sourceText:'데모 데이터', generatedAt:'2026-12-17 21:30:00'});")
+js("var RHTML = reportHtml(RMODEL);")
+rhtml = js("RHTML")
+ok("모델: 올해 19건 · 전년 2건", js("RMODEL.s.count") == 19 and js("RMODEL.prevS.count") == 2)
+ok("모델: 전년 비교 6행", js("RMODEL.cmp.length") == 6, js("RMODEL.cmp.length"))
+ok("모델: 월별 12개월(기준일까지)", js("RMODEL.monthly.length") == 12, js("RMODEL.monthly.length"))
+ok("모델: 프로그램 8종 · 대상 6종", js("RMODEL.groups.length") == 8 and js("RMODEL.tgroups.length") == 6,
+   f"{js('RMODEL.groups.length')}/{js('RMODEL.tgroups.length')}")
+ok("모델: 3개년 추이(예시 데이터는 2개년)", js("RMODEL.trend.length") == 2, js("RMODEL.trend.length"))
+ok("모델: 시설 4개", js("RMODEL.fac.length") == 4)
+ok("보고서: 단일 HTML 문서", rhtml.startswith("<!DOCTYPE html>") and rhtml.rstrip().endswith("</html>"), rhtml[:40])
+ok("보고서: 외부 리소스·CDN 없음",
+   'src="http' not in rhtml and 'href="http' not in rhtml and "<link" not in rhtml and "<script" not in rhtml)
+ok("보고서: 인라인 CSS·인쇄 스타일", "<style>" in rhtml and "@media print" in rhtml and "@page" in rhtml)
+ok("보고서: KPI 카드 10개 이상", rhtml.count('class="kcard"') >= 10, rhtml.count('class="kcard"'))
+ok("보고서: 10개 절", rhtml.count('<h2 class="sec">') == 10, rhtml.count('<h2 class="sec">'))
+ok("보고서: SVG 차트 4개 이상", rhtml.count("<svg") >= 4, rhtml.count("<svg"))
+ok("보고서: 표 머리글(지표·전년·올해·증감률)", "전년(2025년)" in rhtml and "올해(2026년)" in rhtml and "증감률" in rhtml)
+ok("보고서: 15개 시군 모두 표기", all(n in rhtml for n in ["천안시", "계룡시", "태안군"]))
+ok("보고서: 방문객 절(전시 1층·2층·합계)", "기관방문객" in rhtml and "전시 1층" in rhtml and "전시 합계" in rhtml)
+ok("보고서: 목표 달성률 표기", "63.33%" in rhtml)
+ok("보고서: 전년 증감률 표기", "+850.00%" in rhtml)
+ok("보고서: 개인정보·산출 기준 안내", "개인정보" in rhtml and "산출 기준" in rhtml)
+ok("보고서: 작성 시각·출처 표기", "2026-12-17 21:30:00" in rhtml and "데모 데이터" in rhtml)
+xss = js("reportHtml(buildReportModel({rows:[{id:'x1',date:'2026-03-04',program:'<script>alert(1)</script>',venue:'대학당',region:'계룡시',target:'성인',count:5,satisfaction:4.5,nps:10,note:'<b>x</b>',stayNights:0}],visitors:[],year:'2026',targets:{},basisDate:'2026-03-04'}))")
+ok("보고서: 입력값 HTML 이스케이프", "<script>alert(1)" not in xss and "&lt;script&gt;alert(1)&lt;/script&gt;" in xss)
+empty_rpt = js("reportHtml(buildReportModel({rows:[],visitors:[],year:'2026',targets:{},basisDate:'2026-01-01'}))")
+ok("보고서: 실적 0건도 오류 없이 생성", empty_rpt.startswith("<!DOCTYPE html>") and "실적이 없습니다" in empty_rpt)
+
 # ── 3. HTML id 참조 확인 ─────────────────────────────────────
 section("부서 공용 비밀번호 (Code.gs)")
 gs_text = GS.read_text(encoding="utf-8") if GS.exists() else ""

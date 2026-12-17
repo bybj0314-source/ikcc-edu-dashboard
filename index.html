@@ -356,6 +356,32 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
   .goal-row{grid-template-columns:1fr 74px 74px;font-size:12px}
 }
 
+/* ── 도넛·성과 비교 ─────────────────────────── */
+.donut-block{margin-bottom:8px}
+.donut-title{font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 4px}
+.donut-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut{flex:none}
+.donut-total{font-size:17px;font-weight:800;fill:var(--navy)}
+.donut-sub{font-size:10.5px;fill:var(--muted)}
+.donut-legend{list-style:none;margin:0;padding:0;font-size:12px;min-width:240px;flex:1}
+.donut-legend li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #eef1f7}
+.donut-legend .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.donut-legend .nm{flex:1;font-weight:600}
+.donut-legend .vl{font-variant-numeric:tabular-nums;color:#41506a}
+.donut-legend .pc{width:54px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.donut-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+.mini-head{font-size:12px;font-weight:700;color:#4c5a72;margin:0 0 8px}
+.gauge-row{display:flex;gap:16px;flex-wrap:wrap}
+.gauge{text-align:center}
+.gauge-t{font-size:11.5px;font-weight:700;color:#4c5a72;margin-bottom:2px}
+.hbars{width:100%;height:auto;display:block}
+.hbars .hbar-label{font-size:11px;fill:#4c5a72}
+.hbars .hbar-value{font-size:11px;font-weight:700;fill:#41506a}
+.chg{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.chg.up{background:#eefaf3;color:#0b6b45}
+.chg.down{background:#fdf0ee;color:var(--red)}
+.chg.flat,.chg.na{background:#f1f4f9;color:var(--muted)}
+
 /* ── 인쇄 ─────────────────────────────────── */
 @media print{
   @page{margin:12mm 10mm}
@@ -377,6 +403,10 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
   .region-grid{grid-template-columns:repeat(4,1fr);gap:6px}
   .region-card{box-shadow:none;padding:7px}
   .rc-value{font-size:15px}
+  .donut-panel{grid-template-columns:1fr 1fr}
+  .donut{width:120px !important;height:120px !important}
+  .donut-legend{min-width:0;font-size:10px}
+  .hbars .hbar-label,.hbars .hbar-value{font-size:9px}
   table.tbl{font-size:10px}
   table.tbl th,table.tbl td{padding:4px 5px}
   table.tbl thead th{position:static;background:#eef1f7 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -403,6 +433,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         <button type="button" class="btn ghost-light" id="btnTargets">🎯 목표 설정</button>
         <button type="button" class="btn ghost-light" id="btnSettings">⚙️ 연동 설정</button>
         <button type="button" class="btn ghost-light" id="btnVisitor">🏛️ 방문객 입력</button>
+        <button type="button" class="btn ghost-light" id="btnReportHero">📄 HTML 보고서</button>
         <button type="button" class="btn gold" id="btnAdd">＋ 실적 입력</button>
       </div>
     </div>
@@ -438,16 +469,39 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
   <section id="summary" class="summary" aria-label="핵심 지표"></section>
   <section id="programKpi" class="summary" aria-label="프로그램 지표" hidden></section>
 
+  <section class="panel" id="comparePanel" aria-label="전년·목표 대비 성과 요약">
+    <div class="panel-head">
+      <h2>📈 전년·목표 대비 성과 <span class="hint" id="compareMeta"></span></h2>
+      <span class="hint">같은 기간의 전년 실적·연간 목표와 나란히 비교</span>
+    </div>
+    <div class="table-wrap" id="compareTable"></div>
+    <div class="donut-panel" style="margin-top:16px">
+      <div>
+        <div class="mini-head">목표 달성률</div>
+        <div id="compareGoalDonuts"></div>
+      </div>
+      <div>
+        <div class="mini-head">전년 대비 증감률</div>
+        <div id="compareChangeBars"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="panel" id="visitorPanel" aria-label="방문객 현황">
     <div class="panel-head">
       <h2>🏛️ 방문객 현황 <span class="hint" id="visitorMeta"></span></h2>
       <div class="vpanel-actions no-print">
+        <div class="seg" id="visitorMode" role="group" aria-label="방문객 차트 보기">
+          <button type="button" data-vmode="month" class="on">월별</button>
+          <button type="button" data-vmode="cum">누적</button>
+        </div>
         <button type="button" class="btn" id="btnVisitorPanel">🏛️ 방문객 입력</button>
         <button type="button" class="btn" id="btnVisitorCsv">📥 방문객 CSV 다운로드</button>
       </div>
     </div>
     <div class="vyear no-print" id="visitorYearBar" role="group" aria-label="방문객 연도 선택"></div>
     <div class="summary visitor-summary" id="visitorCards"></div>
+    <div class="donut-block" id="visitorDonut"></div>
     <div class="chart-wrap" id="visitorChart"></div>
     <div class="table-details">
       <details open>
@@ -498,6 +552,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
       <div class="seg no-print" id="barMetric" role="group" aria-label="막대 지표 선택">
         <button type="button" data-metric="persons" class="on">참여 인원</button>
         <button type="button" data-metric="count">교육 횟수</button>
+        <button type="button" data-metric="cum">누적 인원</button>
       </div>
     </div>
     <div class="chart-wrap" id="monthlyChart"></div>
@@ -523,6 +578,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
       <h2>프로그램별 분류 · 목표 달성</h2>
       <span class="hint">횟수 · 인원 · 목표 대비 달성률 · 평균 만족도 · 평균 NPS</span>
     </div>
+    <div class="donut-block" id="programDonut"></div>
     <div id="programTable"></div>
   </section>
 
@@ -531,6 +587,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
       <h2>대상별 분류</h2>
       <span class="hint">횟수 · 인원 · 평균 만족도 · 평균 NPS</span>
     </div>
+    <div class="donut-block" id="targetDonut"></div>
     <div id="targetTable"></div>
   </section>
 
@@ -545,6 +602,8 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
         </select>
         <button type="button" class="btn" id="btnCsv">📥 엑셀(CSV)</button>
         <button type="button" class="btn" id="btnJson">📥 JSON 백업</button>
+        <button type="button" class="btn primary" id="btnReport">📄 HTML 보고서</button>
+        <button type="button" class="btn" id="btnReportPreview">👁 미리보기</button>
         <button type="button" class="btn" id="btnPrint">🖨️ 보고서 인쇄</button>
       </div>
     </div>
@@ -1391,6 +1450,769 @@ function toCSV(rows){
   });
   return '\ufeff' + lines.join('\r\n') + '\r\n';
 }
+/* 축 눈금을 보기 좋은 값으로 올림 */
+function niceCeil(v){
+  if (!(v > 0)) return 1;
+  if (v <= 5) return 5;
+  var p = Math.pow(10, Math.floor(Math.log10(v)));
+  var n = v / p;
+  var step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return step * p;
+}
+
+/* ════════════════════════════════════════════════════════════
+   성과 비교 · 도넛·막대 도해 · HTML 보고서 (화면 없이 계산·문자열 생성)
+   ════════════════════════════════════════════════════════════ */
+var REPORT_PALETTE = ['#1f4e79','#c9a227','#0f766e','#7c3aed','#b45309','#2f6fa8','#0b6b45','#b42318','#5a6b82','#8ab4d6'];
+
+/* 보고서·도해용 HTML 이스케이프 (CORE 블록은 화면 헬퍼를 쓰지 않는다) */
+function repEsc(s){
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* 증감률(%) — 이전 값이 없거나 0이면 null */
+function pctChange(cur, prev){
+  var c = toNum(cur), p = toNum(prev);
+  if (c === null || p === null || p === 0) return null;
+  return round2((c - p) / Math.abs(p) * 100);
+}
+/* 증감값 (현재 − 이전) */
+function diffOf(cur, prev){
+  var c = toNum(cur), p = toNum(prev);
+  if (c === null || p === null) return null;
+  return round2(c - p);
+}
+function fmtSignedPct(v){
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '-';
+  var n = Number(v);
+  return (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toFixed(2) + '%';
+}
+function fmtSignedValue(v, digits, unit){
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '-';
+  var n = Number(v), d = digits || 0;
+  var s = d === 0 ? fmtNum(Math.round(Math.abs(n))) : Math.abs(n).toFixed(d);
+  return (n > 0 ? '+' : n < 0 ? '-' : '') + s + (unit || '');
+}
+function fmtMetricValue(v, digits, kind){
+  if (v === null || v === undefined || v === '' || !isFinite(Number(v))) return '-';
+  if (kind === 'nps') return fmtNps(v);
+  if (kind === 'sat' || (digits === 2)) return Number(v).toFixed(2);
+  return fmtNum(v);
+}
+
+/* 지표 1개 비교 — 올해/전년/목표/증감/증감률/달성률 */
+function compareMetric(label, unit, cur, prev, target, opts){
+  opts = opts || {};
+  var digits = opts.digits === undefined ? 0 : opts.digits;
+  var kind = opts.kind || (digits === 2 ? 'sat' : 'num');
+  var hasCur = cur !== null && cur !== undefined && cur !== '' && isFinite(Number(cur));
+  var hasPrev = prev !== null && prev !== undefined && prev !== '' && isFinite(Number(prev));
+  var d = diffOf(cur, prev), ch = pctChange(cur, prev);
+  var t = toNum(target);
+  return {
+    key: opts.key || label,
+    label: label,
+    unit: unit || '',
+    digits: digits,
+    kind: kind,
+    cur: hasCur ? Number(cur) : null,
+    prev: hasPrev ? Number(prev) : null,
+    diff: d,
+    change: ch,
+    target: (t === null || t <= 0) ? null : t,
+    achieve: achieveRate(hasCur ? Number(cur) : null, t),
+    curText: fmtMetricValue(cur, digits, kind),
+    prevText: fmtMetricValue(prev, digits, kind),
+    diffText: fmtSignedValue(d, digits, unit),
+    changeText: fmtSignedPct(ch),
+    targetText: fmtMetricValue(t, digits, kind),
+    achieveText: fmtPct(achieveRate(hasCur ? Number(cur) : null, t))
+  };
+}
+
+/* 전년·목표 대비 비교 표의 데이터 (화면·보고서 공용) */
+function compareTable(input){
+  input = input || {};
+  var cur = input.cur || {}, prev = input.prev || {};
+  var all = (input.targets && input.targets.all) || {};
+  var out = [
+    compareMetric('교육 횟수', '회', cur.count, prev.count, all.count, { key:'count' }),
+    compareMetric('참여 인원', '명', cur.persons, prev.persons, all.persons, { key:'persons' }),
+    compareMetric('평균 만족도', '점', cur.sat, prev.sat, null, { key:'sat', digits:2, kind:'sat' }),
+    compareMetric('평균 NPS', '점', cur.nps, prev.nps, null, { key:'nps', digits:2, kind:'nps' })
+  ];
+  if (input.withVisitors){
+    out.push(compareMetric('기관방문객', '명', cur.visitors, prev.visitors, null, { key:'visitors' }));
+    out.push(compareMetric('전시 관람객(1+2층)', '명', cur.exhibitTotal, prev.exhibitTotal, null, { key:'exhibit' }));
+  }
+  return out;
+}
+
+/* 월별 값을 누적(running total)로 */
+function cumulativeStats(monthly, key){
+  var run = 0;
+  return (monthly || []).map(function(m){
+    var v = Number(m[key] || 0);
+    run += v;
+    return { month: m.month, value: v, cumulative: run };
+  });
+}
+
+/* 프로그램·대상·방문객 구성 → 도넛 항목 */
+function donutItems(list, valueKey){
+  valueKey = valueKey || 'count';
+  return (list || []).map(function(g, i){
+    return { name: g.name, value: Number(g[valueKey] || 0), color: REPORT_PALETTE[i % REPORT_PALETTE.length] };
+  });
+}
+
+/* 도넛 SVG (외부 라이브러리 없이 stroke-dasharray 로 그린다) */
+function donutSvg(items, opts){
+  opts = opts || {};
+  items = items || [];
+  var size = opts.size || 208, stroke = opts.stroke || 26;
+  var cx = size / 2, cy = size / 2, r = (size - stroke) / 2 - 3;
+  var C = 2 * Math.PI * r;
+  var total = 0, i;
+  for (i = 0; i < items.length; i++) total += Math.max(0, Number(items[i].value) || 0);
+  var t = ['<svg viewBox="0 0 ' + size + ' ' + size + '" class="donut" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + repEsc(opts.label || '비율') + '">'];
+  t.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(2) + '" fill="none" stroke="' + (opts.track || '#eef1f7') + '" stroke-width="' + stroke + '"/>');
+  var offset = 0;
+  if (total > 0){
+    for (i = 0; i < items.length; i++){
+      var v = Math.max(0, Number(items[i].value) || 0);
+      if (!v) continue;
+      var len = v / total * C;
+      var pc = (v / total * 100).toFixed(1);
+      t.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(2) + '" fill="none" stroke="' +
+        (items[i].color || REPORT_PALETTE[i % REPORT_PALETTE.length]) + '" stroke-width="' + stroke + '" ' +
+        'stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" ' +
+        'transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' + repEsc(items[i].name) + ' ' +
+        (opts.unit ? repEsc(opts.unit) + ' ' : '') + fmtNum(v) + ' · ' + pc + '%</title></circle>');
+      offset += len;
+    }
+  }
+  t.push('<text x="' + cx + '" y="' + (cy - 1) + '" text-anchor="middle" class="donut-total">' + repEsc(opts.totalText || fmtNum(total)) + '</text>');
+  t.push('<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" class="donut-sub">' + repEsc(opts.totalLabel || '합계') + '</text>');
+  t.push('</svg>');
+  return t.join('');
+}
+
+function donutLegend(items, opts){
+  opts = opts || {};
+  var total = 0, i;
+  items = items || [];
+  for (i = 0; i < items.length; i++) total += Math.max(0, Number(items[i].value) || 0);
+  var lis = items.map(function(it, idx){
+    var v = Math.max(0, Number(it.value) || 0);
+    var pc = total ? (v / total * 100).toFixed(1) : '0.0';
+    return '<li><span class="dot" style="background:' + (it.color || REPORT_PALETTE[idx % REPORT_PALETTE.length]) + '"></span>' +
+      '<span class="nm">' + repEsc(it.name) + '</span>' +
+      '<span class="vl">' + fmtNum(v) + (opts.unit ? ' ' + repEsc(opts.unit) : '') + '</span>' +
+      '<span class="pc">' + pc + '%</span></li>';
+  }).join('');
+  return '<ul class="donut-legend">' + lis + '</ul>';
+}
+
+function donutBlock(items, opts){
+  opts = opts || {};
+  return '<div class="donut-wrap">' + donutSvg(items, opts) + donutLegend(items, opts) + '</div>';
+}
+
+/* 증감률 가로 막대 (0 기준 좌우로 뻗는 diverging bar) */
+function changeBarsSvg(items, opts){
+  opts = opts || {};
+  items = items || [];
+  var W = opts.width || 660, rowH = opts.rowH || 32, labelW = opts.labelW || 160, valueW = 70;
+  var n = Math.max(1, items.length), H = n * rowH + 6;
+  var plotW = W - labelW - valueW;
+  var mid = labelW + plotW / 2;
+  var maxAbs = 0;
+  items.forEach(function(it){ var a = Math.abs(Number(it.change) || 0); if (a > maxAbs) maxAbs = a; });
+  if (maxAbs < 5) maxAbs = 5;
+  var t = ['<svg viewBox="0 0 ' + W + ' ' + H + '" class="hbars" role="img" aria-label="' + repEsc(opts.label || '증감률') + '">'];
+  t.push('<line x1="' + mid.toFixed(1) + '" y1="2" x2="' + mid.toFixed(1) + '" y2="' + (H - 2) + '" stroke="#dbe3f0" stroke-width="1"/>');
+  items.forEach(function(it, i){
+    var cy = i * rowH + rowH / 2 + 3;
+    var has = it.change !== null && it.change !== undefined && isFinite(Number(it.change));
+    var ch = Number(it.change);
+    t.push('<text x="' + (labelW - 10) + '" y="' + (cy + 4).toFixed(1) + '" text-anchor="end" class="hbar-label">' + repEsc(it.name) + '</text>');
+    if (has && ch !== 0){
+      var w = Math.min(plotW / 2, Math.abs(ch) / maxAbs * (plotW / 2));
+      var x = ch > 0 ? mid : mid - w;
+      t.push('<rect x="' + x.toFixed(1) + '" y="' + (cy - 9).toFixed(1) + '" width="' + w.toFixed(1) + '" height="18" rx="3" fill="' +
+        (ch >= 0 ? '#0f766e' : '#b42318') + '" opacity="0.85"><title>' + repEsc(it.name) + ' ' + fmtSignedPct(ch) + '</title></rect>');
+    }
+    t.push('<text x="' + (W - 4) + '" y="' + (cy + 4).toFixed(1) + '" text-anchor="end" class="hbar-value">' + (has ? fmtSignedPct(ch) : '-') + '</text>');
+  });
+  t.push('</svg>');
+  return t.join('');
+}
+
+/* 월별 실적 차트 SVG (보고서용) — metric: persons | count | cum */
+function monthlyChartSvg(monthly, opts){
+  opts = opts || {};
+  var metric = opts.metric || 'persons';
+  var cum = cumulativeStats(monthly || [], 'persons');
+  var stats = (monthly || []).map(function(m, i){
+    return { month: m.month, count: m.count, persons: m.persons, sat: m.sat, nps: m.nps, cum: cum[i].cumulative };
+  });
+  var val = function(m){ return metric === 'count' ? m.count : metric === 'cum' ? m.cum : m.persons; };
+  var W = 900, H = 320, ml = 66, mr = 54, mt = 34, mb = 44;
+  var plotW = W - ml - mr, plotH = H - mt - mb, bottom = mt + plotH;
+  var n = Math.max(1, stats.length), band = plotW / n;
+  var barW = Math.min(38, band * 0.5);
+  var maxV = 1;
+  stats.forEach(function(m){ if (val(m) > maxV) maxV = val(m); });
+  var top = niceCeil(maxV);
+  var y = function(v){ return mt + plotH - (v / top) * plotH; };
+  var yS = function(v){ return mt + plotH - (Math.max(0, Math.min(5, v)) / 5) * plotH; };
+  var gid = opts.id || 'rptBar';
+  var t = ['<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="월별 실적 추이">'];
+  t.push('<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2f6fa8"/><stop offset="100%" stop-color="#a8c6df"/></linearGradient></defs>');
+  for (var i = 0; i <= 5; i++){
+    var gv = top * i / 5, gy = y(gv);
+    t.push('<line class="grid" x1="' + ml + '" y1="' + gy.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + gy.toFixed(1) + '"/>');
+    t.push('<text class="axis-l" x="' + (ml - 10) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end">' + fmtNum(Math.round(gv)) + '</text>');
+    t.push('<text class="axis-r" x="' + (W - mr + 10) + '" y="' + (gy + 3.5).toFixed(1) + '">' + i + '</text>');
+  }
+  t.push('<text class="axis-title" x="' + (W - mr + 10) + '" y="' + (mt - 12) + '">만족도</text>');
+  stats.forEach(function(m, idx){
+    var v = val(m), x = ml + band * idx + (band - barW) / 2;
+    var label = metric === 'count' ? m.count + '회' : metric === 'cum' ? '누적 ' + fmtNum(v) + '명' : fmtNum(v) + '명';
+    if (v > 0){
+      var by = y(v);
+      t.push('<rect x="' + x.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="3" fill="url(#' + gid + ')"><title>' + m.month + '월 · ' + label + ' · 만족도 ' + fmtSat(m.sat) + '</title></rect>');
+    }
+    t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 20) + '" text-anchor="middle">' + m.month + '월</text>');
+  });
+  var d = '', started = false, pts = [];
+  stats.forEach(function(m, idx){
+    if (m.sat === null || m.sat === undefined){ started = false; return; }
+    var cx = ml + band * idx + band / 2, cy = yS(m.sat);
+    pts.push({ cx: cx, cy: cy, m: m });
+    d += (started ? 'L' : 'M') + cx.toFixed(1) + ',' + cy.toFixed(1);
+    started = true;
+  });
+  if (d) t.push('<path class="sat-line" d="' + d + '" fill="none" stroke="#b45309" stroke-width="2.2"/>');
+  pts.forEach(function(p){
+    t.push('<circle cx="' + p.cx.toFixed(1) + '" cy="' + p.cy.toFixed(1) + '" r="3.6" fill="#fff" stroke="#b45309" stroke-width="2.2"><title>' + p.m.month + '월 평균 만족도 ' + fmtSat(p.m.sat) + '</title></circle>');
+    t.push('<text class="sat-label" x="' + p.cx.toFixed(1) + '" y="' + (p.cy - 9).toFixed(1) + '" text-anchor="middle">' + fmtSat(p.m.sat) + '</text>');
+  });
+  t.push('<g class="legend">' +
+    '<rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#' + gid + ')"/>' +
+    '<text x="' + (ml + 18) + '" y="19">' + (metric === 'count' ? '교육 횟수(회)' : metric === 'cum' ? '누적 참여 인원(명)' : '참여 인원(명)') + '</text>' +
+    '<line x1="' + (ml + 150) + '" y1="15" x2="' + (ml + 178) + '" y2="15" stroke="#b45309" stroke-width="2.2"/>' +
+    '<circle cx="' + (ml + 164) + '" cy="15" r="3.6" fill="#fff" stroke="#b45309" stroke-width="2.2"/>' +
+    '<text x="' + (ml + 186) + '" y="19">평균 만족도(5점)</text></g>');
+  t.push('</svg>');
+  return t.join('');
+}
+
+/* 방문객 월별 차트 SVG (보고서용) — mode: month | cum */
+function visitorChartSvg(monthly, opts){
+  opts = opts || {};
+  var mode = opts.mode || 'month';
+  var cumV = cumulativeStats(monthly || [], 'visitors');
+  var cumE = cumulativeStats(monthly || [], 'exhibitTotal');
+  var stats = (monthly || []).map(function(m, i){
+    return { month: m.month, visitors: m.visitors, exhibit1: m.exhibit1, exhibit2: m.exhibit2, exhibitTotal: m.exhibitTotal,
+             cumV: cumV[i].cumulative, cumE: cumE[i].cumulative };
+  });
+  var W = 900, H = 300, ml = 70, mr = 20, mt = 40, mb = 46;
+  var plotW = W - ml - mr, plotH = H - mt - mb, bottom = mt + plotH;
+  var n = Math.max(1, stats.length), band = plotW / n;
+  var maxV = 1;
+  stats.forEach(function(m){ var v = mode === 'cum' ? m.cumV : Math.max(m.visitors, m.exhibit1, m.exhibit2); if (v > maxV) maxV = v; });
+  var top = niceCeil(maxV);
+  var y = function(v){ return mt + plotH - (v / top) * plotH; };
+  var gid = opts.id || 'rptVis';
+  var t = ['<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="방문객 추이">'];
+  t.push('<defs>' +
+    '<linearGradient id="' + gid + 'v" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1f4e79"/><stop offset="100%" stop-color="#9fc0da"/></linearGradient>' +
+    '<linearGradient id="' + gid + '1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c9a227"/><stop offset="100%" stop-color="#eedd9c"/></linearGradient>' +
+    '<linearGradient id="' + gid + '2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f766e"/><stop offset="100%" stop-color="#97cdc6"/></linearGradient></defs>');
+  for (var i = 0; i <= 5; i++){
+    var gv = top * i / 5, gy = y(gv);
+    t.push('<line class="grid" x1="' + ml + '" y1="' + gy.toFixed(1) + '" x2="' + (W - mr) + '" y2="' + gy.toFixed(1) + '"/>');
+    t.push('<text class="axis-l" x="' + (ml - 10) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end">' + fmtNum(Math.round(gv)) + '</text>');
+  }
+  if (mode === 'cum'){
+    var dpath = '';
+    stats.forEach(function(m, idx){
+      var cx = ml + band * idx + band / 2, cy = y(m.cumE);
+      dpath += (dpath ? 'L' : 'M') + cx.toFixed(1) + ',' + cy.toFixed(1);
+    });
+    if (dpath) t.push('<path d="' + dpath + '" fill="none" stroke="#c9a227" stroke-width="2.4"/>');
+  }
+  var barW = Math.max(4, Math.min(17, band * 0.24));
+  var gap = Math.max(1, Math.min(3, band * 0.035));
+  stats.forEach(function(m, idx){
+    var start = ml + band * idx + (band - (barW * 3 + gap * 2)) / 2;
+    if (mode === 'cum'){
+      var vy = y(m.cumV);
+      t.push('<rect x="' + (start + barW / 2).toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + (barW * 2).toFixed(1) + '" height="' + Math.max(1, bottom - vy).toFixed(1) + '" rx="2" fill="url(#' + gid + 'v)"><title>' + m.month + '월 누적 기관방문객 ' + fmtNum(m.cumV) + '명</title></rect>');
+    } else {
+      var series = [{ v: m.visitors, fill: 'url(#' + gid + 'v)', nm: '기관방문객' }, { v: m.exhibit1, fill: 'url(#' + gid + '1)', nm: '전시 1층' }, { v: m.exhibit2, fill: 'url(#' + gid + '2)', nm: '전시 2층' }];
+      series.forEach(function(sr, si){
+        if (!sr.v) return;
+        var sy = y(sr.v);
+        t.push('<rect x="' + (start + si * (barW + gap)).toFixed(1) + '" y="' + sy.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - sy).toFixed(1) + '" rx="2" fill="' + sr.fill + '"><title>' + m.month + '월 ' + sr.nm + ' ' + fmtNum(sr.v) + '명</title></rect>');
+      });
+    }
+    t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 20) + '" text-anchor="middle">' + m.month + '월</text>');
+  });
+  var lg = mode === 'cum'
+    ? '<rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#' + gid + 'v)"/><text x="' + (ml + 18) + '" y="19">누적 기관방문객(명)</text>' +
+      '<line x1="' + (ml + 150) + '" y1="15" x2="' + (ml + 178) + '" y2="15" stroke="#c9a227" stroke-width="2.4"/><text x="' + (ml + 186) + '" y="19">누적 전시 관람(1+2층)</text>'
+    : '<rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#' + gid + 'v)"/><text x="' + (ml + 18) + '" y="19">기관방문객(명)</text>' +
+      '<rect x="' + (ml + 136) + '" y="10" width="12" height="10" rx="2" fill="url(#' + gid + '1)"/><text x="' + (ml + 154) + '" y="19">전시 1층</text>' +
+      '<rect x="' + (ml + 226) + '" y="10" width="12" height="10" rx="2" fill="url(#' + gid + '2)"/><text x="' + (ml + 244) + '" y="19">전시 2층</text>';
+  t.push('<g class="legend">' + lg + '</g>');
+  t.push('</svg>');
+  return t.join('');
+}
+/* ════════════════════════════════════════════════════════════
+   HTML 현황 보고서 — 모델 만들기 + 독립 단일 파일 생성
+   ════════════════════════════════════════════════════════════ */
+function buildReportModel(input){
+  input = input || {};
+  var rows = input.rows || [];
+  var allRows = input.allRows || rows;
+  var visitors = input.visitors || [];
+  var allVisitors = input.allVisitors || visitors;
+  var year = String(input.year || '');
+  if (!/^\d{4}$/.test(year)) year = '';
+  var basis = String(input.basisDate || '') || maxDateOf(rows, year) || new Date().toISOString().slice(0, 10);
+  var y = year || basis.slice(0, 4);
+  var prevYear = String(input.prevYear || (y ? String(Number(y) - 1) : ''));
+  var baseMonth = Number(basis.slice(5, 7));
+  if (!(baseMonth >= 1 && baseMonth <= 12)) baseMonth = 12;
+  var monthly = monthStats(rows).slice(0, baseMonth);
+  var vmonthly = visitorMonthly(visitors).slice(0, baseMonth);
+  var s = summarize(rows);
+  var v = visitorSummary(visitors);
+  var prevS = summarize(input.prevRows || []);
+  var prevV = visitorSummary(input.prevVisitors || []);
+  var groups = groupStats(rows, 'program');
+  var tgroups = groupStats(rows, 'target');
+  var regions = regionStats(rows);
+  var fac = facilityStats(rows, y, basis);
+  var tset = targetSet(input.targets, y);
+  var cmp = compareTable({
+    cur: { count: s.count, persons: s.persons, sat: s.sat, nps: s.nps, visitors: v.records ? v.visitors : null, exhibitTotal: v.records ? v.exhibitTotal : null },
+    prev: { count: prevS.count, persons: prevS.persons, sat: prevS.sat, nps: prevS.nps, visitors: prevV.records ? prevV.visitors : null, exhibitTotal: prevV.records ? prevV.exhibitTotal : null },
+    targets: tset,
+    withVisitors: true
+  });
+  var trend = yearsOf(allRows).slice(0, 3).reverse().map(function(yy){
+    var rr = (allRows || []).filter(function(r){ return String(r.date || '').slice(0, 4) === yy; });
+    return { year: yy, s: summarize(rr), v: visitorSummary(filterVisitors(allVisitors, { year: yy })) };
+  });
+  var peakCount = null, peakPersons = null;
+  monthly.forEach(function(m){
+    if (m.count > 0 && (!peakCount || m.count > peakCount.count)) peakCount = m;
+    if (m.persons > 0 && (!peakPersons || m.persons > peakPersons.persons)) peakPersons = m;
+  });
+  var covered = regions.filter(function(r){ return REGIONS.indexOf(r.name) >= 0 && r.count > 0; });
+  var missing = REGIONS.filter(function(n){
+    return !covered.some(function(r){ return r.name === n; });
+  });
+  return {
+    org: '한국유교문화진흥원',
+    dept: '미래전략부',
+    title: '교육프로그램 실적 현황 보고서',
+    year: y,
+    yearLabel: year ? year + '년' : '전체 기간',
+    prevYearLabel: prevYear ? prevYear + '년' : '전년',
+    periodText: year ? calendarStart(year) + ' ~ ' + basis : '데이터가 있는 전 기간',
+    basisText: basis,
+    generatedAt: String(input.generatedAt || ''),
+    scopeText: String(input.scopeText || '현재 화면'),
+    sourceText: String(input.sourceText || ''),
+    s: s, v: v, prevS: prevS, prevV: prevV,
+    cmp: cmp,
+    monthly: monthly, vmonthly: vmonthly,
+    groups: groups, tgroups: tgroups, regions: regions, fac: fac,
+    targets: tset,
+    trend: trend,
+    covered: covered, missing: missing,
+    peakCount: peakCount, peakPersons: peakPersons,
+    rows: sortRows(rows),
+    notes: input.notes || []
+  };
+}
+
+/* ── 보고서 마크업 헬퍼 ─────────────────────────── */
+function rptCard(label, value, unit, sub, foot, accent){
+  return '<div class="kcard"' + (accent ? ' style="border-top-color:' + accent + '"' : '') + '>' +
+    '<div class="kcard-l">' + repEsc(label) + '</div>' +
+    '<div class="kcard-v">' + value + (unit ? '<span>' + repEsc(unit) + '</span>' : '') + '</div>' +
+    (sub ? '<div class="kcard-s">' + sub + '</div>' : '') +
+    (foot ? '<div class="kcard-f">' + foot + '</div>' : '') + '</div>';
+}
+function rptChip(change){
+  if (change === null || change === undefined || change === '' || !isFinite(Number(change))) return '<span class="chip na">전년 -</span>';
+  var n = Number(change);
+  var cls = n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+  return '<span class="chip ' + cls + '">' + (n > 0 ? '▲' : n < 0 ? '▼' : '■') + ' ' + fmtSignedPct(n) + '</span>';
+}
+function rptBar(pct, cls){
+  var w = Math.max(0, Math.min(100, Number(pct) || 0));
+  return '<span class="mini-bar' + (cls ? ' ' + cls : '') + '"><i style="width:' + w.toFixed(1) + '%"></i></span>';
+}
+function td(v, cls, isHtml){
+  return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + (isHtml ? String(v) : repEsc(v)) + '</td>';
+}
+function rptTable(cols, bodyHtml, footHtml, cls){
+  var h = cols.map(function(c){ return '<th' + (c.num ? ' class="num"' : '') + '>' + c.label + '</th>'; }).join('');
+  return '<table class="tbl' + (cls ? ' ' + cls : '') + '"><thead><tr>' + h + '</tr></thead><tbody>' + bodyHtml + '</tbody>' +
+    (footHtml ? '<tfoot>' + footHtml + '</tfoot>' : '') + '</table>';
+}
+function rptRateCls(v){
+  if (v === null || v === undefined) return '';
+  return Number(v) >= 100 ? 'good' : Number(v) >= 70 ? '' : 'warn';
+}
+
+var REPORT_CSS = [
+  ':root{--navy:#12294a;--brand:#1f4e79;--gold:#c9a227;--ink:#1a2436;--muted:#68758c;--line:#e3e8f1}',
+  '*{box-sizing:border-box}',
+  'html,body{margin:0;padding:0}',
+  'body{background:#eef1f7;color:var(--ink);font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}',
+  '.rpt{max-width:1080px;margin:0 auto;background:#fff;padding:40px 46px 48px;box-shadow:0 10px 34px rgba(18,41,74,.10)}',
+  '.rpt-head{border-bottom:3px solid var(--navy);padding-bottom:14px;margin-bottom:20px}',
+  '.rpt-kicker{font-size:11.5px;letter-spacing:.06em;color:var(--brand);font-weight:700}',
+  '.rpt-head h1{font-size:26px;margin:6px 0 4px;letter-spacing:-.02em}',
+  '.rpt-sub{font-size:13px;color:var(--muted);font-weight:600}',
+  'table.meta{width:100%;border-collapse:collapse;margin-top:14px;font-size:11.5px}',
+  'table.meta th{width:80px;text-align:left;color:var(--muted);background:#f7f9fd;border:1px solid var(--line);padding:5px 8px;font-weight:700;white-space:nowrap}',
+  'table.meta td{border:1px solid var(--line);padding:5px 8px}',
+  'h2.sec{font-size:15px;margin:26px 0 10px;padding-left:9px;border-left:4px solid var(--gold);letter-spacing:-.01em}',
+  'h3.sub{font-size:12.5px;color:var(--muted);margin:16px 0 6px;font-weight:700}',
+  '.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:12px 0 6px}',
+  '.kcard{border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:9px;padding:9px 11px;background:#fbfcfe}',
+  '.kcard-l{font-size:10.5px;font-weight:700;color:var(--muted)}',
+  '.kcard-v{font-size:20px;font-weight:800;letter-spacing:-.03em;margin-top:3px;font-variant-numeric:tabular-nums}',
+  '.kcard-v span{font-size:10.5px;font-weight:700;color:var(--muted);margin-left:3px}',
+  '.kcard-s{font-size:10.5px;color:#41506a;margin-top:3px}',
+  '.kcard-f{font-size:10px;color:var(--muted);margin-top:2px}',
+  'ul.bullets{margin:8px 0 0;padding-left:18px;font-size:12px;color:#26364f}',
+  'ul.bullets li{margin:3px 0}',
+  'table.tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}',
+  'table.tbl th,table.tbl td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:middle}',
+  'table.tbl thead th{background:#f2f5fa;color:#41506a;font-size:10.5px;font-weight:700;white-space:nowrap}',
+  'table.tbl tbody tr:nth-child(even){background:#fafbfe}',
+  'table.tbl .num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}',
+  'table.tbl tfoot th,table.tbl tfoot td{background:#f2f5fa;font-weight:800}',
+  'table.tbl .strong{font-weight:700}',
+  'table.tbl .sm{display:block;font-size:9.5px;color:var(--muted);font-weight:500}',
+  '.mini-bar{display:inline-block;width:70px;height:6px;border-radius:99px;background:#eef1f7;vertical-align:middle;overflow:hidden}',
+  '.mini-bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fa8,#8ab4d6);border-radius:99px}',
+  '.mini-bar.good i{background:linear-gradient(90deg,#0f766e,#2f9e8f)}',
+  '.mini-bar.warn i{background:linear-gradient(90deg,#b45309,#d9a43b)}',
+  '.chip{display:inline-block;font-size:10px;font-weight:800;border-radius:999px;padding:1px 7px;white-space:nowrap}',
+  '.chip.up{background:#eefaf3;color:#0b6b45}',
+  '.chip.down{background:#fdf0ee;color:#b42318}',
+  '.chip.flat,.chip.na{background:#f1f4f9;color:#68758c}',
+  '.donut-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}',
+  '.donut{flex:none}',
+  '.donut-total{font-size:17px;font-weight:800;fill:#12294a}',
+  '.donut-sub{font-size:10px;fill:#68758c}',
+  'ul.donut-legend{list-style:none;margin:0;padding:0;font-size:11.5px;flex:1;min-width:250px}',
+  'ul.donut-legend li{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed #eef1f7}',
+  'ul.donut-legend .dot{width:10px;height:10px;border-radius:3px;flex:none}',
+  'ul.donut-legend .nm{flex:1;font-weight:600}',
+  'ul.donut-legend .vl{font-variant-numeric:tabular-nums;color:#41506a}',
+  'ul.donut-legend .pc{width:52px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}',
+  '.chart{width:100%;height:auto;display:block;margin-top:6px}',
+  '.chart .grid{stroke:#e8edf5;stroke-width:1}',
+  '.chart .axis-l,.chart .axis-r{font-size:10px;fill:#8a95a8;font-variant-numeric:tabular-nums}',
+  '.chart .xlabel{font-size:10.5px;fill:#68758c}',
+  '.chart .axis-title{font-size:9.5px;fill:#9aa5b8}',
+  '.chart .sat-label{font-size:9.5px;fill:#8a5a12;font-weight:700}',
+  '.chart .legend text{font-size:10.5px;fill:#68758c}',
+  '.hbars{width:100%;height:auto;display:block;margin-top:6px}',
+  '.hbars .hbar-label{font-size:10.5px;fill:#41506a}',
+  '.hbars .hbar-value{font-size:10.5px;font-weight:700;fill:#41506a}',
+  '.rpt-foot{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;font-size:10.5px;color:var(--muted);line-height:1.7}',
+  '.rpt-foot b{color:#41506a}',
+  '.note{background:#f7f9fd;border:1px dashed #dbe3f0;border-radius:8px;padding:8px 11px;font-size:10.5px;color:#41506a;margin-top:10px}',
+  '@media print{',
+  '  @page{size:A4;margin:12mm 10mm}',
+  '  body{background:#fff}',
+  '  .rpt{max-width:none;width:auto;margin:0;padding:0;box-shadow:none}',
+  '  h2.sec{break-after:avoid;page-break-after:avoid}',
+  '  table.tbl{font-size:9.5px}',
+  '  table.tbl th,table.tbl td{padding:3px 5px}',
+  '  .kcard{background:#fff}',
+  '  tr,li,.kcard,.donut-wrap{break-inside:avoid;page-break-inside:avoid}',
+  '  .page-break{break-before:page;page-break-before:always}',
+  '  a{color:inherit;text-decoration:none}',
+  '}'
+].join('\n');
+
+/* 보고서 본문 — 완전한 독립 실행 가능한 단일 HTML 파일 */
+function reportHtml(m){
+  var s = m.s, v = m.v;
+  var tAll = (m.targets && m.targets.all) || {};
+  var c = {};
+  m.cmp.forEach(function(x){ c[x.key] = x; });
+  var o = [];
+  o.push('<!DOCTYPE html>');
+  o.push('<html lang="ko">');
+  o.push('<head>');
+  o.push('<meta charset="utf-8">');
+  o.push('<meta name="viewport" content="width=device-width, initial-scale=1">');
+  o.push('<title>' + repEsc(m.title + ' · ' + m.yearLabel) + ' | ' + repEsc(m.org) + '</title>');
+  o.push('<meta name="description" content="' + repEsc(m.org + ' ' + m.title + ' — ' + m.periodText) + '">');
+  o.push('<meta name="generator" content="ikcc-edu-dashboard">');
+  o.push('<style>');
+  o.push(REPORT_CSS);
+  o.push('</style>');
+  o.push('</head>');
+  o.push('<body>');
+  o.push('<div class="rpt">');
+
+  /* ── 머리말 ── */
+  o.push('<header class="rpt-head">');
+  o.push('<div class="rpt-kicker">' + repEsc(m.org + ' · ' + m.dept) + '</div>');
+  o.push('<h1>' + repEsc(m.title) + '</h1>');
+  o.push('<div class="rpt-sub">' + repEsc(m.yearLabel) + ' · ' + repEsc(m.periodText) + '</div>');
+  o.push('<table class="meta"><tbody>');
+  o.push('<tr><th>집계 기간</th><td>' + repEsc(m.periodText) + '</td><th>기준일</th><td>' + repEsc(m.basisText) + '</td></tr>');
+  o.push('<tr><th>대상 범위</th><td>' + repEsc(m.scopeText) + '</td><th>목표 연도</th><td>' + repEsc(m.yearLabel) + '</td></tr>');
+  o.push('<tr><th>자료 출처</th><td>' + repEsc(m.sourceText || '-') + '</td><th>작성 시각</th><td>' + repEsc(m.generatedAt || '-') + '</td></tr>');
+  o.push('</tbody></table>');
+  o.push('</header>');
+
+  /* ── 1. 핵심 요약 ── */
+  o.push('<h2 class="sec">1. 핵심 요약</h2>');
+  o.push('<div class="kpis">');
+  o.push(rptCard('교육 횟수', fmtNum(s.count), '회',
+    (tAll.count ? '목표 ' + fmtNum(tAll.count) + '회 · 달성률 <b>' + fmtPct(c.count ? c.count.achieve : null) + '</b>' : '목표 미설정'),
+    '전년 ' + repEsc(m.prevYearLabel) + ' ' + fmtNum(m.prevS.count) + '회 ' + rptChip(c.count ? c.count.change : null), '#2f6fa8'));
+  o.push(rptCard('참여 인원', fmtNum(s.persons), '명',
+    (tAll.persons ? '목표 ' + fmtNum(tAll.persons) + '명 · 달성률 <b>' + fmtPct(c.persons ? c.persons.achieve : null) + '</b>' : '건당 평균 ' + fmtNum(s.perSession) + '명'),
+    '전년 ' + repEsc(m.prevYearLabel) + ' ' + fmtNum(m.prevS.persons) + '명 ' + rptChip(c.persons ? c.persons.change : null), '#1f4e79'));
+  o.push(rptCard('평균 만족도', fmtSat(s.sat), '/ 5.00', '응답 ' + fmtNum(s.satN) + '건 기준',
+    '전년 ' + fmtSat(m.prevS.sat) + ' ' + rptChip(c.sat ? c.sat.change : null), '#c9a227'));
+  o.push(rptCard('평균 NPS', fmtNps(s.nps), '', 'NPS 입력 ' + fmtNum(s.npsN) + '건 기준',
+    '전년 ' + fmtNps(m.prevS.nps) + ' ' + rptChip(c.nps ? c.nps.change : null), '#7c3aed'));
+  o.push(rptCard('충남 15개 시군', String(m.covered.length) + ' / 15', '개 시군',
+    (m.missing.length ? '미실시 ' + m.missing.length + '개' : '15개 시군 모두 실시'),
+    (m.missing.length ? repEsc(m.missing.join(', ')) : '전 지역 실시'), '#0f766e'));
+  o.push('</div>');
+
+  var bullets = [];
+  bullets.push('<b>' + repEsc(m.yearLabel) + '</b> 교육 <b>' + fmtNum(s.count) + '회</b> · 참여 <b>' + fmtNum(s.persons) + '명</b>' +
+    (c.persons && c.persons.change !== null
+      ? ' — 전년(' + repEsc(m.prevYearLabel) + ') 대비 횟수 <b>' + fmtSignedPct(c.count ? c.count.change : null) + '</b>, 인원 <b>' + fmtSignedPct(c.persons.change) + '</b>'
+      : ' — 전년 비교 자료 없음'));
+  if (tAll.count || tAll.persons){
+    bullets.push('연간 목표 대비 달성률 — 횟수 <b>' + fmtPct(c.count ? c.count.achieve : null) + '</b> (' + fmtNum(s.count) + '/' + fmtNum(tAll.count) + '회), ' +
+      '인원 <b>' + fmtPct(c.persons ? c.persons.achieve : null) + '</b> (' + fmtNum(s.persons) + '/' + fmtNum(tAll.persons) + '명)');
+  }
+  bullets.push('평균 만족도 <b>' + fmtSat(s.sat) + '</b>점(5점 만점) · 평균 NPS <b>' + fmtNps(s.nps) + '</b>' +
+    (c.nps && c.nps.diff !== null ? ' — 전년 대비 만족도 ' + fmtSignedValue(c.sat.diff, 2, '점') + ', NPS ' + fmtSignedValue(c.nps.diff, 2, '점') : ''));
+  bullets.push('충남 15개 시군 중 <b>' + m.covered.length + '개 시군</b> 실시' + (m.missing.length ? ' — 미실시: ' + repEsc(m.missing.join(', ')) : ' — 전 지역 실시'));
+  if (v.records){
+    bullets.push('기관방문객 <b>' + fmtNum(v.visitors) + '명</b> · 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b> (기관방문객의 ' + fmtPct(v.exhibitShare) + ')' +
+      (c.visitors && c.visitors.change !== null ? ' — 전년 대비 ' + fmtSignedPct(c.visitors.change) : ''));
+  }
+  if (m.peakCount || m.peakPersons){
+    bullets.push('월별 최다 실적 — ' + (m.peakCount ? '교육 횟수 <b>' + m.peakCount.month + '월 ' + m.peakCount.count + '회</b>' : '') +
+      (m.peakCount && m.peakPersons ? ' · ' : '') + (m.peakPersons ? '참여 인원 <b>' + m.peakPersons.month + '월 ' + fmtNum(m.peakPersons.persons) + '명</b>' : ''));
+  }
+  var hanok = null;
+  m.fac.forEach(function(f){ if (f.name === '한옥연수원') hanok = f; });
+  if (hanok) bullets.push('한옥연수원 가동률 <b>' + (hanok.rate === null ? '-' : Number(hanok.rate).toFixed(2) + '%') + '</b> (사용 ' + fmtNum(hanok.used) + '일 / 가용 ' + fmtNum(hanok.available) + '일)');
+  o.push('<ul class="bullets">' + bullets.map(function(b){ return '<li>' + b + '</li>'; }).join('') + '</ul>');
+
+  /* ── 2. 전년·목표 대비 성과 ── */
+  o.push('<h2 class="sec">2. 전년·목표 대비 성과</h2>');
+  var cmpHead = [
+    { label:'지표' }, { label:'단위' },
+    { label:'전년(' + repEsc(m.prevYearLabel) + ')', num:true },
+    { label:'올해(' + repEsc(m.yearLabel) + ')', num:true },
+    { label:'증감', num:true }, { label:'증감률', num:true },
+    { label:'목표', num:true }, { label:'달성률', num:true }
+  ];
+  var cmpBody = m.cmp.map(function(row){
+    var hasTarget = row.target !== null;
+    return '<tr>' + td(row.label, 'strong') + td(row.unit) +
+      td(row.prevText, 'num') + td(row.curText, 'num strong') +
+      td(row.diffText, 'num') + '<td class="num">' + rptChip(row.change) + '</td>' +
+      td(hasTarget ? row.targetText : '-', 'num') +
+      '<td class="num">' + (hasTarget ? rptBar(row.achieve, rptRateCls(row.achieve)) + ' ' + fmtPct(row.achieve) : '-') + '</td>' + '</tr>';
+  }).join('');
+  o.push(rptTable(cmpHead, cmpBody));
+  var changeItems = m.cmp.filter(function(row){ return row.change !== null && row.change !== undefined; })
+    .map(function(row){ return { name: row.label, change: row.change }; });
+  if (changeItems.length){
+    o.push('<h3 class="sub">전년 대비 증감률</h3>');
+    o.push(changeBarsSvg(changeItems, { label: '전년 대비 증감률', width: 720, labelW: 150 }));
+  }
+  o.push('<div class="note">달성률 = 실적 ÷ 연간 목표 × 100 (목표가 없거나 0이면 표시하지 않음). 증감률 = (올해 − 전년) ÷ |전년| × 100. 전년(' + repEsc(m.prevYearLabel) + ') 실적 ' + fmtNum(m.prevS.count) + '건 · 올해 ' + fmtNum(s.count) + '건 기준.</div>');
+
+  /* ── 3. 월별 추이 ── */
+  o.push('<h2 class="sec">3. 월별 추이</h2>');
+  o.push(monthlyChartSvg(m.monthly, { metric: 'persons', id: 'rptM' }));
+  var cumM = cumulativeStats(m.monthly, 'persons');
+  var mBody = m.monthly.map(function(mo, i){
+    return '<tr>' + td(mo.month + '월', 'strong') + td(mo.count, 'num') +
+      td(fmtNum(mo.persons), 'num') + td(fmtNum(cumM[i].cumulative), 'num') +
+      td(fmtSat(mo.sat), 'num') + td(fmtNps(mo.nps), 'num') +
+      td(fmtPct(s.persons ? round2(mo.persons / s.persons * 100) : null), 'num') + '</tr>';
+  }).join('');
+  var mFoot = '<tr>' + td('합계 · 평균', 'strong') + td(fmtNum(s.count) + '회', 'num') + td(fmtNum(s.persons) + '명', 'num') +
+    td(fmtNum(s.persons) + '명', 'num') + td(fmtSat(s.sat), 'num') + td(fmtNps(s.nps), 'num') + td('100.00%', 'num') + '</tr>';
+  o.push(rptTable([{ label:'월' }, { label:'교육 횟수', num:true }, { label:'참여 인원', num:true }, { label:'누적 인원', num:true },
+    { label:'평균 만족도', num:true }, { label:'평균 NPS', num:true }, { label:'인원 비중', num:true }], mBody, mFoot));
+
+  /* ── 4. 프로그램별 ── */
+  o.push('<h2 class="sec">4. 프로그램별 실적</h2>');
+  if (m.groups.length){
+    o.push('<h3 class="sub">참여 인원 비중</h3>');
+    o.push(donutBlock(donutItems(m.groups, 'persons'), { unit: '명', size: 200, label: '프로그램별 참여 인원 비중', totalLabel: '참여 인원' }));
+    var pBody = m.groups.map(function(g, i){
+      var t = (m.targets.programs || {})[g.name] || {};
+      var rate = achieveRate(g.count, t.count);
+      return '<tr>' + td(g.name, 'strong') + td(g.count + '회', 'num') + td(fmtNum(g.persons) + '명', 'num') +
+        td(fmtPct(g.ratio), 'num') + td(fmtSat(g.sat), 'num') + td(fmtNps(g.nps), 'num') +
+        td(Number(t.count) > 0 ? fmtNum(t.count) + '회' : '-', 'num') +
+        '<td class="num">' + (rate === null ? '-' : rptBar(rate, rptRateCls(rate)) + ' ' + fmtPct(rate)) + '</td></tr>';
+    }).join('');
+    o.push(rptTable([{ label:'프로그램' }, { label:'횟수', num:true }, { label:'참여 인원', num:true }, { label:'인원 비중', num:true },
+      { label:'평균 만족도', num:true }, { label:'평균 NPS', num:true }, { label:'목표 횟수', num:true }, { label:'달성률', num:true }], pBody));
+  } else {
+    o.push('<div class="note">해당 조건의 실적이 없습니다.</div>');
+  }
+
+  /* ── 5. 대상별 ── */
+  o.push('<h2 class="sec">5. 대상별 실적</h2>');
+  if (m.tgroups.length){
+    o.push(donutBlock(donutItems(m.tgroups, 'persons'), { unit: '명', size: 200, label: '대상별 참여 인원 비중', totalLabel: '참여 인원' }));
+    var gBody = m.tgroups.map(function(g){
+      return '<tr>' + td(g.name, 'strong') + td(g.count + '회', 'num') + td(fmtNum(g.persons) + '명', 'num') +
+        td(fmtPct(g.ratio), 'num') + td(fmtSat(g.sat), 'num') + td(fmtNps(g.nps), 'num') + '</tr>';
+    }).join('');
+    o.push(rptTable([{ label:'대상' }, { label:'횟수', num:true }, { label:'참여 인원', num:true }, { label:'인원 비중', num:true },
+      { label:'평균 만족도', num:true }, { label:'평균 NPS', num:true }], gBody));
+  } else {
+    o.push('<div class="note">해당 조건의 실적이 없습니다.</div>');
+  }
+
+  /* ── 6. 충남 15개 시군 ── */
+  o.push('<h2 class="sec">6. 충남 15개 시군 분포</h2>');
+  var maxRegion = 1;
+  m.regions.forEach(function(r){ if (r.count > maxRegion) maxRegion = r.count; });
+  var rBody = m.regions.map(function(r){
+    var empty = r.count === 0;
+    return '<tr>' + td(r.name, 'strong') + td(empty ? '-' : r.count + '회', 'num') + td(empty ? '-' : fmtNum(r.persons) + '명', 'num') +
+      td(empty ? '-' : fmtSat(r.sat), 'num') + td(empty ? '-' : fmtNps(r.nps), 'num') +
+      '<td>' + (empty ? '<span class="chip na">미실시</span>' : rptBar(r.count / maxRegion * 100)) + '</td></tr>';
+  }).join('');
+  o.push(rptTable([{ label:'시군' }, { label:'횟수', num:true }, { label:'참여 인원', num:true }, { label:'평균 만족도', num:true },
+    { label:'평균 NPS', num:true }, { label:'규모' }], rBody));
+
+  /* ── 7. 시설 가동률 ── */
+  o.push('<h2 class="sec">7. 시설·강의실 가동률</h2>');
+  var fBody = m.fac.map(function(f){
+    return '<tr>' + td(f.name, 'strong') + td(fmtNum(f.used) + '일', 'num') + td(fmtNum(f.available) + '일', 'num') +
+      '<td class="num">' + rptBar(f.rate, f.rate !== null && f.rate >= 50 ? 'good' : '') + ' ' + (f.rate === null ? '-' : Number(f.rate).toFixed(2) + '%') + '</td>' +
+      td(f.annualRate === null ? '-' : Number(f.annualRate).toFixed(2) + '%', 'num') +
+      td(f.outside ? f.outside + '일' : '-', 'num') + '</tr>';
+  }).join('');
+  o.push(rptTable([{ label:'시설' }, { label:'사용 일수', num:true }, { label:'가용 일수', num:true }, { label:'가동률', num:true },
+    { label:'연간(12/31) 기준', num:true }, { label:'가용일 외', num:true }], fBody));
+  o.push('<div class="note">가용 일수는 ' + repEsc(calendarStart(m.year)) + ' ~ ' + repEsc(m.basisText) + ' 에서 매주 월요일·신정·설 당일·추석 당일을 뺀 일수입니다. 한옥연수원은 숙박 표기(N박)를 시작일부터 N일로 펼쳐 셉니다.</div>');
+
+  /* ── 8. 방문객 ── */
+  o.push('<h2 class="sec">8. 방문객 현황 (기관 · 전시 1·2층)</h2>');
+  if (v.records){
+    o.push('<div class="kpis">');
+    o.push(rptCard('기관방문객', fmtNum(v.visitors), '명', '최신 입력일 ' + repEsc(v.lastDate) + ' · ' + fmtNum(v.days) + '일 입력', '일평균 ' + fmtNum(v.avgDaily) + '명', '#1f4e79'));
+    o.push(rptCard('전시 1층', fmtNum(v.exhibit1), '명', '기관방문객의 ' + fmtPct(visitorShareOf(v.exhibit1, v.visitors)), '', '#c9a227'));
+    o.push(rptCard('전시 2층', fmtNum(v.exhibit2), '명', '기관방문객의 ' + fmtPct(visitorShareOf(v.exhibit2, v.visitors)), '', '#0f766e'));
+    o.push(rptCard('전시 합계', fmtNum(v.exhibitTotal), '명', '1층 + 2층', '전시 비중 ' + fmtPct(v.exhibitShare), '#2f6fa8'));
+    o.push(rptCard('전년 대비', fmtSignedPct(c.visitors ? c.visitors.change : null), '', '기관방문객 기준', '전년 ' + fmtNum(m.prevV.visitors) + '명', '#7c3aed'));
+    o.push('</div>');
+    o.push(visitorChartSvg(m.vmonthly, { mode: 'month', id: 'rptV' }));
+    var maxV = 1;
+    m.vmonthly.forEach(function(mo){ if (mo.visitors > maxV) maxV = mo.visitors; });
+    var tv = 0, t1 = 0, t2 = 0;
+    var vBody = m.vmonthly.map(function(mo){
+      tv += mo.visitors; t1 += mo.exhibit1; t2 += mo.exhibit2;
+      return '<tr>' + td(mo.month + '월', 'strong') + td(mo.visitors ? fmtNum(mo.visitors) : '-', 'num') +
+        td(mo.exhibit1 ? fmtNum(mo.exhibit1) : '-', 'num') + td(mo.exhibit2 ? fmtNum(mo.exhibit2) : '-', 'num') +
+        td(mo.exhibitTotal ? fmtNum(mo.exhibitTotal) : '-', 'num') +
+        td(fmtPct(visitorShareOf(mo.exhibitTotal, mo.visitors)), 'num') + '</tr>';
+    }).join('');
+    var vFoot = '<tr>' + td('합계', 'strong') + td(fmtNum(tv), 'num') + td(fmtNum(t1), 'num') + td(fmtNum(t2), 'num') +
+      td(fmtNum(t1 + t2), 'num') + td(fmtPct(visitorShareOf(t1 + t2, tv)), 'num') + '</tr>';
+    o.push(rptTable([{ label:'월' }, { label:'기관방문객', num:true }, { label:'전시 1층', num:true }, { label:'전시 2층', num:true },
+      { label:'전시 합계', num:true }, { label:'전시 비중', num:true }], vBody, vFoot));
+    o.push('<h3 class="sub">기관방문객 구성</h3>');
+    var other = Math.max(0, v.visitors - v.exhibitTotal);
+    var vItems = [
+      { name: '전시 1층', value: v.exhibit1, color: '#c9a227' },
+      { name: '전시 2층', value: v.exhibit2, color: '#0f766e' },
+      { name: '전시 외 방문', value: other, color: '#8ab4d6' }
+    ].filter(function(it){ return it.value > 0; });
+    o.push(donutBlock(vItems, { unit: '명', size: 200, label: '기관방문객 구성', totalLabel: '기관방문객' }));
+  } else {
+    o.push('<div class="note">이 기간의 방문객 기록이 없습니다.</div>');
+  }
+
+  /* ── 9. 연도별 추이 ── */
+  o.push('<h2 class="sec">9. 연도별 추이 (최근 3개년)</h2>');
+  var maxTP = 1;
+  m.trend.forEach(function(d){ if (d.s.persons > maxTP) maxTP = d.s.persons; });
+  var tBody = m.trend.map(function(d){
+    return '<tr>' + td(d.year + '년', 'strong') + td(fmtNum(d.s.count) + '회', 'num') +
+      td(fmtNum(d.s.persons) + '명', 'num') + td(fmtSat(d.s.sat), 'num') + td(fmtNps(d.s.nps), 'num') +
+      td(d.v.records ? fmtNum(d.v.visitors) + '명' : '-', 'num') +
+      td(d.v.records ? fmtNum(d.v.exhibitTotal) + '명' : '-', 'num') +
+      '<td>' + rptBar(d.s.persons / maxTP * 100) + '</td></tr>';
+  }).join('');
+  o.push(rptTable([{ label:'연도' }, { label:'교육 횟수', num:true }, { label:'참여 인원', num:true }, { label:'평균 만족도', num:true },
+    { label:'평균 NPS', num:true }, { label:'기관방문객', num:true }, { label:'전시 관람', num:true }, { label:'인원 규모' }], tBody));
+
+  /* ── 10. 실적 목록 ── */
+  o.push('<h2 class="sec">10. 실적 목록 (' + fmtNum(m.rows.length) + '건)</h2>');
+  if (m.rows.length){
+    var lBody = m.rows.map(function(r){
+      return '<tr>' + td(r.date || '날짜 없음', 'strong') + td(r.program || '-') + td(r.venue || '-') + td(r.region || '-') +
+        td(r.target || '-') + td(fmtNum(r.count), 'num') + td(fmtSat(r.satisfaction), 'num') + td(fmtNps(r.nps), 'num') +
+        td(r.stayNights ? r.stayNights + '박' : '-') + td(r.note || '') + '</tr>';
+    }).join('');
+    o.push(rptTable([{ label:'날짜' }, { label:'프로그램' }, { label:'장소' }, { label:'지역' }, { label:'대상' },
+      { label:'인원', num:true }, { label:'만족도', num:true }, { label:'NPS', num:true }, { label:'숙박', num:true }, { label:'비고' }], lBody));
+  } else {
+    o.push('<div class="note">해당 조건의 실적이 없습니다.</div>');
+  }
+
+  /* ── 끝: 출처·기준 안내 ── */
+  o.push('<div class="rpt-foot">');
+  o.push('<p><b>자료 출처</b> — ' + repEsc(m.org + ' 교육프로그램 실적 대시보드') + (m.sourceText ? ' (' + repEsc(m.sourceText) + ')' : '') + ', ' + repEsc(m.generatedAt || '-') + ' 생성</p>');
+  o.push('<p><b>산출 기준</b> — 평균 만족도는 기록된 건의 단순 평균(5점 만점, 소수 셋째 자리 반올림), 평균 NPS는 입력된 건의 단순 평균(−100~+100). 15개 시군 달성은 실적이 1건 이상인 시군 수(도외/기타 제외). 집계 기간은 ' + repEsc(m.periodText) + '입니다.</p>');
+  o.push('<p><b>개인정보</b> — 이 보고서에는 수강생 이름·연락처 등 개인정보가 포함되지 않습니다. 스캔본 링크와 비고에 개인정보를 적지 마세요. 부서 내부 보고용 자료로 관리해 주세요.</p>');
+  o.push('<p>한국유교문화진흥원 미래전략부 · 교육프로그램 실적 대시보드 자동 생성 보고서</p>');
+  o.push('</div>');
+  o.push('</div>');
+  o.push('</body>');
+  o.push('</html>');
+  return o.join('\n');
+}
+
+/* 기관방문객 대비 비중(%) — 분모가 0이면 null */
+function visitorShareOf(part, whole){
+  var p = toNum(part), w = toNum(whole);
+  if (p === null || w === null || w <= 0) return null;
+  return round2(p / w * 100);
+}
 /* ==== CORE_END ==== */
 
 /* ════════════════════════════════════════════════════════════
@@ -1489,7 +2311,7 @@ var state = {
   passcode:'', needAuth:false, authenticated:false,
   view:'all',
   filters:{ year:'all', region:'all', program:'all', target:'all', q:'' },
-  barMetric:'persons', compareYears:3, editingId:null, scan:null
+  barMetric:'persons', compareYears:3, editingId:null, scan:null, visitorChartMode:'month'
 };
 
 function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
@@ -1916,6 +2738,9 @@ function renderAll(){
 
   if (isProgram) renderProgramKpi(rows);
   else renderSummary(rows);
+  var cmpPanel = $('#comparePanel');
+  if (cmpPanel) cmpPanel.hidden = isProgram;
+  if (!isProgram) renderCompare(rows);
   $('#visitorPanel').hidden = isProgram;
   renderVisitors();
   renderYearBar();
@@ -1925,9 +2750,93 @@ function renderAll(){
   renderMonthly(rows);
   renderRegions(rows);
   if (!isProgram) renderProgramTable(rows);
+  renderGroupDonut($('#programDonut'), groupStats(rows, 'program'), 'persons', '참여 인원');
+  renderGroupDonut($('#targetDonut'), groupStats(rows, 'target'), 'persons', '참여 인원');
   renderGroupTable($('#targetTable'), groupStats(rows, 'target'), '대상', false, false);
   renderList(rows);
   renderChips();
+}
+
+/* ── 전년·목표 대비 성과 요약 ─────────────────────── */
+function goalGaugeHtml(label, row){
+  var rate = row ? row.achieve : null;
+  var pct = rate === null ? 0 : Math.max(0, Math.min(100, rate));
+  var totalText = rate === null ? '-' : (rate >= 1000 ? fmtNum(rate) + '%' : Number(rate).toFixed(1) + '%');
+  var items = [
+    { name: '달성', value: pct, color: (rate !== null && rate >= 100) ? '#0f766e' : '#1f4e79' },
+    { name: '잔여', value: 100 - pct, color: '#eef1f7' }
+  ];
+  return '<div class="gauge"><div class="gauge-t">' + escHtml(label) + '</div>' +
+    donutSvg(items, { size: 136, stroke: 16, totalText: totalText, totalLabel: '달성률', label: label + ' 목표 달성률' }) + '</div>';
+}
+function renderCompare(rows){
+  var el = $('#compareTable');
+  if (!el) return;
+  var year = state.filters.year !== 'all' ? state.filters.year : basisYear();
+  var py = String(Number(year) - 1);
+  var base = { region: state.filters.region, program: state.filters.program, target: state.filters.target, q: state.filters.q };
+  var prevRows = filterRows(state.rows, { year: py, region: base.region, program: base.program, target: base.target, q: base.q });
+  var prevS = summarize(prevRows);
+  var s = summarize(rows);
+  var curV = visitorSummary(filterVisitors(state.visitors, { year: year }));
+  var prevV = visitorSummary(filterVisitors(state.visitors, { year: py }));
+  var tAll = targetSet(state.targets, year).all || {};
+  var cmp = compareTable({
+    cur: { count: s.count, persons: s.persons, sat: s.sat, nps: s.nps, visitors: curV.records ? curV.visitors : null, exhibitTotal: curV.records ? curV.exhibitTotal : null },
+    prev: { count: prevS.count, persons: prevS.persons, sat: prevS.sat, nps: prevS.nps, visitors: prevV.records ? prevV.visitors : null, exhibitTotal: prevV.records ? prevV.exhibitTotal : null },
+    targets: { all: tAll },
+    withVisitors: true
+  });
+  var meta = $('#compareMeta');
+  if (meta) meta.innerHTML = '<b>' + escHtml(year) + '년</b> vs <b>' + escHtml(py) + '년</b> 같은 기간 · ' + escHtml(periodText());
+
+  var head = '<table class="tbl compact"><thead><tr><th>지표</th>' +
+    '<th class="num">전년(' + escHtml(py) + ')</th><th class="num">올해(' + escHtml(year) + ')</th>' +
+    '<th class="num">증감</th><th class="num">증감률</th><th class="num">목표</th><th>달성률</th></tr></thead><tbody>';
+  var body = cmp.map(function(row){
+    var chgCls = row.change === null ? 'na' : row.change > 0 ? 'up' : row.change < 0 ? 'down' : 'flat';
+    var chgTxt = row.change === null ? '-' : (row.change > 0 ? '▲' : row.change < 0 ? '▼' : '■') + ' ' + row.changeText;
+    var goalCell = row.target === null
+      ? '<span class="hint">목표 없음</span>'
+      : '<div class="bar-cell"><span class="track"><span class="fill ' + (row.achieve !== null && row.achieve >= 100 ? 'over' : 'under') + '" style="width:' + (row.achieve === null ? 0 : Math.min(100, row.achieve)) + '%"></span></span>' +
+        '<span class="pct rate ' + rateClass(row.achieve) + '">' + escHtml(row.achieveText) + '</span></div>';
+    return '<tr><td class="strong">' + escHtml(row.label) + '<span class="sub">' + escHtml(row.unit) + '</span></td>' +
+      '<td class="num">' + escHtml(row.prevText) + '</td>' +
+      '<td class="num strong">' + escHtml(row.curText) + '</td>' +
+      '<td class="num">' + escHtml(row.diffText) + '</td>' +
+      '<td class="num"><span class="chg ' + chgCls + '">' + escHtml(chgTxt) + '</span></td>' +
+      '<td class="num">' + escHtml(row.target === null ? '-' : row.targetText) + '</td>' +
+      '<td>' + goalCell + '</td></tr>';
+  }).join('');
+  el.innerHTML = head + body + '</tbody></table>' +
+    '<p class="hint small">증감률 = (올해 − 전년) ÷ |전년| × 100 · 달성률은 ' + escHtml(year) + '년 목표 기준입니다. ' +
+    '전년(' + escHtml(py) + '년) 실적 ' + fmtNum(prevS.count) + '건 · 올해 ' + fmtNum(s.count) + '건, 방문객은 해당 연도 입력분 합계입니다.</p>';
+
+  var gEl = $('#compareGoalDonuts');
+  if (gEl){
+    var gauges = [];
+    ['count', 'persons'].forEach(function(k){
+      var row = cmp.filter(function(x){ return x.key === k; })[0];
+      gauges.push(goalGaugeHtml(k === 'count' ? '교육 횟수' : '참여 인원', row));
+    });
+    gEl.innerHTML = '<div class="gauge-row">' + gauges.join('') + '</div>';
+  }
+  var bEl = $('#compareChangeBars');
+  if (bEl){
+    var items = cmp.filter(function(x){ return x.change !== null; }).map(function(x){ return { name: x.label, change: x.change }; });
+    bEl.innerHTML = items.length
+      ? changeBarsSvg(items, { label: '전년 대비 증감률', width: 640, labelW: 132, rowH: 30 })
+      : '<div class="empty-state">전년(' + escHtml(py) + '년) 자료가 없어 증감률을 계산하지 못했습니다.</div>';
+  }
+}
+
+/* 프로그램·대상 비중 도넛 */
+function renderGroupDonut(el, groups, key, unit){
+  if (!el) return;
+  var items = donutItems(groups || [], key).filter(function(it){ return it.value > 0; });
+  if (!items.length){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="donut-title">' + escHtml(unit) + ' 비중</div>' +
+    donutBlock(items, { unit: unit, size: 196, totalLabel: unit + ' 합계', label: unit + ' 비중' });
 }
 
 function starHtml(v){
@@ -2065,15 +2974,6 @@ function renderProgramKpi(rows){
   $('#programKpi').innerHTML = html;
 }
 
-function niceCeil(v){
-  if (!(v > 0)) return 1;
-  if (v <= 5) return 5;
-  var p = Math.pow(10, Math.floor(Math.log10(v)));
-  var n = v / p;
-  var step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
-  return step * p;
-}
-
 function renderMonthly(rows){
   var stats = monthStats(rows);
   var basisMonth = Number(basisDate().slice(5, 7)) || 12;
@@ -2081,9 +2981,10 @@ function renderMonthly(rows){
   stats = stats.slice(0, basisMonth);
   var monthCount = stats.length || 12;
   var metric = state.barMetric;
-  var val = function(m){ return metric === 'count' ? m.count : m.persons; };
+  var cumArr = cumulativeStats(stats, 'persons');
+  var val = function(m, idx){ return metric === 'count' ? m.count : metric === 'cum' ? cumArr[idx].cumulative : m.persons; };
   var maxV = 1;
-  stats.forEach(function(m){ if (val(m) > maxV) maxV = val(m); });
+  stats.forEach(function(m, idx){ if (val(m, idx) > maxV) maxV = val(m, idx); });
   var niceMax = niceCeil(maxV);
   var W = 900, H = 340, ml = 62, mr = 56, mt = 34, mb = 48;
   var plotW = W - ml - mr, plotH = H - mt - mb;
@@ -2094,7 +2995,8 @@ function renderMonthly(rows){
   var yS = function(v){ return mt + plotH - (Math.max(0, Math.min(5, v)) / 5) * plotH; };
 
   var yearLabel = state.filters.year === 'all' ? '전체 기간 누적' : state.filters.year + '년';
-  $('#monthlyTitle').textContent = yearLabel + ' · 막대 ' + (metric === 'count' ? '교육 횟수' : '참여 인원') + ' / 선 평균 만족도(5점)';
+  var metricLabel = metric === 'count' ? '교육 횟수' : metric === 'cum' ? '누적 참여 인원' : '참여 인원';
+  $('#monthlyTitle').textContent = yearLabel + ' · 막대 ' + metricLabel + ' / 선 평균 만족도(5점)';
 
   if (!rows.length){
     $('#monthlyChart').innerHTML = '<div class="empty-state">조건에 맞는 실적이 없습니다. 필터를 바꾸거나 실적을 입력해 주세요.</div>';
@@ -2116,13 +3018,14 @@ function renderMonthly(rows){
   t.push('<text class="axis-title" x="' + (W - mr + 10) + '" y="' + (mt - 12) + '" text-anchor="start">만족도</text>');
 
   stats.forEach(function(m, idx){
-    var v = val(m);
+    var v = val(m, idx);
     var x = ml + band * idx + (band - barW) / 2;
     if (v > 0){
       var by = y(v);
+      var tip = metric === 'count' ? ('교육 ' + m.count + '회') : (metric === 'cum' ? ('누적 ' + fmtNum(v) + '명') : ('참여 ' + fmtNum(v) + '명'));
       t.push('<rect class="bar" x="' + x.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) +
              '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="3" fill="url(#barGrad)">' +
-             '<title>' + m.month + '월 · 교육 ' + m.count + '회 · 참여 ' + fmtNum(m.persons) + '명 · 만족도 ' + fmtSat(m.sat) + ' · NPS ' + fmtNps(m.nps) + '</title></rect>');
+             '<title>' + m.month + '월 · ' + tip + ' · 만족도 ' + fmtSat(m.sat) + ' · NPS ' + fmtNps(m.nps) + '</title></rect>');
     }
     t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 22) + '" text-anchor="middle">' + m.month + '월</text>');
   });
@@ -2145,29 +3048,32 @@ function renderMonthly(rows){
 
   t.push('<g class="legend">' +
     '<rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#barGrad)"/>' +
-    '<text x="' + (ml + 18) + '" y="19">' + (metric === 'count' ? '교육 횟수(회)' : '참여 인원(명)') + '</text>' +
-    '<line x1="' + (ml + 130) + '" y1="15" x2="' + (ml + 158) + '" y2="15" class="sat-line"/>' +
-    '<circle cx="' + (ml + 144) + '" cy="15" r="4" class="sat-dot"/>' +
-    '<text x="' + (ml + 166) + '" y="19">평균 만족도(5점)</text></g>');
+    '<text x="' + (ml + 18) + '" y="19">' + (metric === 'count' ? '교육 횟수(회)' : metric === 'cum' ? '누적 참여 인원(명)' : '참여 인원(명)') + '</text>' +
+    '<line x1="' + (ml + 150) + '" y1="15" x2="' + (ml + 178) + '" y2="15" class="sat-line"/>' +
+    '<circle cx="' + (ml + 164) + '" cy="15" r="4" class="sat-dot"/>' +
+    '<text x="' + (ml + 186) + '" y="19">평균 만족도(5점)</text></g>');
   t.push('</svg>');
   $('#monthlyChart').innerHTML = t.join('');
 
+  var totalPersons = 0;
+  stats.forEach(function(m){ totalPersons += m.persons; });
   var mt2 = ['<table class="tbl"><thead><tr><th>월</th><th class="num">교육 횟수</th><th class="num">참여 인원</th>' +
-             '<th class="num">평균 만족도</th><th class="num">평균 NPS</th><th>비중</th></tr></thead><tbody>'];
-  var totalCount = 0, totalPersons = 0;
-  stats.forEach(function(m){
-    totalCount += m.count; totalPersons += m.persons;
-    var w = maxV ? Math.round((val(m) / maxV) * 100) : 0;
+             '<th class="num">누적 인원</th><th class="num">평균 만족도</th><th class="num">평균 NPS</th><th>인원 비중</th></tr></thead><tbody>'];
+  var totalCount = 0;
+  stats.forEach(function(m, idx){
+    totalCount += m.count;
+    var share = totalPersons ? Math.round(m.persons / totalPersons * 1000) / 10 : 0;
     mt2.push('<tr><td class="strong">' + m.month + '월</td>' +
       '<td class="num">' + m.count + '</td>' +
       '<td class="num">' + fmtNum(m.persons) + '</td>' +
+      '<td class="num">' + fmtNum(cumArr[idx].cumulative) + '</td>' +
       '<td class="num strong">' + fmtSat(m.sat) + '</td>' +
       '<td class="num strong ' + npsClass(m.nps) + '">' + fmtNps(m.nps) + '</td>' +
-      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + w + '%</span></div></td></tr>');
+      '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + Math.min(100, share) + '%"></span></span><span class="pct">' + share.toFixed(1) + '%</span></div></td></tr>');
   });
   var sum = summarize(rows);
   mt2.push('</tbody><tfoot><tr><th>합계·평균</th><th class="num">' + fmtNum(totalCount) + '회</th><th class="num">' + fmtNum(totalPersons) + '명</th>' +
-    '<th class="num">' + fmtSat(sum.sat) + '</th><th class="num">' + fmtNps(sum.nps) + '</th><th></th></tr></tfoot></table>');
+    '<th class="num">' + fmtNum(totalPersons) + '명</th><th class="num">' + fmtSat(sum.sat) + '</th><th class="num">' + fmtNps(sum.nps) + '</th><th>100.0%</th></tr></tfoot></table>');
   $('#monthlyTable').innerHTML = mt2.join('');
 }
 
@@ -2356,6 +3262,7 @@ function renderVisitors(){
   if (meta) meta.innerHTML = '<b>' + escHtml(visitorScopeLabel()) + '</b> · ' + escHtml(basis) + ' · ' + fmtNum(s.records) + '건 / ' + fmtNum(s.days) + '일';
   renderVisitorYearBar();
   renderVisitorCards(s, basis);
+  renderVisitorDonut(s);
   renderVisitorChart(s);
   renderVisitorMonthlyTable(s);
   renderVisitorYearTable();
@@ -2365,6 +3272,21 @@ function renderVisitors(){
 function visitorShare(part, whole){
   if (!whole) return null;
   return round2(part / whole * 100);
+}
+/* 기관방문객 구성 도넛 — 전시 1층 · 2층 · 전시 외 방문 */
+function renderVisitorDonut(s){
+  var el = $('#visitorDonut');
+  if (!el) return;
+  if (!s || !s.records){ el.innerHTML = ''; return; }
+  var other = Math.max(0, s.visitors - s.exhibitTotal);
+  var items = [
+    { name: '전시 1층', value: s.exhibit1, color: '#c9a227' },
+    { name: '전시 2층', value: s.exhibit2, color: '#0f766e' },
+    { name: '전시 외 방문', value: other, color: '#8ab4d6' }
+  ].filter(function(it){ return it.value > 0; });
+  if (!items.length){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="donut-title">기관방문객 구성 (전시 1·2층 / 전시 외)</div>' +
+    donutBlock(items, { unit: '명', size: 196, totalLabel: '기관방문객', label: '기관방문객 구성' });
 }
 function renderVisitorCards(s, basis){
   var p1 = visitorShare(s.exhibit1, s.visitors);
@@ -2404,6 +3326,11 @@ function renderVisitorChart(s){
   var lastMonth = s.lastDate ? Number(s.lastDate.slice(5, 7)) : 12;
   if (!(lastMonth >= 1 && lastMonth <= 12)) lastMonth = 12;
   monthly = monthly.slice(0, lastMonth);
+  if ((state.visitorChartMode || 'month') === 'cum'){
+    el.innerHTML = visitorChartSvg(monthly, { mode: 'cum', id: 'visCum' }) +
+      '<p class="hint small">연초부터 그 달까지를 누적한 기관방문객(막대)과 전시 관람객 1+2층(선)입니다.</p>';
+    return;
+  }
   var n = monthly.length || 12;
   var maxV = 1;
   monthly.forEach(function(m){ if (m.visitors > maxV) maxV = m.visitors; });
@@ -3288,6 +4215,66 @@ function onPrint(){
 }
 
 /* ════════════════════════════════════════════════════════════
+   HTML 현황 보고서 (표·차트·KPI를 담은 독립 단일 파일)
+   ════════════════════════════════════════════════════════════ */
+function reportScope(){ return $('#exportScope').value === 'all' ? 'all' : 'filtered'; }
+function buildCurrentReportModel(){
+  var scope = reportScope();
+  var f = state.filters;
+  var year = f.year !== 'all' ? f.year : basisYear();
+  var rows = scope === 'all' ? filterRows(state.rows, { year: year }) : filterRows(state.rows, f);
+  if (!rows.length) return null;
+  var py = String(Number(year) - 1);
+  var prevRows = scope === 'all'
+    ? filterRows(state.rows, { year: py })
+    : filterRows(state.rows, { year: py, region: f.region, program: f.program, target: f.target, q: f.q });
+  var basis = scope === 'all' ? (maxDateOf(state.rows, year) || basisDate()) : basisDate();
+  return buildReportModel({
+    rows: rows,
+    prevRows: prevRows,
+    visitors: filterVisitors(state.visitors, { year: year }),
+    prevVisitors: filterVisitors(state.visitors, { year: py }),
+    allRows: state.rows,
+    allVisitors: state.visitors,
+    year: year,
+    prevYear: py,
+    targets: state.targets,
+    basisDate: basis,
+    scopeText: scope === 'all' ? (year + '년 전체 실적 (필터 해제)') : ('현재 화면 · ' + periodText()),
+    sourceText: state.api ? 'Google Sheets·Apps Script 연동 데이터' : '데모 데이터 (이 브라우저 저장)',
+    generatedAt: nowStamp() + ' (KST)'
+  });
+}
+function reportFileName(m){
+  return ('교육프로그램_실적_보고서_' + m.yearLabel + '_' + fileStamp() + '.html').replace(/\s+/g, '');
+}
+function onReport(){
+  var m = buildCurrentReportModel();
+  if (!m){ toast('보고서로 만들 실적이 없습니다. 필터를 바꾸거나 실적을 입력해 주세요.'); return; }
+  download(reportFileName(m), reportHtml(m), 'text/html;charset=utf-8');
+  toast('HTML 보고서를 내려받았습니다 — ' + m.yearLabel + ' ' + fmtNum(m.s.count) + '건 · KPI·표·차트 포함.', 'ok');
+}
+function onReportPreview(){
+  var m = buildCurrentReportModel();
+  if (!m){ toast('보고서로 만들 실적이 없습니다.'); return; }
+  var html = reportHtml(m);
+  try{
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var w = (typeof window.open === 'function') ? window.open(url, '_blank') : null;
+    if (!w){
+      download(reportFileName(m), html, 'text/html;charset=utf-8');
+      toast('새 탭을 열 수 없어 파일로 내려받았습니다.', 'warn');
+      return;
+    }
+    window.setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 60000);
+    toast('HTML 보고서 미리보기를 새 탭으로 열었습니다. 인쇄·PDF 저장도 그 화면에서 하세요.', 'ok');
+  }catch(e){
+    download(reportFileName(m), html, 'text/html;charset=utf-8');
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
    목표 설정
    ════════════════════════════════════════════════════════════ */
 function openTargets(){
@@ -3573,6 +4560,18 @@ function bindEvents(){
   $('#btnCsv').addEventListener('click', onCsv);
   $('#btnJson').addEventListener('click', onJson);
   $('#btnPrint').addEventListener('click', onPrint);
+  $('#btnReport').addEventListener('click', onReport);
+  $('#btnReportPreview').addEventListener('click', onReportPreview);
+  var heroReport = $('#btnReportHero');
+  if (heroReport) heroReport.addEventListener('click', onReport);
+  var vmode = $('#visitorMode');
+  if (vmode) vmode.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-vmode]') : null;
+    if (!b) return;
+    state.visitorChartMode = b.getAttribute('data-vmode');
+    $$('#visitorMode button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    renderVisitorChart(visitorSummary(visitorScopeRows()));
+  });
 
   var btnVisitor = $('#btnVisitor');
   if (btnVisitor) btnVisitor.addEventListener('click', function(){ openVisitor(null); });
