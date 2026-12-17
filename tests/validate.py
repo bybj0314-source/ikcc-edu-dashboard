@@ -266,12 +266,12 @@ ok("2026년이 가장 큰 연도", js("visitorYearsOf(VIS)[0]") == "2026")
 # ── 3. HTML id 참조 확인 ─────────────────────────────────────
 section("부서 공용 비밀번호 (Code.gs)")
 gs_text = GS.read_text(encoding="utf-8") if GS.exists() else ""
-ok("DEPT_PASSCODE 기본값 ikcc2026", 'DEPT_PASSCODE = "ikcc2026"' in gs_text)
+ok("DEPT_PASSCODE 기본값 2027ikcc", 'DEPT_PASSCODE = "2027ikcc"' in gs_text)
 ok("checkPasscode_ 정의", "function checkPasscode_(" in gs_text)
 ok("doGet 에서 passcode 검사", "checkPasscode_(params.passcode)" in gs_text)
 ok("doPost 에서 passcode 검사", "checkPasscode_(body.passcode)" in gs_text)
 ok("오류 문구 상수", "부서 비밀번호가 올바르지 않습니다." in gs_text)
-for label, arg, expected in [("일치", "'ikcc2026'", True), ("불일치", "'nope'", False),
+for label, arg, expected in [("일치", "'2027ikcc'", True), ("불일치", "'nope'", False),
                              ("빈 값", "''", False), ("누락(undefined)", "undefined", False)]:
     c = quickjs.Context()
     c.eval(gs_text)
@@ -280,7 +280,7 @@ for label, arg, expected in [("일치", "'ikcc2026'", True), ("불일치", "'nop
 ok("Code.gs 오류 문구", c.eval("PASSCODE_ERROR") == "부서 비밀번호가 올바르지 않습니다.")
 
 c_open = quickjs.Context()
-c_open.eval(gs_text.replace('DEPT_PASSCODE = "ikcc2026"', 'DEPT_PASSCODE = ""'))
+c_open.eval(gs_text.replace('DEPT_PASSCODE = "2027ikcc"', 'DEPT_PASSCODE = ""'))
 ok("DEPT_PASSCODE 가 빈 문자열이면 잠금 해제",
    c_open.eval("checkPasscode_('')") is True and c_open.eval("checkPasscode_('아무거나')") is True)
 

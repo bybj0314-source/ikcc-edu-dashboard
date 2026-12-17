@@ -55,7 +55,7 @@ https://bybj0314-source.github.io/ikcc-edu-dashboard/?api=https://script.google.
 1. `apps-script/Code.gs` 맨 위에 있는 값을 원하는 비밀번호로 바꿉니다.
 
    ```js
-   const DEPT_PASSCODE = "ikcc2026";   // 기본값 — 부서에서 정한 값으로 바꾸세요
+   const DEPT_PASSCODE = "2027ikcc";   // 기본값 — 부서에서 정한 값으로 바꾸세요
    ```
 
 2. 시트의 Apps Script 편집기에서 저장(💾) → **배포 → 배포 관리 → 수정 → 새 버전**으로 재배포합니다. (웹앱 주소는 그대로)

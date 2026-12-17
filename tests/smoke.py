@@ -194,7 +194,7 @@ ctx3.eval("""
 window.localStorage.setItem('edu-dashboard.api', 'https://script.google.com/macros/s/AKfycbTEST/exec');
 var __allow = false;
 window.__fetchHandler = function(url){
-  if (!__allow || String(url).indexOf('passcode=ikcc2026') < 0) {
+  if (!__allow || String(url).indexOf('passcode=2027ikcc') < 0) {
     return { ok: false, error: '부서 비밀번호가 올바르지 않습니다.' };
   }
   return { ok: true,
@@ -223,14 +223,14 @@ try:
 
     # 맞는 비밀번호 → 실데이터 로드 + 세션 보관
     ctx3.eval("__allow = true;")
-    ctx3.eval("document.querySelector('#aPass').value='ikcc2026'; document.querySelector('#aRemember').checked=false; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
+    ctx3.eval("document.querySelector('#aPass').value='2027ikcc'; document.querySelector('#aRemember').checked=false; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
     pump(ctx3)
     closed = ctx3.eval("document.getElementById('authModal').hidden") is True
     summary = ctx3.eval("document.querySelector('#summary').innerHTML")
     vcards = ctx3.eval("document.querySelector('#visitorCards').innerHTML")
     sess = ctx3.eval("window.sessionStorage.getItem('edu-dashboard.pass.session')")
     remembered = ctx3.eval("window.localStorage.getItem('edu-dashboard.pass.remember')")
-    ok_load = closed and "7" in summary and "300" in vcards and sess == "ikcc2026"
+    ok_load = closed and "7" in summary and "300" in vcards and sess == "2027ikcc"
     print(f"  {'✓' if ok_load else '✗'} 맞는 비밀번호 → 인증·로드 (모달 닫힘 {closed}, 세션 {sess}, 기억 {remembered})")
     if not ok_load:
         print(f"    ! summary={summary[:120]} / vcards={vcards[:120]}")
@@ -243,16 +243,16 @@ try:
     ctx3.eval("document.querySelector('#vDate').value='2026-12-16'; document.querySelector('#vVisitors').value='400'; document.querySelector('#vEx1').value='50'; document.querySelector('#vEx2').value='40'; document.querySelector('#visitorForm').__h.submit({preventDefault:function(){}});")
     pump(ctx3)
     posts = ctx3.eval("window.__lastPost || ''")
-    ok_post = '"action":"addVisitor"' in str(posts) and '"passcode":"ikcc2026"' in str(posts)
+    ok_post = '"action":"addVisitor"' in str(posts) and '"passcode":"2027ikcc"' in str(posts)
     print(f"  {'✓' if ok_post else '✗'} 저장 요청에 action·passcode 포함: {str(posts)[:110]}")
     fail = fail or not ok_post
 
     # '이 기기에 기억' → localStorage 보관
-    ctx3.eval("document.querySelector('#aPass').value='ikcc2026'; document.querySelector('#aRemember').checked=true; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
+    ctx3.eval("document.querySelector('#aPass').value='2027ikcc'; document.querySelector('#aRemember').checked=true; document.querySelector('#authForm').__h.submit({preventDefault:function(){}});")
     pump(ctx3)
     kept = ctx3.eval("window.localStorage.getItem('edu-dashboard.pass.remember')")
-    print(f"  {'✓' if kept == 'ikcc2026' else '✗'} '이 기기에 기억' 선택 → localStorage 보관 ({kept})")
-    fail = fail or kept != "ikcc2026"
+    print(f"  {'✓' if kept == '2027ikcc' else '✗'} '이 기기에 기억' 선택 → localStorage 보관 ({kept})")
+    fail = fail or kept != "2027ikcc"
 except Exception as e:  # noqa: BLE001
     print(f"  ✗ 부서 인증: {e}")
     fail = True

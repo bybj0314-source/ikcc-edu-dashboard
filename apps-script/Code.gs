@@ -26,7 +26,7 @@
  */
 
 /* 부서 공용 비밀번호 — 빈 문자열이면 잠금 없음 */
-const DEPT_PASSCODE = "ikcc2026";
+const DEPT_PASSCODE = "2027ikcc";
 
 var SHEET_ROWS = '실적';
 var SHEET_TARGETS = '목표';
