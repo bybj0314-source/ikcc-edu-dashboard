@@ -2594,7 +2594,7 @@ var DECK_CSS = [
   '.s-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--navy);padding-bottom:9px;margin-bottom:16px}',
   '.s-head h2{font-size:27px;letter-spacing:-.02em;margin:0}',
   '.s-head .kicker{font-size:12px;font-weight:800;color:var(--brand);letter-spacing:.07em}',
-  '.s-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}',
+  '.s-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden;justify-content:center}',
   '.s-foot{position:absolute;left:54px;right:54px;bottom:16px;display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}',
   '.s-foot b{color:#41506a}',
   '.pg{font-weight:800;color:var(--brand)}',
@@ -2606,7 +2606,7 @@ var DECK_CSS = [
   '.cover .sub{font-size:19px;color:#c6d2e3;font-weight:600}',
   '.cover .rule{width:86px;height:5px;background:var(--gold);border-radius:3px;margin:22px 0 18px}',
   '.cover-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:860px;margin-top:8px}',
-  '.cover-mini div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px 16px}',
+  '.cover-mini > div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px 16px}',
   '.cover-mini .l{font-size:12px;color:#cfd9e8;font-weight:700}',
   '.cover-mini .v{font-size:27px;font-weight:800;letter-spacing:-.03em;margin-top:3px}',
   '.cover-mini .v span{font-size:13px;font-weight:700;color:#cfd9e8;margin-left:4px}',
@@ -2753,8 +2753,18 @@ function deckInsights(m){
       '</b> — ' + (c.persons.change >= 0 ? '전년보다 늘었습니다.' : '전년보다 줄어 대응이 필요합니다.'));
   }
   if (m.peakPersons || m.peakCount){
-    push('집중 시기', (m.peakPersons ? m.peakPersons.month + '월 참여 인원 <b>' + fmtNum(m.peakPersons.persons) + '명</b>' : '') +
-      (m.peakPersons && m.peakCount ? ', ' : '') + (m.peakCount ? m.peakCount.month + '월 교육 <b>' + m.peakCount.count + '회</b>' : '') + '로 가장 많았습니다.');
+    var sameCount = [];
+    if (m.peakCount){
+      m.monthly.forEach(function(mo){ if (mo.count > 0 && mo.count === m.peakCount.count) sameCount.push(mo.month); });
+    }
+    var countText = '';
+    if (m.peakCount){
+      countText = sameCount.length > 1
+        ? '교육은 ' + sameCount.length + '개 달이 <b>' + m.peakCount.count + '회</b>로 가장 많았습니다'
+        : m.peakCount.month + '월 교육 <b>' + m.peakCount.count + '회</b>';
+    }
+    var personText = m.peakPersons ? m.peakPersons.month + '월 참여 인원 <b>' + fmtNum(m.peakPersons.persons) + '명</b>' : '';
+    push('집중 시기', (personText ? personText : '') + (personText && countText ? ', ' : '') + countText + (countText && !/습니다$/.test(countText) ? '로 가장 많았습니다.' : '.'));
   }
   if (v.records){
     push('방문객', '기관방문객 <b>' + fmtNum(v.visitors) + '명</b>, 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b>(기관방문객의 ' + fmtPct(v.exhibitShare) + '), 일평균 ' + fmtNum(v.avgDaily) + '명입니다.');
@@ -2879,8 +2889,15 @@ function deckHtml(m){
   var b5 = [];
   b5.push(deckHead('PROGRAM & TARGET', '프로그램 · 대상별 현황', '참여 인원 비중 · 평균 만족도'));
   b5.push('<div class="s-body"><div class="cols">');
+  var progItems = donutItems(m.groups, 'persons');
+  if (progItems.length > 8){
+    var restVal = 0;
+    progItems.slice(8).forEach(function(it){ restVal += it.value; });
+    progItems = progItems.slice(0, 8);
+    progItems.push({ name: '그 외 ' + (m.groups.length - 8) + '개 프로그램', value: restVal, color: '#8b9bb0' });
+  }
   b5.push('<div class="col card-box"><h3>프로그램별 참여 인원 비중</h3>' +
-    (m.groups.length ? donutBlock(donutItems(m.groups.slice(0, 6), 'persons'), { unit:'명', size:190, totalLabel:'참여 인원', label:'프로그램별 비중' }) : '<div class="note">실적이 없습니다.</div>') + '</div>');
+    (progItems.length ? donutBlock(progItems, { unit:'명', size:190, totalLabel:'참여 인원', label:'프로그램별 비중' }) : '<div class="note">실적이 없습니다.</div>') + '</div>');
   b5.push('<div class="col card-box"><h3>대상별 참여 인원 비중</h3>' +
     (m.tgroups.length ? donutBlock(donutItems(m.tgroups, 'persons'), { unit:'명', size:190, totalLabel:'참여 인원', label:'대상별 비중' }) : '<div class="note">실적이 없습니다.</div>') + '</div>');
   b5.push('</div>');
@@ -2902,7 +2919,7 @@ function deckHtml(m){
   var b6 = [];
   b6.push(deckHead('REGION & FACILITY', '충남 15개 시군 · 시설 가동률', '실시 ' + m.covered.length + ' / 15개 시군'));
   b6.push('<div class="s-body"><div class="cols">');
-  b6.push('<div class="col" style="flex:1.25;min-width:0"><div class="card-box"><h3>시군별 실적 (참여 인원)</h3>' + regionBarsSvg(m.regions, { width:720, rowH:19, labelW:64, valueW:118 }) + '</div></div>');
+  b6.push('<div class="col" style="flex:1.25;min-width:0"><div class="card-box"><h3>시군별 실적 (참여 인원)</h3>' + regionBarsSvg(m.regions, { width:720, rowH:25, labelW:64, valueW:118 }) + '</div></div>');
   var f6 = m.fac.map(function(f){
     return '<tr>' + td(f.name, 'strong') + td(fmtNum(f.used) + '일', 'num') + td(fmtNum(f.available) + '일', 'num') +
       '<td class="num"><span class="mini ' + (f.rate !== null && f.rate >= 50 ? 'good' : '') + '"><i style="width:' + Math.min(100, f.rate || 0) + '%"></i></span>' + (f.rate === null ? '-' : Number(f.rate).toFixed(2) + '%') + '</td></tr>';
@@ -2924,13 +2941,12 @@ function deckHtml(m){
   o.push(deckSlide(7, total, { title:'종합 시사점' }, b7.join(''), repEsc(m.org + ' 미래전략부 · 종합 시사점')));
 
   o.push('</div>');
-  o.push('<div class="deck-bar" role="group" aria-label="슬라이드 이동">' +
-    '<button type="button" id="deckPrev">◀ 이전</button>' +
+  o.push('<div class="deck-bar" role="group" aria-label="슬라이드 이동" title="←/→ 키 · 화면 클릭으로도 넘어갑니다 (F 전체화면, P 인쇄)">' +
+    '<button type="button" id="deckPrev" aria-label="이전 장" title="이전 장 (←)">◀</button>' +
     '<span class="pos" id="deckPos">1 / ' + total + '</span>' +
-    '<button type="button" id="deckNext">다음 ▶</button>' +
-    '<button type="button" id="deckFull">전체화면 (F)</button>' +
-    '<button type="button" id="deckPrint">인쇄 (P)</button>' +
-    '<span class="tip">←/→ 키 · 화면 클릭으로도 넘어갑니다</span></div>');
+    '<button type="button" id="deckNext" aria-label="다음 장" title="다음 장 (→)">▶</button>' +
+    '<button type="button" id="deckFull" title="전체화면 (F)">⛶ 전체화면</button>' +
+    '<button type="button" id="deckPrint" title="인쇄·PDF 저장 (P)">🖨 인쇄</button></div>');
   o.push('<script>');
   o.push(DECK_JS);
   o.push('</scr' + 'ipt>');
