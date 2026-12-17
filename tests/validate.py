@@ -345,6 +345,101 @@ empty_rpt = js("reportHtml(buildReportModel({rows:[],visitors:[],year:'2026',tar
 ok("보고서: 실적 0건도 오류 없이 생성", empty_rpt.startswith("<!DOCTYPE html>") and "실적이 없습니다" in empty_rpt)
 
 # ── 3. HTML id 참조 확인 ─────────────────────────────────────
+# ── 한국 시간(KST) 기준 ───────────────────────────────────
+from datetime import datetime, timedelta, timezone
+
+kst_now = datetime.now(timezone.utc) + timedelta(hours=9)
+
+section("한국 시간(KST · UTC+9) 기준")
+ok("KST 날짜 = UTC+9 (UTC 11-17 14:30 → 11-17)", js("kstDateStr(Date.UTC(2026,11,17,14,30,0))") == "2026-12-17",
+   js("kstDateStr(Date.UTC(2026,11,17,14,30,0))"))
+ok("KST 자정 넘김 (UTC 11-17 15:30 → 11-18)", js("kstDateStr(Date.UTC(2026,11,17,15,30,0))") == "2026-12-18",
+   js("kstDateStr(Date.UTC(2026,11,17,15,30,0))"))
+ok("KST 시각 표기 (UTC 01-01 00:00 → 09:00)", js("kstStampStr(Date.UTC(2026,0,1,0,0,0))") == "2026-01-01 09:00:00",
+   js("kstStampStr(Date.UTC(2026,0,1,0,0,0))"))
+ok("KST ISO에 +09:00 표기", js("kstIsoStr(Date.UTC(2026,0,1,0,0,0))") == "2026-01-01T09:00:00+09:00",
+   js("kstIsoStr(Date.UTC(2026,0,1,0,0,0))"))
+ok("파일명 타임스탬프도 KST (UTC 12-17 15:05 → 20261218-0005)",
+   js("kstFileStamp(Date.UTC(2026,11,17,15,5,0))") == "20261218-0005", js("kstFileStamp(Date.UTC(2026,11,17,15,5,0))"))
+ok("오늘 날짜 = KST 오늘", js("kstDateStr()") == kst_now.strftime("%Y-%m-%d"), js("kstDateStr()"))
+ok("요일·KST 라벨", js("kstLabel(Date.UTC(2026,11,17,3,0,0))").startswith("2026년 12월 17일 (목) KST"),
+   js("kstLabel(Date.UTC(2026,11,17,3,0,0))"))
+ok("보고서 기본 기준일도 KST 오늘", js("buildReportModel({rows:[],visitors:[],year:''}).basisText") == kst_now.strftime("%Y-%m-%d"),
+   js("buildReportModel({rows:[],visitors:[],year:''}).basisText"))
+ok("스크립트에 UTC ISO 날짜 사용 없음", "toISOString" not in script and "new Date().getFullYear()" not in script)
+
+# ── 그래프 형태 선택 ─────────────────────────────────────
+section("그래프 형태(막대·꺾은선·누적·구성)")
+CATS = "['1월','2월','3월']"
+BAR_SERIES = "[{name:'기관방문객',values:[100,200,0],color:'#1f4e79'},{name:'전시 1층',values:[40,60,10],color:'#c9a227'}]"
+bar = js(f"chartSvg({CATS},{BAR_SERIES},{{mode:'bar',unit:'명',label:'월별 방문객',id:'t1'}})")
+ok("막대: SVG 생성", bar.startswith("<svg") and bar.endswith("</svg>"), bar[:40])
+ok("막대: 0값은 그리지 않음(막대 5개 + 범례 2개)", bar.count("<rect") == 7, bar.count("<rect"))
+ok("막대: 값·단위 툴팁", "1월 · 기관방문객 100 명" in bar)
+line = js(f"chartSvg({CATS},{BAR_SERIES},{{mode:'line',unit:'명',id:'t2'}})")
+ok("꺾은선: 선 2개 + 점 6개", line.count("<path") == 2 and line.count("<circle") == 6,
+   f"{line.count('<path')}/{line.count('<circle')}")
+ok("꺾은선: 막대 없음(범례 사각형만)", line.count("<rect") == 2, line.count("<rect"))
+cum = js(f"chartSvg({CATS},{BAR_SERIES},{{mode:'cum',unit:'명',id:'t3'}})")
+ok("누적: 누계 값 표시(100→300)", "2월 · 기관방문객 300 명" in cum and "3월 · 기관방문객 300 명" in cum, cum[:0])
+donut = js(f"chartSvg({CATS},{BAR_SERIES},{{mode:'donut',unit:'명'}})")
+ok("구성: 도넛 + 범례", "<svg" in donut and "donut-legend" in donut and "기관방문객" in donut)
+ok("구성: 비중 표시(기관 73.2%)", "73.2%" in donut, donut.count("%"))
+cat_donut = js("chartSvg(['1월','2월'],[{name:'참여 인원',values:[300,100]}],{mode:'donut',groupBy:'cat',unit:'명'})")
+ok("구성: 항목별(groupBy cat) 비중", "1월" in cat_donut and "75.0%" in cat_donut, cat_donut[:0])
+right = js("chartSvg(['1월','2월','3월'],[{name:'참여 인원',values:[300,450,380]},{name:'평균 만족도',values:[4.5,4.8,null],axis:'right'}],{mode:'line',rightMax:5,rightLabel:'만족도'})")
+ok("오른쪽 축(만족도 0~5) 별도 눈금", "만족도" in right and ">5.0<" in right, right.count("axis-r"))
+ok("그래프에 외부 리소스 없음", all("http" not in x for x in [bar, line, cum, donut, right]))
+empty_chart = js("chartSvg([],[] ,{mode:'bar'})")
+ok("데이터 없으면 안내 문구", "empty-state" in empty_chart)
+
+section("방문객·교육 시계열 만들기")
+vser = js("visitorSeries(visitorMonthly(V2026), 12)")
+ok("월별 계열 4개(기관·1층·2층·전시 외)", js("JSON.stringify(visitorSeries(visitorMonthly(V2026),12).series.map(function(s){return s.name}))")
+   == '["기관방문객","전시 1층","전시 2층","전시 외 방문"]')
+ok("전시 외 = 기관방문객 − 전시합계",
+   js("visitorSeries(visitorMonthly(V2026),12).series[3].values.reduce(function(a,b){return a+b},0)")
+   == js("VS.visitors - VS.exhibitTotal"))
+ok("연도별 계열 2023~2026", js("JSON.stringify(visitorYearlySeries(VIS).cats)") == '["2023년","2024년","2025년","2026년"]',
+   js("JSON.stringify(visitorYearlySeries(VIS).cats)"))
+ok("연도별 기관방문객 = 연도 합계", js("visitorYearlySeries(VIS).series[0].values[3]") == js("VS.visitors"))
+ov = js("visitorMonthlyOverlay(VIS)")
+ok("연도 겹쳐보기: 해마다 12개월 선", js("visitorMonthlyOverlay(VIS).series.length") == 4 and js("visitorMonthlyOverlay(VIS).cats.length") == 12)
+ok("연도 겹쳐보기: 입력 없는 달은 null", js("JSON.stringify(visitorMonthlyOverlay(normalizeVisitors([{id:'a',date:'2026-02-03',visitors:100}])).series[0].values.slice(0,4))") == "[null,100,null,null]",
+   js("JSON.stringify(visitorMonthlyOverlay(normalizeVisitors([{id:'a',date:'2026-02-03',visitors:100}])).series[0].values.slice(0,4))"))
+ok("교육 월별 계열: 인원 + 만족도(오른쪽 축)",
+   js("educationSeries(monthStats(R2026),'persons').series[1].axis") == "right")
+cross = js("crossSeries(visitorMonthly(V2026), monthStats(R2026), 12)")
+ok("교육·방문객 함께 보기 2계열", js("crossSeries(visitorMonthly(V2026),monthStats(R2026),12).series.length") == 2)
+ok("함께 보기: 방문객·교육 인원이 같은 달에", js("crossSeries(visitorMonthly(V2026),monthStats(R2026),12).series[0].values[0]") == js("VM[0].visitors")
+   and js("crossSeries(visitorMonthly(V2026),monthStats(R2026),12).series[1].values[0]") == js("monthStats(R2026)[0].persons"))
+ok("시군 가로막대 15개", js("regionBarsSvg(regionStats(R2026)).split('<rect').length - 1") >= 15)
+
+# ── 보고용 HTML PPT ─────────────────────────────────────
+section("보고용 HTML PPT (16:9 슬라이드 덱)")
+js("var DECK = deckHtml(RMODEL);")
+dhtml = js("DECK")
+ok("PPT: 단일 HTML 문서", dhtml.startswith("<!DOCTYPE html>") and dhtml.rstrip().endswith("</html>"))
+ok("PPT: 7장 슬라이드", dhtml.count('class="slide') == 7, dhtml.count('class="slide'))
+ok("PPT: 16:9 크기(1280×720)", "width:1280px" in dhtml and "height:720px" in dhtml)
+ok("PPT: 표지 제목", "교육 · 방문객 실적 보고" in dhtml and "한국유교문화진흥원" in dhtml)
+ok("PPT: 슬라이드 제목 7종", all(t in dhtml for t in ["핵심 요약", "전년 · 목표 대비 성과", "교육 · 방문객 추이",
+   "프로그램 · 대상별 현황", "충남 15개 시군 · 시설 가동률", "종합 시사점"]))
+ok("PPT: KPI 카드 6장", dhtml.count('class="kpi"') == 6, dhtml.count('class="kpi"'))
+ok("PPT: 차트 SVG 5개 이상", dhtml.count("<svg") >= 5, dhtml.count("<svg"))
+ok("PPT: 키보드 ←/→ 넘기기", "ArrowRight" in dhtml and "ArrowLeft" in dhtml and "keydown" in dhtml)
+ok("PPT: 화면 클릭으로 넘기기", 'deck.addEventListener("click"' in dhtml)
+ok("PPT: 전체화면·인쇄", "requestFullscreen" in dhtml and "window.print()" in dhtml and "@media print" in dhtml)
+ok("PPT: 16:9 인쇄 페이지", "@page{size:297mm 167mm" in dhtml)
+ok("PPT: 외부 리소스 없음(오프라인 실행)", 'src="http' not in dhtml and "<link" not in dhtml)
+ok("PPT: 작성 시각 KST 표기", "2026-12-17 21:30:00" in dhtml)
+ok("PPT: 장 번호 표시(표지 제외 6개 + 현재 1/7)", "1 / 7" in dhtml and "7 / 7" in dhtml and dhtml.count('class="pg"') == 6, dhtml.count('class="pg"'))
+ok("PPT: 종합 시사점 문장", dhtml.count('class="card"') >= 4, dhtml.count('class="card"'))
+empty_deck = js("deckHtml(buildReportModel({rows:[],visitors:[],year:'2026',targets:{},basisDate:'2026-01-01'}))")
+ok("PPT: 실적 0건도 오류 없이 생성", empty_deck.startswith("<!DOCTYPE html>") and empty_deck.count('class="slide') == 7)
+xss_deck = js("deckHtml(buildReportModel({rows:[{id:'x1',date:'2026-03-04',program:'<script>alert(1)</script>',venue:'대학당',region:'계룡시',target:'성인',count:5,satisfaction:4.5,nps:10,note:'<b>x</b>',stayNights:0}],visitors:[],year:'2026',targets:{},basisDate:'2026-03-04'}))")
+ok("PPT: 입력값 HTML 이스케이프", "<script>alert(1)" not in xss_deck and "&lt;script&gt;alert(1)&lt;/script&gt;" in xss_deck)
+
 section("부서 공용 비밀번호 (Code.gs)")
 gs_text = GS.read_text(encoding="utf-8") if GS.exists() else ""
 ok("DEPT_PASSCODE 기본값 2027ikcc", 'DEPT_PASSCODE = "2027ikcc"' in gs_text)

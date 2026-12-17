@@ -333,5 +333,113 @@ except Exception as e:  # noqa: BLE001
     print(f"  ✗ HTML 보고서: {e}")
     fail = True
 
+print("\n[그래프 형태 전환 (방문객·교육·통합)]")
+ctx5 = quickjs.Context()
+ctx5.eval(STUB)
+try:
+    ctx5.eval("new Function(" + json.dumps(script) + ").call(window);")
+    ctx5.eval("__handlers['DOMContentLoaded']();")
+
+    def click_seg(sel, attr, value):
+        ctx5.eval(
+            "document.querySelector('%s').__h.click({target:{closest:function(){return {getAttribute:function(k){return '%s';}};}}});"
+            % (sel, value)
+        )
+
+    def chart_of(sel):
+        return str(ctx5.eval("document.querySelector('%s').innerHTML" % sel))
+
+    shapes = {}
+    for mode in ["bar", "line", "cum", "donut"]:
+        click_seg("#visitorMode", "data-vmode", mode)
+        html_v = chart_of("#visitorChart")
+        shapes[mode] = html_v
+        good = "<svg" in html_v and "NaN" not in html_v and "undefined" not in html_v
+        extra = ("donut-legend" in html_v) if mode == "donut" else ("<path" in html_v if mode in ("line", "cum") else "<rect" in html_v)
+        print(f"  {'✓' if good and extra else '✗'} 방문객 {mode} 그래프 ({len(html_v)}자)")
+        fail = fail or not (good and extra)
+
+    click_seg("#visitorMode", "data-vmode", "bar")
+    click_seg("#visitorRange", "data-vrange", "year")
+    hy = chart_of("#visitorChart")
+    print(f"  {'✓' if '2023년' in hy and '2026년' in hy else '✗'} 연도별 방문객 그래프 (2023~2026년)")
+    fail = fail or not ("2023년" in hy and "2026년" in hy)
+
+    click_seg("#visitorMode", "data-vmode", "line")
+    click_seg("#visitorRange", "data-vrange", "overlay")
+    ho = chart_of("#visitorChart")
+    print(f"  {'✓' if ho.count('<path') >= 4 else '✗'} 연도 겹쳐보기(해마다 선 {ho.count('<path')}개)")
+    fail = fail or ho.count("<path") < 4
+
+    click_seg("#visitorMode", "data-vmode", "line")
+    for form in ["line", "cum", "donut", "bar"]:
+        click_seg("#chartForm", "data-cform", form)
+        hm = chart_of("#monthlyChart")
+        okm = "<svg" in hm and "NaN" not in hm
+        extra = "donut-legend" in hm if form == "donut" else ("<path" in hm if form in ("line", "cum") else "<rect" in hm)
+        print(f"  {'✓' if okm and extra else '✗'} 교육 월별 {form} 그래프 ({len(hm)}자) — {ctx5.eval("document.querySelector('#monthlyTitle').textContent")}")
+        fail = fail or not (okm and extra)
+
+    hc = chart_of("#crossChart")
+    cem = chart_of("#crossMeta")
+    print(f"  {'✓' if hc and '교육 참여인원' in hc and '기관방문객' in hc else '✗'} 교육·방문객 함께 보기 (막대+선, {len(hc)}자)")
+    fail = fail or not (hc and "교육 참여인원" in hc and "기관방문객" in hc)
+    if "NaN" in hc or "NaN" in cem:
+        print("    ! 통합 그래프에 NaN")
+        fail = True
+    for form in ["line", "cum", "bar"]:
+        click_seg("#crossForm", "data-cform", form)
+        if not chart_of("#crossChart"):
+            print(f"    ! 통합 그래프 {form} 비어 있음")
+            fail = True
+except Exception as e:  # noqa: BLE001
+    print(f"  ✗ 그래프 형태 전환: {e}")
+    fail = True
+
+print("\n[보고용 HTML PPT 내보내기 (KST)]")
+from datetime import datetime, timedelta, timezone as _tz
+
+kst = datetime.now(_tz.utc) + timedelta(hours=9)
+ctx6 = quickjs.Context()
+ctx6.eval(STUB)
+try:
+    ctx6.eval("new Function(" + json.dumps(script) + ").call(window);")
+    ctx6.eval("__handlers['DOMContentLoaded']();")
+    ctx6.eval("document.querySelector('#btnDeck').__h.click({});")
+    name = str(ctx6.eval("window.__lastClick ? window.__lastClick.download : ''"))
+    mime = str(ctx6.eval("window.__lastBlob ? window.__lastBlob.type : ''"))
+    doc = str(ctx6.eval("window.__lastBlob && window.__lastBlob.parts ? window.__lastBlob.parts[0] : ''"))
+    name_ok = name.startswith("교육프로그램_보고용_PPT_2026년_") and name.endswith(".html")
+    stamp_ok = kst.strftime("%Y%m%d") in name
+    print(f"  {'✓' if name_ok and stamp_ok else '✗'} 파일명(한국 날짜)·형식: {name} ({mime})")
+    fail = fail or not (name_ok and stamp_ok) or "text/html" not in mime
+    body_ok = doc.startswith("<!DOCTYPE html>") and doc.rstrip().endswith("</html>")
+    slides_ok = doc.count('class="slide') == 7
+    print(f"  {'✓' if body_ok and slides_ok else '✗'} 단일 HTML · 16:9 슬라이드 7장({len(doc)}자)")
+    fail = fail or not (body_ok and slides_ok)
+    parts_ok = all(x in doc for x in ["핵심 요약", "전년 · 목표 대비 성과", "교육 · 방문객 추이", "프로그램 · 대상별 현황",
+                                      "충남 15개 시군 · 시설 가동률", "종합 시사점", "ArrowRight", "requestFullscreen", "@media print", "<svg"])
+    print(f"  {'✓' if parts_ok else '✗'} 7장 구성·키보드·전체화면·인쇄·차트 포함")
+    fail = fail or not parts_ok
+    no_ext = ('src="http' not in doc and "<link" not in doc)
+    print(f"  {'✓' if no_ext else '✗'} 외부 리소스 없이 단독 실행(오프라인 공유 가능)")
+    fail = fail or not no_ext
+
+    ctx6.eval("document.querySelector('#btnDeckRow').__h.click({});")
+    name2 = str(ctx6.eval("window.__lastClick.download"))
+    print(f"  {'✓' if name2.startswith('교육프로그램_보고용_PPT_') else '✗'} 내보내기 영역 버튼도 동작: {name2}")
+    fail = fail or not name2.startswith("교육프로그램_보고용_PPT_")
+
+    ctx6.eval("document.querySelector('#btnJson').__h.click({});")
+    import json as _json
+    payload = _json.loads(str(ctx6.eval("window.__lastBlob.parts[0]")))
+    exp = payload.get("exportedAt", "")
+    json_ok = exp.endswith("+09:00") and exp.startswith(kst.strftime("%Y-%m-%d"))
+    print(f"  {'✓' if json_ok else '✗'} JSON 백업 exportedAt도 KST: {exp}")
+    fail = fail or not json_ok
+except Exception as e:  # noqa: BLE001
+    print(f"  ✗ HTML PPT: {e}")
+    fail = True
+
 print("\n스모크 테스트 실패" if fail else "\n스모크 테스트 통과")
 sys.exit(1 if fail else 0)
