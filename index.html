@@ -2468,7 +2468,12 @@ function chartSvg(cats, series, opts){
     t.push('<rect x="' + lx + '" y="12" width="11" height="9" rx="2" fill="' + d.color + '"/>');
     var lu = d.unit === undefined ? unit : d.unit;
     t.push('<text class="legend" x="' + (lx + 16) + '" y="20">' + repEsc(d.name) + (lu ? '(' + repEsc(lu) + ')' : '') + '</text>');
-    lx += 30 + String(d.name).length * 10 + (lu ? 24 : 0);
+    /* 한글은 글자당 약 12px, 라틴·숫자는 약 7px 로 잡아 범례가 겹치지 않게 한다 */
+    var nameW = 0;
+    for (var ni = 0; ni < d.name.length; ni++){
+      nameW += /[\uac00-\ud7a3\u3000-\u9fff]/.test(d.name.charAt(ni)) ? 12 : 7;
+    }
+    lx += 30 + nameW + (lu ? 26 : 0);
   });
   t.push('</svg>');
   return t.join('');
