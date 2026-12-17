@@ -2327,6 +2327,8 @@ function chartSvg(cats, series, opts){
       color: sp.color || CHART_COLORS[i % CHART_COLORS.length],
       axis: sp.axis === 'right' ? 'right' : 'left',
       inDonut: sp.inDonut !== false,
+      unit: sp.unit,
+      digits: sp.digits || 0,
       values: vals
     };
   });
@@ -2374,8 +2376,14 @@ function chartSvg(cats, series, opts){
       var run = 0;
       vals = vals.map(function(v){ run += (v === null ? 0 : v); return run; });
     }
-    return { name: sp.name, color: sp.color, axis: sp.axis, values: vals };
+    return { name: sp.name, color: sp.color, axis: sp.axis, unit: sp.unit, digits: sp.digits, values: vals };
   });
+  /* 계열마다 단위·소수 자릿수를 따로 표기(만족도 4.62점 / 인원 1,001명) */
+  var labelOf = function(d, v){
+    var u = d.unit === undefined ? unit : d.unit;
+    var num = d.digits ? Number(v).toFixed(d.digits) : fmtNum(v);
+    return num + (u ? ' ' + u : '');
+  };
   var leftData = data.filter(function(d){ return d.axis === 'left'; });
   var rightData = drawRight ? data.filter(function(d){ return d.axis === 'right'; }) : [];
   var lmax = 0, rmax = 0;
@@ -2421,7 +2429,7 @@ function chartSvg(cats, series, opts){
         var by = yL(v);
         t.push('<rect class="bar" x="' + (x0 + si * (barW + gap)).toFixed(1) + '" y="' + by.toFixed(1) +
           '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="2" fill="url(#' + uid + 'g' + data.indexOf(d) + ')">' +
-          '<title>' + repEsc(c + ' · ' + d.name + ' ' + fmtNum(v) + (unit ? ' ' + unit : '')) + '</title></rect>');
+          '<title>' + repEsc(c + ' · ' + d.name + ' ' + labelOf(d, v)) + '</title></rect>');
       });
     });
   }
@@ -2444,9 +2452,9 @@ function chartSvg(cats, series, opts){
     if (dpath) t.push('<path d="' + dpath + '" fill="none" stroke="' + d.color + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>');
     pts.forEach(function(p){
       t.push('<circle cx="' + p.cx.toFixed(1) + '" cy="' + p.cy.toFixed(1) + '" r="3.4" fill="#fff" stroke="' + d.color + '" stroke-width="2.2">' +
-        '<title>' + repEsc(p.c + ' · ' + d.name + ' ' + fmtNum(p.v) + (unit ? ' ' + unit : '')) + '</title></circle>');
+        '<title>' + repEsc(p.c + ' · ' + d.name + ' ' + labelOf(d, p.v)) + '</title></circle>');
       if (opts.showValues && n <= 8){
-        t.push('<text class="val-label" x="' + p.cx.toFixed(1) + '" y="' + (p.cy - 9).toFixed(1) + '" text-anchor="middle">' + fmtNum(p.v) + '</text>');
+        t.push('<text class="val-label" x="' + p.cx.toFixed(1) + '" y="' + (p.cy - 9).toFixed(1) + '" text-anchor="middle">' + (d.digits ? Number(p.v).toFixed(d.digits) : fmtNum(p.v)) + '</text>');
       }
     });
   });
@@ -2458,8 +2466,9 @@ function chartSvg(cats, series, opts){
   var lx = ml;
   data.filter(function(d){ return mode !== 'cum' || d.axis === 'left'; }).forEach(function(d){
     t.push('<rect x="' + lx + '" y="12" width="11" height="9" rx="2" fill="' + d.color + '"/>');
-    t.push('<text class="legend" x="' + (lx + 16) + '" y="20">' + repEsc(d.name) + (unit ? '(' + repEsc(unit) + ')' : '') + '</text>');
-    lx += 30 + String(d.name).length * 10 + (unit ? 24 : 0);
+    var lu = d.unit === undefined ? unit : d.unit;
+    t.push('<text class="legend" x="' + (lx + 16) + '" y="20">' + repEsc(d.name) + (lu ? '(' + repEsc(lu) + ')' : '') + '</text>');
+    lx += 30 + String(d.name).length * 10 + (lu ? 24 : 0);
   });
   t.push('</svg>');
   return t.join('');
@@ -2517,7 +2526,7 @@ function educationSeries(monthly, metric){
     cats: rows.map(function(m){ return m.month + '월'; }),
     series: [
       { name: key === 'count' ? '교육 횟수' : '참여 인원', color:'#1f4e79', values: rows.map(function(m){ return m[key]; }) },
-      { name:'평균 만족도', color:'#b45309', axis:'right', values: rows.map(function(m){ return m.sat; }) }
+      { name:'평균 만족도', color:'#b45309', axis:'right', unit:'점', digits:2, values: rows.map(function(m){ return m.sat; }) }
     ]
   };
 }
@@ -2532,8 +2541,8 @@ function crossSeries(vmonthly, emonthly, lastMonth){
   return {
     cats: rows.map(function(r){ return r.month + '월'; }),
     series: [
-      { name:'기관방문객', color:'#1f4e79', values: rows.map(function(r){ return r.visitors; }) },
-      { name:'교육 참여인원', color:'#c9a227', axis:'right', values: rows.map(function(r){ return r.persons; }) }
+      { name:'기관방문객', color:'#1f4e79', unit:'명', values: rows.map(function(r){ return r.visitors; }) },
+      { name:'교육 참여인원', color:'#c9a227', axis:'right', unit:'명', values: rows.map(function(r){ return r.persons; }) }
     ],
     rows: rows
   };

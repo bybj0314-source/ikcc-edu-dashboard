@@ -390,6 +390,11 @@ ok("구성: 항목별(groupBy cat) 비중", "1월" in cat_donut and "75.0%" in c
 right = js("chartSvg(['1월','2월','3월'],[{name:'참여 인원',values:[300,450,380]},{name:'평균 만족도',values:[4.5,4.8,null],axis:'right'}],{mode:'line',rightMax:5,rightLabel:'만족도'})")
 ok("오른쪽 축(만족도 0~5) 별도 눈금", "만족도" in right and ">5.0<" in right, right.count("axis-r"))
 ok("그래프에 외부 리소스 없음", all("http" not in x for x in [bar, line, cum, donut, right]))
+ok("계열별 단위·소수 자릿수(만족도 4.62점)",
+   "4.62 점" in js("chartSvg(['1월'],[{name:'평균 만족도',values:[4.62],axis:'right',unit:'점',digits:2}],{mode:'line',rightMax:5})")
+   and "(점)" in js("chartSvg(['1월'],[{name:'평균 만족도',values:[4.62],axis:'right',unit:'점',digits:2}],{mode:'line',rightMax:5})"))
+ok("단위가 다른 두 계열을 한 그래프에(방문객·교육 인원)",
+   "기관방문객(명)" in js("chartSvg(['1월'],[{name:'기관방문객',values:[100],unit:'명'},{name:'교육 참여인원',values:[30],axis:'right',unit:'명'}],{mode:'bar'})"))
 empty_chart = js("chartSvg([],[] ,{mode:'bar'})")
 ok("데이터 없으면 안내 문구", "empty-state" in empty_chart)
 
