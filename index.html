@@ -3295,7 +3295,7 @@ function deckHtml(m){
   b2.push(deckKpi('평균 만족도', fmtSat(s.sat), '/ 5.00', '응답 ' + fmtNum(s.satN) + '건 기준', '#c9a227'));
   b2.push(deckKpi('평균 NPS', fmtNps(s.nps), '점', 'NPS 입력 ' + fmtNum(s.npsN) + '건 기준', '#7c3aed'));
   b2.push(deckKpi('기관방문객', v.records ? fmtNum(v.visitors) : '-', '명', v.records ? '기준일 ' + repEsc(v.lastDate) + ' · 일평균 ' + fmtNum(v.avgDaily) + '명' : '방문객 기록 없음', '#0f766e'));
-  b2.push(deckKpi('전시 관람객(1+2층)', v.records && v.exhibitTotal ? fmtNum(v.exhibitTotal) : '-', '명', v.records ? (v.exhibitTotal ? '기관방문객의 ' + fmtPct(v.exhibitShare) : '공식 집계·무인계측은 전시 구분 없음') : '방문객 기록 없음', '#b45309'));
+  b2.push(deckKpi('전시 관람객(1+2층)', v.records && v.exhibitTotal ? fmtNum(v.exhibitTotal) : '-', v.records && v.exhibitTotal ? '명' : '', v.records ? (v.exhibitTotal ? '기관방문객의 ' + fmtPct(v.exhibitShare) : '공식 집계·무인계측은 전시 구분 없음') : '방문객 기록 없음', '#b45309'));
   b2.push('</div><ul class="bullets">');
   var bl = [];
   bl.push('<b>' + repEsc(m.yearLabel) + '</b> 교육 <b>' + fmtNum(s.count) + '회</b> · 참여 <b>' + fmtNum(s.persons) + '명</b>' +
