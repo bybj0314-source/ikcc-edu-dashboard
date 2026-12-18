@@ -521,10 +521,14 @@ body.internal .res-tag { color: #1d4e8c; background: #eef3fb; border-color: #c9d
 </style>
 <style id="reportCss">/* ==========================================================================
    보고서 조판 CSS — 「2027년(26년 실적) 공공기관(장) 경영평가 … 매뉴얼」
-   작성지침 115~117쪽(표지·규격·내용 작성 서식) 그대로 재현
+   작성지침 115~117쪽(표지·규격·내용 작성 서식)을 그대로 재현하고,
+   우수 공공기관 경영평가 보고서(충남 총괄보고서·경기문화재단·ERC 혁신 우수사례집)의
+   표지 프레임·지표 헤더 바·표 강조 규칙·캡션 띠·1분 요약 바를 반영했다.
    · 규격 A4(210×297㎜) 좌철 · 좌·우 20㎜, 위·아래 12.5㎜, 머리·꼬리말 10~12.5㎜
    · 줄간격 150%(지침 140~160%), 본문 휴먼명조 12pt, 표 11pt(±1pt 조정 범위)
-   · 글씨는 검정만 사용(불필요한 컬러 인쇄 금지 — 컬러 제출 시 0.1점 감점)
+   · [data-design="color"]  = 기본(내부보고용) — 딥 네이비/블루 포인트 배색
+     [data-design="mono"]   = 제출용 — 무채색(먹색·회색 음영·굵기·선 대비)만 사용
+       (지침: 불필요한 컬러 인쇄 금지 — 컬러 보고서 제출 시 0.1점 감점)
    ========================================================================== */
 .rp-doc {
   /* ── 글자 크기 7단 (🔤 글자크기·글자체 일괄) — 초기값 = 매뉴얼 표준 ── */
@@ -553,17 +557,63 @@ body.internal .res-tag { color: #1d4e8c; background: #eef3fb; border-color: #c9d
   --gray-b: #f7f7f7;
   --gray-t: #444;
   --band: #ededed;
+  /* ── 디자인 토큰 — 기본 = 컬러(내부보고용) ──
+     제출용([data-design="mono"])에서는 아래 값을 무채색으로 바꿔 감점 규정을 지킨다. */
+  --rp-navy: #173a63;       /* 딥 네이비 — 헤더 바·제목·굵은 괘선 */
+  --rp-blue: #2b67a0;       /* 포인트 블루 — 배지·번호·강조 */
+  --rp-blue-d: #1d4269;     /* 표 머리 바탕 */
+  --rp-blue-soft: #dbe7f3;  /* 연한 블루 음영 — 합계·강조 행 */
+  --rp-blue-tint: #f1f6fb;  /* 아주 연한 바탕 — 요약 바·밴드 */
+  --rp-rule: #b7c8da;       /* 보조 괘선 — 본문 박스 */
+  --rp-grid: #7f94a9;       /* 표 격자선 */
+  --rp-rule-strong: #173a63;/* 굵은 괘선 */
+  --rp-thead-bg: #1d4269;   /* 표 머리 바탕(컬러) */
+  --rp-thead-fg: #ffffff;   /* 표 머리 글씨 */
+  --rp-total-bg: #dfe9f4;   /* 합계·강조 행 */
+  --rp-muted: #51627a;      /* 보조 글씨 */
+  --rp-deep: #0f2a4a;       /* 핵심 수치 글씨 */
+  /* 수치 그래프 색(컬러) — 흑백 모드에서는 회색/빗금으로 바뀐다 */
+  --rp-chart-bar: #24507e;
+  --rp-chart-prev: #8fa6bd;
+  --rp-chart-grid: #d5dde6;
+  --rp-chart-ink: #1c2b3a;
+  --rp-chart-axis: #173a63;
+  --rp-chart-rest: #e2e8ef;
   font-family: var(--rp-font-body);
   color: var(--ink);
   background: #8a8f96;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+/* ── 제출용: 무채색(먹색·회색만) — 컬러 제출 0.1점 감점 방지 ── */
+.rp-doc[data-design="mono"] {
+  --rp-navy: #111111;
+  --rp-blue: #333333;
+  --rp-blue-d: #222222;
+  --rp-blue-soft: #dedede;
+  --rp-blue-tint: #f4f4f4;
+  --rp-rule: #666666;
+  --rp-grid: #000000;
+  --rp-rule-strong: #000000;
+  --rp-thead-bg: #e6e6e6;
+  --rp-thead-fg: #000000;
+  --rp-total-bg: #e2e2e2;
+  --rp-muted: #444444;
+  --rp-deep: #111111;
+  --rp-chart-bar: #333333;
+  --rp-chart-prev: #888888;
+  --rp-chart-grid: #d5d5d5;
+  --rp-chart-ink: #111111;
+  --rp-chart-axis: #111111;
+  --rp-chart-rest: #e2e2e2;
+}
 .rp-doc * { box-sizing: border-box; }
 /* 제목 글자체 — 표지·간지·장·절·구역 제목은 --rp-font-head (매뉴얼 표준 돋움) */
 .rp-doc .rp-ch1, .rp-doc .rp-ch-title, .rp-doc .rp-part-title, .rp-doc .rp-group-title,
 .rp-doc .rp-sec-title, .rp-doc .rp-sec-no, .rp-doc .rp-sub, .rp-doc .rp-sp-name,
-.rp-doc .rp-toc-big, .rp-doc .rp-toc-partno, .rp-doc .rp-toc-parttitle { font-family: var(--rp-font-head); }
+.rp-doc .rp-toc-big, .rp-doc .rp-toc-partno, .rp-doc .rp-toc-parttitle,
+.rp-doc .rp-indhead-code, .rp-doc .rp-indhead-name, .rp-doc .rp-toc-kicker,
+.rp-doc .rp-part-kicker, .rp-doc .rp-group-kicker, .rp-doc .rp-flow b { font-family: var(--rp-font-head); }
 
 .rp-doc .ship,
 .rp-doc .rp-sheet {
@@ -579,92 +629,131 @@ body.internal .res-tag { color: #1d4e8c; background: #eef3fb; border-color: #c9d
   overflow: visible;
 }
 
-/* ---------- 겉표지 (지침 117쪽: 단색 표지 · 돋움체 · 제목 39pt / 연도 20pt / 기관명 25pt) ---------- */
+/* ---------- 겉표지 (지침 117쪽: 단색 표지 · 돋움체 · 제목 39pt / 연도 20pt / 기관명 25pt)
+   우수보고서 표지의 기하학 프레임 라인(굵은 선 + 가는 선)을 딥 네이비로 절제해 얹는다 ---------- */
 .rp-cover {
   display: flex; flex-direction: column; align-items: center; text-align: center;
   font-family: var(--rp-font-head);
 }
-.rp-cover-year { margin-top: 70mm; font-size: var(--rp-cover-year); letter-spacing: .02em; }
-.rp-cover-title { margin-top: 6mm; font-size: var(--rp-cover); font-weight: 700; line-height: 1.28; letter-spacing: -.01em; }
-.rp-cover-date { margin-top: 42mm; font-size: var(--rp-cover-date); }
-.rp-cover-org { position: absolute; bottom: 48mm; left: 0; right: 0; font-size: var(--rp-cover-org); font-weight: 700; letter-spacing: .04em; }
+.rp-cover-band { align-self: stretch; height: 2.6mm; background: var(--rp-navy); }
+.rp-cover-thin { align-self: stretch; height: 0; border-top: .6pt solid var(--rp-navy); margin-top: 1.5mm; }
+.rp-cover-year { margin-top: 64mm; font-size: var(--rp-cover-year); letter-spacing: .04em; color: var(--rp-navy); font-weight: 700; }
+.rp-cover-rule { width: 30mm; height: 1.6pt; background: var(--rp-rule-strong); margin-top: 4.5mm; }
+.rp-cover-rule.thin { width: 62mm; height: .6pt; margin-top: 5.5mm; opacity: .85; }
+.rp-cover-title { margin-top: 6mm; font-size: var(--rp-cover); font-weight: 700; line-height: 1.28; letter-spacing: -.01em; color: var(--rp-deep); }
+.rp-cover-date { margin-top: 38mm; font-size: var(--rp-cover-date); color: var(--rp-ink, #000); }
+.rp-cover-org { position: absolute; bottom: 48mm; left: 0; right: 0; font-size: var(--rp-cover-org); font-weight: 700; letter-spacing: .04em; color: var(--rp-navy); }
+.rp-cover-org::before { content: ''; display: block; width: 54mm; height: 1.4pt; background: var(--rp-rule-strong); margin: 0 auto 4mm auto; }
+.rp-cover-latin { position: absolute; bottom: 39mm; left: 0; right: 0; font-size: 7.6pt; letter-spacing: .16em; color: var(--rp-muted); }
 
 /* ---------- 속표지 (지침 117쪽: 확인 문구 + 확인자) ---------- */
 .rp-inner-cover {
   display: flex; flex-direction: column; align-items: center; text-align: center;
   font-family: var(--rp-font-head);
 }
-.rp-ic-year { margin-top: 62mm; font-size: var(--rp-ic-year); }
-.rp-ic-title { margin-top: 5mm; font-size: var(--rp-ic-title); font-weight: 700; line-height: 1.3; }
-.rp-ic-confirm { margin-top: 30mm; font-size: var(--rp-body); line-height: 1.85; max-width: 150mm; font-family: var(--rp-font-body); }
-.rp-ic-sign { margin-top: 22mm; font-size: calc(var(--rp-body) + 1pt); }
+.rp-inner-cover::before { content: ''; align-self: stretch; height: 2.6mm; border-top: 2.6mm solid var(--rp-navy); background: transparent; }
+.rp-ic-year { margin-top: 58mm; font-size: var(--rp-ic-year); color: var(--rp-navy); font-weight: 700; letter-spacing: .04em; }
+.rp-ic-rule { width: 30mm; height: 1.6pt; background: var(--rp-rule-strong); margin-top: 5mm; }
+.rp-ic-title { margin-top: 5mm; font-size: var(--rp-ic-title); font-weight: 700; line-height: 1.3; color: var(--rp-deep); }
+.rp-ic-confirm { margin-top: 26mm; font-size: var(--rp-body); line-height: 1.85; max-width: 150mm; font-family: var(--rp-font-body);
+  text-align: justify; padding: 6mm 8mm; border-top: .8pt solid var(--rp-rule-strong); border-bottom: .8pt solid var(--rp-rule-strong); background: var(--rp-blue-tint); }
+.rp-ic-sign { margin-top: 16mm; font-size: calc(var(--rp-body) + 1pt); padding-bottom: 2mm; border-bottom: .6pt solid var(--rp-rule-strong); }
 .rp-ic-sign b { font-weight: 700; }
 
 /* ---------- 목차 ---------- */
 .rp-toc { padding-top: 4mm; }
-.rp-toc-head { border-bottom: 1.4pt solid #000; padding-bottom: 3mm; margin-bottom: 7mm; text-align: center; }
-.rp-toc-big { font-size: calc(var(--rp-h1) * 1.222); font-weight: 700; letter-spacing: .5em; }
+.rp-toc-head { border-bottom: 1.6pt solid var(--rp-navy); padding-bottom: 3mm; margin-bottom: 7mm; text-align: center; }
+.rp-toc-kicker { display: block; font-size: var(--rp-cap); letter-spacing: .34em; color: var(--rp-blue); font-weight: 700; margin-bottom: 1.2mm; }
+.rp-toc-big { font-size: calc(var(--rp-h1) * 1.222); font-weight: 700; letter-spacing: .5em; color: var(--rp-deep); }
 .rp-toc-list { font-size: var(--rp-body); }
-.rp-toc-part { display: flex; align-items: baseline; gap: 4mm; margin: 5mm 0 1.6mm 0; padding-bottom: 1.2mm; border-bottom: .5pt solid #555; }
-.rp-toc-partno { font-size: var(--rp-h3); font-weight: 700; min-width: 10mm; }
-.rp-toc-parttitle { font-size: var(--rp-h3); font-weight: 700; flex: 1; }
+.rp-toc-part { display: flex; align-items: baseline; gap: 4mm; margin: 5.5mm 0 1.8mm 0; padding: 1.2mm 2.5mm 1.4mm 2.5mm; background: var(--rp-blue-tint); border-bottom: 1.1pt solid var(--rp-navy); }
+.rp-toc-partno { font-size: var(--rp-h3); font-weight: 700; min-width: 10mm; color: #fff; background: var(--rp-navy); text-align: center; padding: .2mm 1.5mm; }
+.rp-toc-parttitle { font-size: var(--rp-h3); font-weight: 700; flex: 1; color: var(--rp-navy); }
 .rp-toc-note { font-size: var(--rp-table); color: var(--gray-t); }
 .rp-toc-g, .rp-toc-i { display: flex; align-items: baseline; gap: 2mm; margin: 1.1mm 0 1.1mm 12mm; }
-.rp-toc-g { font-weight: 700; }
+.rp-toc-g { font-weight: 700; color: var(--rp-navy); }
 .rp-toc-ino { min-width: 13mm; }
 .rp-toc-i { margin-left: 22mm; font-weight: 400; }
 .rp-toc-dots { flex: 1; border-bottom: 1px dotted #888; margin: 0 2mm; transform: translateY(-2px); }
-.rp-toc-pg { min-width: 8mm; text-align: right; }
+.rp-toc-pg { min-width: 8mm; text-align: right; font-variant-numeric: tabular-nums; }
 .rp-toc-foot { margin-top: 8mm; font-size: var(--rp-table); color: var(--gray-t); line-height: 1.5; border-top: .5pt solid #999; padding-top: 3mm; }
 
 /* ---------- 머리말 / 꼬리말 ---------- */
 .rp-runhead {
   display: flex; justify-content: space-between; align-items: flex-end;
-  font-size: var(--rp-table); border-bottom: .5pt solid #000;
+  font-size: var(--rp-table); border-bottom: 1.1pt solid var(--rp-navy);
   padding-bottom: 1.2mm; margin-bottom: 4mm;
 }
-.rp-runhead-org { font-weight: 700; }
-.rp-pageno { position: absolute; right: 20mm; bottom: 4mm; font-size: var(--rp-table); }
+.rp-runhead > span:first-child { color: var(--rp-navy); font-weight: 700; letter-spacing: .01em; }
+.rp-runhead-org { font-weight: 700; color: var(--rp-navy); }
+.rp-pageno { position: absolute; right: 20mm; bottom: 4mm; font-size: var(--rp-table); color: var(--rp-muted); }
 .rp-pageno::before { content: '- '; }
 .rp-pageno::after { content: ' -'; }
 
 /* ---------- 대분류·중분류 간지 (단색 일반용지 · 별도 디자인 없음) ---------- */
-.rp-chapter { display: flex; align-items: baseline; gap: 4mm; border-bottom: 1.2pt solid #000; padding-bottom: 2mm; margin-bottom: 5mm; }
-.rp-ch1 { font-size: calc(var(--rp-h1) + 2pt); font-weight: 700; }
-.rp-ch-title { font-size: calc(var(--rp-h1) - 2pt); font-weight: 700; }
-.rp-part-div { display: flex; flex-direction: column; justify-content: center; align-items: center; background: #f4f4f4; }
-.rp-part-num { font-size: var(--rp-h3); letter-spacing: .3em; }
-.rp-part-title { font-size: var(--rp-part-title); font-weight: 700; margin-top: 6mm; letter-spacing: .04em; }
-.rp-part-line { width: 40mm; height: 1pt; background: #000; margin-top: 8mm; }
-.rp-group-div { display: flex; flex-direction: column; justify-content: center; align-items: center; background: #f8f8f8; text-align: center; }
-.rp-group-no { font-size: var(--rp-h3); letter-spacing: .2em; }
-.rp-group-title { font-size: var(--rp-group-title); font-weight: 700; margin-top: 5mm; }
-.rp-group-meta { margin-top: 8mm; font-size: var(--rp-body); }
+.rp-doc .rp-chapter { display: flex; align-items: center; gap: 3mm; border-bottom: 1.8pt solid var(--rp-navy); padding-bottom: 2mm; margin-bottom: 5mm; }
+.rp-ch1 { font-size: calc(var(--rp-h1) + 2pt); font-weight: 700; color: #fff; background: var(--rp-navy); padding: .2mm 2.6mm; }
+.rp-ch-title { font-size: calc(var(--rp-h1) - 2pt); font-weight: 700; color: var(--rp-navy); }
+.rp-part-div { display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--rp-blue-tint); }
+.rp-part-div::before { content: ''; position: absolute; left: 20mm; right: 20mm; top: 34mm; height: 2.4mm; background: var(--rp-navy); }
+.rp-part-div::after { content: ''; position: absolute; left: 20mm; right: 20mm; bottom: 34mm; height: .6pt; background: var(--rp-rule-strong); }
+.rp-part-inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10mm 0; }
+.rp-part-kicker, .rp-group-kicker { font-size: var(--rp-cap); letter-spacing: .42em; color: var(--rp-blue); font-weight: 700; margin-bottom: 2mm; }
+.rp-part-num { font-size: calc(var(--rp-part-title) * 1.5); font-weight: 700; line-height: 1; color: var(--rp-navy); letter-spacing: .06em; }
+.rp-part-title { font-size: var(--rp-part-title); font-weight: 700; margin-top: 6mm; letter-spacing: .04em; color: var(--rp-deep); }
+.rp-part-line { width: 40mm; height: 1.6pt; background: var(--rp-rule-strong); margin-top: 8mm; }
+.rp-group-div { display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--rp-blue-tint); text-align: center; }
+.rp-group-div::before { content: ''; position: absolute; left: 20mm; right: 20mm; top: 34mm; height: .6pt; background: var(--rp-rule-strong); }
+.rp-group-inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6mm 0; }
+.rp-group-no { display: inline-block; font-size: var(--rp-h3); font-weight: 700; letter-spacing: .12em; color: #fff; background: var(--rp-navy); padding: .4mm 4mm; }
+.rp-group-title { font-size: var(--rp-group-title); font-weight: 700; margin-top: 5mm; color: var(--rp-deep); }
+.rp-group-line { width: 26mm; height: 1.4pt; background: var(--rp-rule-strong); margin-top: 6mm; }
+.rp-group-meta { margin-top: 6mm; font-size: var(--rp-body); color: var(--rp-navy); }
 .rp-chip { border: .5pt solid #555; padding: .4mm 3mm; margin: 0 1mm; }
 
-/* ---------- 지표 서식 머리표 (지침 123쪽) — 표 공통 규격 사용 ---------- */
+/* ---------- 지표 헤더 바 (지표번호 배지 · 지표명 · 지표성격/배점 태그) ---------- */
+.rp-indhead {
+  display: flex; align-items: stretch; justify-content: space-between; gap: 3mm;
+  background: var(--rp-navy); color: #fff; padding: 1.9mm 3mm; margin: 0 0 0 0;
+  break-inside: avoid; page-break-inside: avoid;
+}
+.rp-indhead-main { display: flex; align-items: center; gap: 2.6mm; min-width: 0; }
+.rp-indhead-code {
+  font-weight: 700; font-size: calc(var(--rp-h2) * .95); line-height: 1.15; letter-spacing: .02em;
+  border: .8pt solid rgba(255,255,255,.75); padding: .25mm 2mm; white-space: nowrap;
+}
+.rp-indhead-name { font-weight: 700; font-size: var(--rp-h2); line-height: 1.2; }
+.rp-indhead-tags { display: flex; align-items: center; gap: 1.4mm; white-space: nowrap; }
+.rp-tag { font-size: var(--rp-cap); font-weight: 700; line-height: 1.3; padding: .5mm 2.2mm; border: .6pt solid rgba(255,255,255,.8); }
+.rp-tag.pts { background: #fff; color: var(--rp-navy); border-color: #fff; }
+
+/* ---------- 지표 서식 머리표 (지침 123쪽) — 헤더 바 아래 메타 스트립 ---------- */
+.rp-doc table.rp-man { border-top: 0; }
+.rp-man th.w1 { width: 15%; }
+.rp-man th.w2 { width: 12%; }
+.rp-man th { width: 11%; }
 
 /* 자체 예상득점 줄 (내부 확인용 · 제출용에서는 정성 지표 생략) */
-.rp-scoreline { font-size: var(--rp-table); margin: 0 0 3mm 0; padding: 1.2mm 2.4mm; border: .5pt solid #666; background: var(--gray-b); }
-.rp-scoreline b { font-size: calc(var(--rp-table) + 1pt); }
+.rp-scoreline { font-size: var(--rp-table); margin: 0 0 3mm 0; padding: 1.2mm 2.4mm; border: .5pt solid var(--rp-rule); border-left: 2.6pt solid var(--rp-blue); background: var(--rp-blue-tint); }
+.rp-scoreline b { font-size: calc(var(--rp-table) + 1pt); color: var(--rp-deep); }
 
 /* 지표 정의·산식 (요약) */
 .rp-def-tb td.mono { font-family: '휴먼명조', '바탕', Batang, serif; }
 .rp-crit { text-indent: -2.5mm; padding-left: 2.5mm; margin: .4mm 0; }
 
-/* ---------- 번호 절 제목 (1. 2. 3. …) ---------- */
+/* ---------- 번호 절 제목 (1. 2. 3. …) — 우수사례집의 번호 밴드 ---------- */
 .rp-sec { display: flex; align-items: center; gap: 2.5mm; margin: 4mm 0 2mm 0;
-  border-top: .8pt solid #000; border-bottom: .8pt solid #000; background: var(--band); padding: 1mm 2.5mm; }
-.rp-sec-no { font-weight: 700; font-size: calc(var(--rp-h2) * .8); min-width: 5mm; }
+  border-top: .9pt solid var(--rp-navy); border-bottom: .9pt solid var(--rp-navy); background: var(--rp-blue-tint); padding: .9mm 2.5mm .9mm 0; }
+.rp-sec-no { display: inline-block; background: var(--rp-navy); color: #fff; font-weight: 700; font-size: calc(var(--rp-h2) * .8); min-width: 7mm; text-align: center; padding: .2mm 1.2mm; margin-left: .6mm; }
 .rp-sec-chev { display: none; }
-.rp-sec-title { font-size: var(--rp-h2); font-weight: 700; }
+.rp-sec-title { font-size: var(--rp-h2); font-weight: 700; color: var(--rp-navy); }
 
 /* 소제목 (①②③④) */
-.rp-sub { font-weight: 700; font-size: var(--rp-h3); margin: 3mm 0 1mm; padding-left: 2.5mm; border-left: 2.4pt solid #000; }
+.rp-sub { font-weight: 700; font-size: var(--rp-h3); margin: 3mm 0 1mm; padding-left: 2.5mm; border-left: 2.8pt solid var(--rp-blue); color: var(--rp-navy); }
 
 /* ---------- 본문 박스 (전 지표 공통 서식: 12pt · 150% · 양쪽 정렬 · 동일 여백) ---------- */
 .rp-box {
-  border: .5pt solid #666; padding: 2.2mm 3mm; font-size: var(--rp-body); line-height: 1.5;
+  border: .5pt solid var(--rp-rule); padding: 2.2mm 3mm; font-size: var(--rp-body); line-height: 1.5;
   min-height: 7mm; text-align: justify; text-justify: inter-word; word-break: keep-all; margin: 0 0 2mm 0;
 }
 .rp-li { text-indent: -3.4mm; padding-left: 3.4mm; margin: .6mm 0; line-height: 1.5; font-size: var(--rp-body); text-align: justify; word-break: keep-all; }
@@ -676,34 +765,40 @@ body.internal .res-tag { color: #1d4e8c; background: #eef3fb; border-color: #c9d
 .rp-note { font-size: var(--rp-table); color: var(--gray-t); margin-top: 2mm; line-height: 1.45; }
 .rp-dim { font-size: var(--rp-table); color: var(--gray-t); }
 
-/* ---------- 표 공통 규격 (전 지표·전 섹션 동일 규격) ---------- */
+/* ---------- 표 공통 규격 (전 지표·전 섹션 동일 규격) — 상·하 굵은 괘선 + 머리 바 ---------- */
 .rp-tb, .rp-ba, .rp-awards, .rp-man, .rp-def-tb {
   width: 100%; border-collapse: collapse; border-spacing: 0;
   font-size: var(--rp-table); line-height: 1.35; margin: 0 0 3mm 0;
+  border-top: 1.4pt solid var(--rp-rule-strong); border-bottom: 1.4pt solid var(--rp-rule-strong);
 }
 .rp-tb th, .rp-tb td,
 .rp-ba th, .rp-ba td,
 .rp-awards th, .rp-awards td,
 .rp-man th, .rp-man td,
 .rp-def-tb th, .rp-def-tb td {
-  border: .5pt solid #000; padding: 1.2mm 1.8mm; vertical-align: middle;
+  border: .5pt solid var(--rp-grid); padding: 1.2mm 1.8mm; vertical-align: middle;
   font-size: var(--rp-table); line-height: 1.35; text-align: left;
 }
 .rp-tb thead th, .rp-ba thead th, .rp-awards thead th,
 .rp-man th, .rp-def-tb th {
-  background: var(--gray-h); font-weight: 700; text-align: center;
+  background: var(--rp-thead-bg); color: var(--rp-thead-fg); font-weight: 700; text-align: center;
 }
+.rp-tb thead th, .rp-ba thead th, .rp-awards thead th { border-bottom: 1.2pt solid var(--rp-rule-strong); }
+.rp-doc table.rp-man th, .rp-doc table.rp-def-tb th { background: var(--rp-blue-tint); color: var(--rp-navy); }
+.rp-doc[data-design="mono"] table.rp-man th, .rp-doc[data-design="mono"] table.rp-def-tb th { background: var(--gray-h); color: #000; }
 .rp-tb td.c, .rp-ba td.c, .rp-awards td.c, .rp-man td.c, .rp-tb th.c { text-align: center; font-variant-numeric: tabular-nums; }
 .rp-tb td.num, .rp-ba td.num, .rp-awards td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-tb td.strong, .rp-man td.strong, .rp-tb td.strong2 { font-weight: 700; }
 /* 강조 행 — 배경 톤만 다르게(테두리·여백 동일) */
-.rp-tb .rp-sum-part td, .rp-tb .rp-ow-part td { background: #e2e2e2; font-weight: 700; }
-.rp-tb .rp-sum-group td { background: #f2f2f2; font-weight: 700; }
-.rp-tb .rp-sum-total td { background: #ececec; font-weight: 700; }
-.rp-tb .rp-sum-grand td { background: #d5d5d5; font-weight: 700; }
-.rp-ba td.task { font-weight: 700; background: #f7f7f7; }
+.rp-tb .rp-sum-part td, .rp-tb .rp-ow-part td { background: var(--rp-blue-soft); font-weight: 700; }
+.rp-tb .rp-sum-group td { background: var(--rp-blue-tint); font-weight: 700; }
+.rp-tb .rp-sum-total td { background: var(--rp-total-bg); font-weight: 700; }
+.rp-tb .rp-sum-grand td { background: var(--rp-blue-soft); font-weight: 700; }
+.rp-tb .rp-sum-part td, .rp-tb .rp-ow-part td { color: var(--rp-navy); }
+.rp-ba td.task { font-weight: 700; background: var(--rp-blue-tint); color: var(--rp-navy); }
 .rp-ba td.after { font-weight: 700; }
-.rp-ba tr.total td { background: #e2e2e2; font-weight: 700; }
+.rp-ba tr.total td { background: var(--rp-total-bg); font-weight: 700; }
+.rp-tb tr.total td { background: var(--rp-total-bg); font-weight: 700; }
 .rp-ba .rp-ba-note { font-size: var(--rp-table); font-weight: 400; margin-top: .4mm; }
 .rp-awards td.when { width: 16%; text-align: center; white-space: nowrap; }
 .rp-awards td.link { width: 24%; }
@@ -712,17 +807,20 @@ body.internal .res-tag { color: #1d4e8c; background: #eef3fb; border-color: #c9d
 .rp-def-tb th { width: 17%; }
 .rp-tb .rp-ev td { font-size: var(--rp-table); }
 
-/* 달성률 막대 (흑백) */
-.rp-bar { display: inline-block; width: 30mm; height: 2.4mm; background: #e0e0e0; border: .4pt solid #000; vertical-align: middle; }
-.rp-bar-fill { display: block; height: 100%; background: #444; }
-.rp-bar-fill.dark { background: #000; }
+/* 달성률 막대 */
+.rp-bar { display: inline-block; width: 30mm; height: 2.4mm; background: #e0e0e0; border: .4pt solid var(--rp-grid); vertical-align: middle; }
+.rp-bar-fill { display: block; height: 100%; background: var(--rp-blue); }
+.rp-bar-fill.dark { background: var(--rp-navy); }
+.rp-doc[data-design="mono"] .rp-bar { background: #e0e0e0; }
+.rp-doc[data-design="mono"] .rp-bar-fill { background: #444; }
+.rp-doc[data-design="mono"] .rp-bar-fill.dark { background: #000; }
 
 /* ---------- 총괄 요약 KPI ---------- */
 .rp-kpi { display: flex; gap: 3mm; margin: 4mm 0 2mm 0; }
-.rp-kpi-box { flex: 1; border: .6pt solid #000; border-top: 2.4pt solid #000; padding: 2.5mm; background: var(--gray-b); }
-.rp-kpi-t { font-size: var(--rp-table); }
-.rp-kpi-v { font-size: calc(var(--rp-h1) - 2pt); font-weight: 700; margin: 1mm 0 1.5mm 0; }
-.rp-kpi-v span { font-size: var(--rp-table); font-weight: 400; }
+.rp-kpi-box { flex: 1; border: .5pt solid var(--rp-rule); border-top: 2.6pt solid var(--rp-navy); padding: 2.5mm; background: var(--rp-blue-tint); }
+.rp-kpi-t { font-size: var(--rp-table); color: var(--rp-navy); font-weight: 700; }
+.rp-kpi-v { font-size: calc(var(--rp-h1) - 2pt); font-weight: 700; margin: 1mm 0 1.5mm 0; color: var(--rp-deep); }
+.rp-kpi-v span { font-size: var(--rp-table); font-weight: 400; color: var(--rp-muted); }
 .rp-kpi-b .rp-bar { width: 100%; }
 .rp-kpi-exec { flex-wrap: wrap; }
 .rp-kpi-exec .rp-kpi-box { flex: 1 1 27mm; min-width: 27mm; padding: 2mm; }
@@ -730,13 +828,26 @@ body.internal .res-tag { color: #1d4e8c; background: #eef3fb; border-color: #c9d
 .rp-kpi-exec .rp-kpi-v { font-size: calc(var(--rp-h1) - 5pt); white-space: nowrap; }
 .rp-kpi-exec .rp-kpi-v span { font-size: calc(var(--rp-table) - .5pt); }
 
+/* ---------- 도식: 전략-과제-성과 연계 흐름 (요약 쪽) ---------- */
+.rp-flow { display: flex; align-items: stretch; gap: 1.6mm; margin: 3mm 0 3mm 0; break-inside: avoid; page-break-inside: avoid; }
+.rp-flow-node {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: .5pt solid var(--rp-rule); border-top: 2.4pt solid var(--rp-navy); background: var(--rp-blue-tint);
+  padding: 1.8mm 1.5mm; text-align: center;
+}
+.rp-flow-node.accent { background: var(--rp-blue-soft); border-top-color: var(--rp-blue); }
+.rp-flow-k { font-size: var(--rp-cap); font-weight: 700; color: var(--rp-blue); letter-spacing: .04em; }
+.rp-flow-node b { font-size: var(--rp-table); color: var(--rp-navy); line-height: 1.3; }
+.rp-flow-node small { display: block; font-size: calc(var(--rp-cap) - .5pt); color: var(--rp-muted); margin-top: .4mm; }
+.rp-flow-arrow { align-self: center; font-size: var(--rp-table); color: var(--rp-blue); font-weight: 700; }
+
 /* ---------- 담당 서명란 ---------- */
-.rp-sig { display: flex; justify-content: flex-end; gap: 6mm; margin-top: 4mm; border-top: .5pt solid #000; padding-top: 1.5mm; font-size: var(--rp-table); }
+.rp-sig { display: flex; justify-content: flex-end; gap: 6mm; margin-top: 4mm; border-top: .6pt solid var(--rp-rule-strong); padding-top: 1.5mm; font-size: var(--rp-table); color: var(--rp-navy); }
 
 /* 세부사업 머리말 (정성 지표) */
-.rp-sp-head { display: flex; align-items: center; gap: 3mm; border: .6pt solid #000; background: var(--band); padding: 1.4mm 3mm; margin-bottom: 3mm; }
-.rp-sp-no { font-size: var(--rp-table); font-weight: 700; border: .5pt solid #000; padding: .3mm 2mm; }
-.rp-sp-name { font-size: var(--rp-h2); font-weight: 700; }
+.rp-sp-head { display: flex; align-items: center; gap: 3mm; border: .6pt solid var(--rp-navy); border-left: 2.8pt solid var(--rp-navy); background: var(--rp-blue-tint); padding: 1.4mm 3mm; margin-bottom: 3mm; }
+.rp-sp-no { font-size: var(--rp-table); font-weight: 700; color: #fff; background: var(--rp-navy); border: .5pt solid var(--rp-navy); padding: .3mm 2mm; }
+.rp-sp-name { font-size: var(--rp-h2); font-weight: 700; color: var(--rp-navy); }
 
 /* ---------- 독립 실행 파일 ---------- */
 body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕', 'Malgun Gothic', sans-serif; }
@@ -750,6 +861,9 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
 .rp-standalone .rp-doc { padding: 8mm 0 14mm; }
 .rp-toolbar .rp-pagecnt { font-size: 10.5pt; color: #d7dde5; }
 .rp-toolbar .rp-pagecnt b { color: #fff; }
+.rp-toolbar .rp-dmode { font-size: 10pt; font-weight: 700; border-radius: 3mm; padding: .8mm 3mm; margin-left: 2mm; vertical-align: middle; }
+.rp-toolbar .rp-dmode.color { background: #2b67a0; color: #fff; }
+.rp-toolbar .rp-dmode.mono { background: #e6e6e6; color: #111; }
 
 /* ---------- 인쇄 ---------- */
 @page { size: A4; margin: 12.5mm 20mm 12.5mm 20mm; }
@@ -764,11 +878,13 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
     display: block;
   }
   .rp-doc .ship:last-child { page-break-after: auto; break-after: auto; }
+  .rp-doc .rp-cover, .rp-doc .rp-inner-cover { display: flex; }
+  .rp-doc .rp-part-div, .rp-doc .rp-group-div { display: flex; }
   .rp-doc .rp-part-div, .rp-doc .rp-group-div { min-height: 240mm; }
   .rp-doc .rp-cover, .rp-doc .rp-inner-cover { min-height: 250mm; }
   .rp-doc .rp-ind { page-break-after: always; break-after: page; }
-  .rp-doc .rp-sp-head, .rp-doc .rp-sig, .rp-doc .rp-sec { page-break-inside: avoid; break-inside: avoid; }
-  .rp-man, .rp-def-tb, .rp-sec, .rp-kpi-box, .rp-tb tr, .rp-box { break-inside: avoid; page-break-inside: avoid; }
+  .rp-doc .rp-sp-head, .rp-doc .rp-sig, .rp-doc .rp-sec, .rp-doc .rp-indhead { page-break-inside: avoid; break-inside: avoid; }
+  .rp-man, .rp-def-tb, .rp-sec, .rp-kpi-box, .rp-tb tr, .rp-box, .rp-flow { break-inside: avoid; page-break-inside: avoid; }
   .rp-tb thead { display: table-header-group; }
   .rp-pageno, .rp-runhead { position: static; }
   .rp-pageno { text-align: right; margin-top: 3mm; }
@@ -777,31 +893,37 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
 /* ========== 1분 요약 바 — 지표 첫 쪽 상단 ========== */
 .rp-brief { display: flex; gap: 1.6mm; margin: 0 0 3mm 0; break-inside: avoid; page-break-inside: avoid; }
 .rp-brief-cell {
-  flex: 1 1 0; min-width: 0; border: .5pt solid #000; border-top: 2.4pt solid #000;
-  background: var(--gray-b); padding: 1.6mm 2mm;
+  flex: 1 1 0; min-width: 0; border: .5pt solid var(--rp-rule); border-top: 2.4pt solid var(--rp-navy);
+  background: var(--rp-blue-tint); padding: 1.6mm 2mm;
 }
 .rp-brief-cell.w1 { flex: 1.2 1 0; }
-.rp-brief-cell.w2 { flex: 1.35 1 0; }
-.rp-brief-k { font-size: var(--rp-table); color: var(--gray-t); margin-bottom: .5mm; }
-.rp-brief-v { font-size: var(--rp-table); font-weight: 700; line-height: 1.35; }
-.rp-brief-v.def { font-weight: 400; }
-.rp-brief-v small { display: block; font-size: var(--rp-table); font-weight: 400; margin-top: .5mm; line-height: 1.3; }
+.rp-brief-cell.w2 { flex: 1.35 1 0; border-top-color: var(--rp-blue); }
+.rp-brief-k { font-size: var(--rp-table); color: var(--rp-navy); font-weight: 700; margin-bottom: .5mm; }
+.rp-brief-v { font-size: var(--rp-table); font-weight: 700; line-height: 1.35; color: var(--rp-deep); }
+.rp-brief-v.def { font-weight: 400; color: var(--ink); }
+.rp-brief-v small { display: block; font-size: var(--rp-table); font-weight: 400; margin-top: .5mm; line-height: 1.3; color: var(--rp-muted); }
 .rp-brief-v .rp-delta { font-size: var(--rp-table); margin-left: 0; }
 
 /* ========== 추진 전 → 추진 후 표 (공통 규격 위에 열 폭만 지정) ========== */
-.rp-ba td.before { background: #fbfbfb; }
+.rp-ba td.before { background: var(--rp-blue-tint); text-align: right; font-variant-numeric: tabular-nums; }
+.rp-ba td.after { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-ba .rp-up, .rp-ba .rp-down { font-weight: 700; }
+.rp-doc[data-design="color"] .rp-ba .rp-up { color: #1b5f8f; }
+.rp-doc[data-design="color"] .rp-ba .rp-down { color: #8a2b2b; }
 
 /* ========== 표·그림 캡션 띠 (표 위 굵은 제목 + 우측 단위) ========== */
 .rp-cap { display: flex; align-items: stretch; margin: 3mm 0 0 0; break-inside: avoid; page-break-inside: avoid; }
-.rp-cap-no { background: var(--gray-h2); border: .5pt solid #000; border-right: 0; font-size: var(--rp-cap); font-weight: 700; padding: .7mm 2.2mm; white-space: nowrap; }
-.rp-cap-title { flex: 1; background: var(--gray-b); border: .5pt solid #000; font-size: var(--rp-cap); font-weight: 700; text-align: left; padding: .7mm 2.2mm; }
-.rp-cap-unit { background: var(--gray-b); border: .5pt solid #000; border-left: 0; font-size: var(--rp-cap); padding: .7mm 2.2mm; white-space: nowrap; }
+.rp-cap-no { background: var(--rp-navy); color: #fff; border: .5pt solid var(--rp-navy); border-right: 0; font-size: var(--rp-cap); font-weight: 700; padding: .7mm 2.2mm; white-space: nowrap; }
+.rp-cap-title { flex: 1; background: var(--rp-blue-tint); border: .5pt solid var(--rp-navy); font-size: var(--rp-cap); font-weight: 700; text-align: left; padding: .7mm 2.2mm; color: var(--rp-navy); }
+.rp-cap-unit { background: var(--rp-blue-tint); border: .5pt solid var(--rp-navy); border-left: 0; font-size: var(--rp-cap); padding: .7mm 2.2mm; white-space: nowrap; color: var(--rp-navy); }
 .rp-cap + .rp-tb, .rp-cap + .rp-ba, .rp-cap + .rp-awards { margin-top: 0; }
 .rp-cap + .rp-tb thead th, .rp-cap + .rp-ba thead th { border-top: 0; }
+.rp-doc[data-design="mono"] .rp-cap-no { background: var(--gray-h2); color: #000; border-color: #000; }
+.rp-doc[data-design="mono"] .rp-cap-title, .rp-doc[data-design="mono"] .rp-cap-unit { background: var(--gray-b); border-color: #000; color: #000; }
 
 /* ========== 수치 강조 (굵게 + 밑줄만 · 색 없음) ========== */
 .rp-box b.rp-num, .rp-brief-v b.rp-num { font-weight: 700; text-decoration: underline; text-underline-offset: 1.5px; }
+.rp-doc[data-design="color"] .rp-box b.rp-num, .rp-doc[data-design="color"] .rp-brief-v b.rp-num { color: var(--rp-deep); text-decoration-color: var(--rp-blue); }
 .rp-delta { font-size: var(--rp-table); font-weight: 700; margin-left: 1mm; }
 .rp-tb td.after b, .rp-tb td.c b { font-weight: 700; }
 
@@ -819,9 +941,9 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
 }
 .rp-toolbar .rp-int { background: #c9a227; color: #1d2733; }
 .rp-toolbar .rp-sub { background: rgba(255,255,255,.16); color: #dce4ee; }
-@media print { .rp-toolbar .rp-int, .rp-toolbar .rp-sub, .rp-toolbar .rp-pagecnt { display: none !important; } }
+@media print { .rp-toolbar .rp-int, .rp-toolbar .rp-sub, .rp-toolbar .rp-pagecnt, .rp-toolbar .rp-dmode { display: none !important; } }
 
-/* ========== 수치 그래프 (인라인 SVG · 흑백 고대비) ========== */
+/* ========== 수치 그래프 (인라인 SVG · 모드별 색) ========== */
 .rp-fig { margin: 1mm 0 2.5mm 0; break-inside: avoid; page-break-inside: avoid; }
 .rp-chart { display: block; width: 100%; height: auto; background: #fff; }
 .rp-chart text { font-family: 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', sans-serif; }
@@ -830,12 +952,14 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
 .rp-photos { display: grid; gap: 2.4mm; margin: 1.5mm 0 2.5mm 0; }
 .rp-photos.col2 { grid-template-columns: repeat(2, 1fr); }
 .rp-photos.col3 { grid-template-columns: repeat(3, 1fr); }
-.rp-photo { margin: 0; border: .5pt solid #000; background: #fff; display: flex; flex-direction: column;
+.rp-photo { margin: 0; border: .5pt solid var(--rp-rule-strong); background: #fff; display: flex; flex-direction: column;
   break-inside: avoid; page-break-inside: avoid; }
 .rp-photo-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center;
   background: #e9e9e9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .rp-photo-cap { font-size: var(--rp-cap); line-height: 1.3; text-align: center; padding: .8mm 1.2mm;
-  border-top: .5pt solid #000; background: #f2f2f2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  border-top: .5pt solid var(--rp-rule-strong); background: var(--rp-blue-tint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-doc[data-design="mono"] .rp-photo-cap { background: #f2f2f2; border-top-color: #000; }
+.rp-doc[data-design="mono"] .rp-photo { border-color: #000; }
 
 @media print {
   .rp-photos { break-inside: avoid; page-break-inside: avoid; }
@@ -889,10 +1013,10 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
   <div class="actions">
     <span id="loadedState"></span>
     <span id="saveState"></span>
-    <label class="switch" title="체크하면 미리보기·HTML·PDF에 정성 예상득점과 자기진단 등급까지 인쇄됩니다. 해제(제출용)하면 정량 점수만 나갑니다.">
+    <label class="switch" title="기본은 내부보고용(컬러 디자인 + 정성 예상득점·자기진단 등급). 이 토글을 끄면 즉시 제출용 흑백(무채색 — 컬러 제출 시 0.1점 감점 방지)으로 바뀌고 정량 점수만 인쇄됩니다. 미리보기·HTML·PDF·한글(.hwpx) 모두 함께 바뀝니다.">
       <input type="checkbox" id="chkInternal">
-      <span class="sw-body"><b>내부보고용</b><small>정성 예상득점 포함</small></span>
-      <em id="internalState">제출용</em>
+      <span class="sw-body"><b>내부보고용 · 컬러</b><small>끄면 제출용 흑백 · 정성 예상득점 포함</small></span>
+      <em id="internalState">내부보고용 · 컬러</em>
     </label>
     <button class="btn" id="btnDashboard">📊 총괄</button>
     <button class="btn" id="btnSample">🧪 샘플 데이터</button>
@@ -938,16 +1062,16 @@ body.rp-standalone { margin: 0; background: #8a8f96; font-family: '맑은 고딕
     <span id="pageStat" class="page-stat">쪽수 계산 중…</span>
     <span class="dim" style="color:#b9c4d6">A4 · 매뉴얼 115~117쪽 서식 · 인쇄 시 자동 쪽나눔</span>
     <span class="sp"></span>
-    <label class="switch light" title="미리보기·인쇄에 정성 예상득점·자기진단 등급을 넣을지 고릅니다.">
+    <label class="switch light" title="미리보기·인쇄의 디자인과 정성 예상득점을 고릅니다. 켜면 내부보고용(컬러 + 정성 예상득점), 끄면 제출용(흑백 + 정량 점수만)으로 즉시 바뀍니다.">
       <input type="checkbox" id="chkInternalPreview">
-      <span class="sw-body"><b>내부보고용</b><small>정성 예상득점 포함</small></span>
+      <span class="sw-body"><b>내부보고용 · 컬러</b><small>끄면 제출용 흑백</small></span>
     </label>
     <label class="switch light" title="지표정의서와 본문을 1쪽으로 합쳐 인쇄합니다(기본: 정의서 1쪽 + 본문 1쪽). 쪽수 제한 대응용입니다.">
       <input type="checkbox" id="chkCompact">
       <span class="sw-body"><b>1쪽 통합</b><small>70쪽 이내</small></span>
     </label>
     <button class="btn" id="btnTypoPreview" title="글자 크기 7종·글자체 2종을 일괄 조절합니다">🔤 글자크기·글자체</button>
-    <em class="prev-state" id="internalStatePreview">제출용 · 정량 점수만</em>
+    <em class="prev-state" id="internalStatePreview">내부보고용 · 컬러 · 정성 예상득점 포함</em>
     <button class="btn primary" id="overlayPrint">🖨️ 인쇄 / PDF 저장</button>
     <button class="btn" id="btnHwpxPreview" title="지금 보고 있는 보고서를 한글(.hwpx)로 내려받습니다">📄 한글(.hwpx)</button>
     <button class="btn" id="btnDeckPreview" title="내부보고용 발표자료(HTML PPT)를 내려받습니다">📽️ 발표자료</button>
@@ -2208,7 +2332,8 @@ var Engine = (function () {
     var h = '<table class="rp-tb"><thead><tr><th style="width:16%">구분</th><th>주요 실적</th><th style="width:18%">실적치</th><th style="width:16%">비고</th></tr></thead><tbody>';
     for (var i = 0; i < rows.length; i++) {
       var x = rows[i];
-      h += '<tr><td class="c">' + esc(x.gubun || '') + '</td><td>' + nl2br(x.content || '') + '</td><td class="c">' + esc(x.value || '') + '</td><td class="small">' + esc(x.note || '') + '</td></tr>';
+      var vcls = /^[\s▲▼+\-−]?[\d,.]+/.test(String(x.value || '').trim()) ? 'num' : 'c';
+      h += '<tr' + (isTotalRow(x) ? ' class="total"' : '') + '><td class="c">' + esc(x.gubun || '') + '</td><td>' + nl2br(x.content || '') + '</td><td class="' + vcls + '">' + esc(x.value || '') + '</td><td class="small">' + esc(x.note || '') + '</td></tr>';
     }
     h += '</tbody></table>';
     return h;
@@ -2419,7 +2544,7 @@ var Engine = (function () {
     return '<div class="rp-runhead"><span>' + esc(left) + '</span><span class="rp-runhead-org">' + esc(DATA.org || '한국유교문화진흥원') + '</span></div>';
   }
 
-  /* 지표 서식 머리표 (지침 123쪽) — 관리번호 · 지표명 · 지표성격 · 평가배점 · 담당자 · 연락처 */
+  /* 지표 헤더 바 + 서식 머리표 (지침 123쪽) — 관리번호 배지 · 지표명 · 지표성격/배점 태그 · 메타 스트립 */
   function manHeaderTable(ind, e, r, opts) {
     var kindTxt = esc(ind.kind) + (ind.method ? ' · ' + esc(ind.method) : '');
     var pts = ind.points < 0
@@ -2428,10 +2553,13 @@ var Engine = (function () {
     var mp = (DATA.manualPages && DATA.manualPages[ind.code]) ? DATA.manualPages[ind.code] + '쪽' : '—';
     var dept = (e.own && e.own.dept) || ind.dept || '';
     var owner = [(e.own && e.own.name) || '—', (e.own && e.own.tel) || ''].filter(function (x) { return String(x).trim(); }).join(' / ');
-    var h = '<table class="rp-man">';
-    h += '<tr><th class="w1">관 리 번 호</th><td class="c">' + esc(ind.code) + '</td><th>지 표 명</th><td colspan="3" class="strong">' + esc(ind.name) + '</td></tr>';
-    h += '<tr><th>지 표 성 격</th><td class="c">' + kindTxt + '</td><th>평 가 배 점</th><td class="c">' + pts + '</td><th>매 뉴 얼</th><td class="c">' + esc(mp) + '</td></tr>';
-    h += '<tr><th>담 당 부 서</th><td class="c">' + esc(dept) + '</td><th>담당자·연락처</th><td colspan="3">' + esc(owner) + '</td></tr>';
+    var h = '<div class="rp-indhead">';
+    h += '<div class="rp-indhead-main"><span class="rp-indhead-code">' + esc(ind.code) + '</span>' +
+      '<span class="rp-indhead-name">' + esc(ind.name) + '</span></div>';
+    h += '<div class="rp-indhead-tags"><span class="rp-tag">' + kindTxt + '</span>' +
+      '<span class="rp-tag pts">배점 ' + esc(pts) + '</span></div></div>';
+    h += '<table class="rp-man">';
+    h += '<tr><th class="w1">담 당 부 서</th><td>' + esc(dept) + '</td><th class="w2">담당자·연락처</th><td>' + esc(owner) + '</td><th class="w2">매 뉴 얼</th><td class="c" style="width:10%">' + esc(mp) + '</td></tr>';
     h += '</table>';
     return h;
   }
@@ -2552,13 +2680,13 @@ var Engine = (function () {
     return '<svg class="rp-chart" viewBox="0 0 ' + w + ' ' + h + '" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" ' +
       'font-family="Malgun Gothic, 맑은 고딕, sans-serif">' +
       '<defs><pattern id="rp-hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
-      '<rect width="6" height="6" fill="#ffffff"></rect><line x1="0" y1="0" x2="0" y2="6" stroke="#8a8a8a" stroke-width="2.2"></line>' +
+      '<rect width="6" height="6" fill="#ffffff"></rect><line x1="0" y1="0" x2="0" y2="6" stroke="var(--rp-chart-prev)" stroke-width="2.2"></line>' +
       '</pattern></defs>';
   }
   function legend(w, y, hasPrev) {
-    var h = '<g font-size="10" fill="#111">';
-    h += '<rect x="' + (w - 130) + '" y="' + (y - 8) + '" width="11" height="11" fill="#333"></rect><text x="' + (w - 114) + '" y="' + (y + 1) + '">당해</text>';
-    if (hasPrev) h += '<rect x="' + (w - 74) + '" y="' + (y - 8) + '" width="11" height="11" fill="url(#rp-hatch)" stroke="#555"></rect><text x="' + (w - 58) + '" y="' + (y + 1) + '">전년</text>';
+    var h = '<g font-size="10" fill="var(--rp-chart-ink)">';
+    h += '<rect x="' + (w - 130) + '" y="' + (y - 8) + '" width="11" height="11" fill="var(--rp-chart-bar)"></rect><text x="' + (w - 114) + '" y="' + (y + 1) + '">당해</text>';
+    if (hasPrev) h += '<rect x="' + (w - 74) + '" y="' + (y - 8) + '" width="11" height="11" fill="url(#rp-hatch)" stroke="var(--rp-chart-prev)"></rect><text x="' + (w - 58) + '" y="' + (y + 1) + '">전년</text>';
     return h + '</g>';
   }
 
@@ -2572,10 +2700,10 @@ var Engine = (function () {
     var g;
     for (g = 0; g <= 4; g++) {
       var gy = y0 + ph - (ph * g / 4);
-      s += '<line x1="' + x0 + '" y1="' + gy.toFixed(1) + '" x2="' + (x0 + pw) + '" y2="' + gy.toFixed(1) + '" stroke="#d5d5d5" stroke-width="1"></line>';
-      s += '<text x="' + (x0 - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" font-size="10" fill="#333" text-anchor="end">' + esc(fmtAxis(max * g / 4)) + '</text>';
+      s += '<line x1="' + x0 + '" y1="' + gy.toFixed(1) + '" x2="' + (x0 + pw) + '" y2="' + gy.toFixed(1) + '" stroke="var(--rp-chart-grid)" stroke-width="1"></line>';
+      s += '<text x="' + (x0 - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" font-size="10" fill="var(--rp-chart-bar)" text-anchor="end">' + esc(fmtAxis(max * g / 4)) + '</text>';
     }
-    s += '<line x1="' + x0 + '" y1="' + (y0 + ph) + '" x2="' + (x0 + pw) + '" y2="' + (y0 + ph) + '" stroke="#111" stroke-width="1.2"></line>';
+    s += '<line x1="' + x0 + '" y1="' + (y0 + ph) + '" x2="' + (x0 + pw) + '" y2="' + (y0 + ph) + '" stroke="var(--rp-chart-axis)" stroke-width="1.2"></line>';
     var gw = pw / items.length;
     var bw = Math.min(30, gw * (hasPrev ? 0.26 : 0.45));
     items.forEach(function (it, i) {
@@ -2584,12 +2712,12 @@ var Engine = (function () {
       var px = hasPrev ? cx - bw - 2 : cx - bw / 2;
       if (hasPrev && it.prev !== null) {
         var phh = it.prev / max * ph;
-        s += '<rect x="' + px.toFixed(1) + '" y="' + (y0 + ph - phh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + phh.toFixed(1) + '" fill="url(#rp-hatch)" stroke="#555" stroke-width=".8"></rect>';
+        s += '<rect x="' + px.toFixed(1) + '" y="' + (y0 + ph - phh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + phh.toFixed(1) + '" fill="url(#rp-hatch)" stroke="var(--rp-chart-prev)" stroke-width=".8"></rect>';
       }
       var vx = hasPrev ? cx + 2 : px;
-      s += '<rect x="' + vx.toFixed(1) + '" y="' + (y0 + ph - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="#333"></rect>';
-      s += '<text x="' + (vx + bw / 2).toFixed(1) + '" y="' + (y0 + ph - bh - 4).toFixed(1) + '" font-size="10" font-weight="700" fill="#111" text-anchor="middle">' + esc(fmtAxis(it.value)) + '</text>';
-      s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + ph + 14) + '" font-size="10" fill="#111" text-anchor="middle">' + esc(clipText(it.label, 9)) + '</text>';
+      s += '<rect x="' + vx.toFixed(1) + '" y="' + (y0 + ph - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="var(--rp-chart-bar)"></rect>';
+      s += '<text x="' + (vx + bw / 2).toFixed(1) + '" y="' + (y0 + ph - bh - 4).toFixed(1) + '" font-size="10" font-weight="700" fill="var(--rp-chart-ink)" text-anchor="middle">' + esc(fmtAxis(it.value)) + '</text>';
+      s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + ph + 14) + '" font-size="10" fill="var(--rp-chart-ink)" text-anchor="middle">' + esc(clipText(it.label, 9)) + '</text>';
     });
     s += legend(w, 12, hasPrev);
     return s + '</svg>';
@@ -2607,15 +2735,15 @@ var Engine = (function () {
     items.forEach(function (it, i) {
       var y = 16 + i * rowH;
       var bw = it.value / max * pw;
-      s += '<text x="' + (lw - 8) + '" y="' + (y + rowH / 2 + 4) + '" font-size="10" fill="#111" text-anchor="end">' + esc(clipText(it.label, 12)) + '</text>';
-      s += '<rect x="' + lw + '" y="' + (y + 4) + '" width="' + pw + '" height="' + (rowH - 12) + '" fill="#f0f0f0"></rect>';
+      s += '<text x="' + (lw - 8) + '" y="' + (y + rowH / 2 + 4) + '" font-size="10" fill="var(--rp-chart-ink)" text-anchor="end">' + esc(clipText(it.label, 12)) + '</text>';
+      s += '<rect x="' + lw + '" y="' + (y + 4) + '" width="' + pw + '" height="' + (rowH - 12) + '" fill="var(--rp-chart-rest)"></rect>';
       if (hasPrev && it.prev !== null) {
-        s += '<rect x="' + lw + '" y="' + (y + 4) + '" width="' + (it.prev / max * pw).toFixed(1) + '" height="' + ((rowH - 12) / 2).toFixed(1) + '" fill="url(#rp-hatch)" stroke="#555" stroke-width=".8"></rect>';
-        s += '<rect x="' + lw + '" y="' + (y + 4 + (rowH - 12) / 2) + '" width="' + bw.toFixed(1) + '" height="' + ((rowH - 12) / 2).toFixed(1) + '" fill="#333"></rect>';
+        s += '<rect x="' + lw + '" y="' + (y + 4) + '" width="' + (it.prev / max * pw).toFixed(1) + '" height="' + ((rowH - 12) / 2).toFixed(1) + '" fill="url(#rp-hatch)" stroke="var(--rp-chart-prev)" stroke-width=".8"></rect>';
+        s += '<rect x="' + lw + '" y="' + (y + 4 + (rowH - 12) / 2) + '" width="' + bw.toFixed(1) + '" height="' + ((rowH - 12) / 2).toFixed(1) + '" fill="var(--rp-chart-bar)"></rect>';
       } else {
-        s += '<rect x="' + lw + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="' + (rowH - 12) + '" fill="#333"></rect>';
+        s += '<rect x="' + lw + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="' + (rowH - 12) + '" fill="var(--rp-chart-bar)"></rect>';
       }
-      s += '<text x="' + (lw + Math.max(bw, 2) + 6).toFixed(1) + '" y="' + (y + rowH / 2 + 4) + '" font-size="10" font-weight="700" fill="#111">' + esc(fmtAxis(it.value)) + '</text>';
+      s += '<text x="' + (lw + Math.max(bw, 2) + 6).toFixed(1) + '" y="' + (y + rowH / 2 + 4) + '" font-size="10" font-weight="700" fill="var(--rp-chart-ink)">' + esc(fmtAxis(it.value)) + '</text>';
     });
     s += legend(w, 12, hasPrev);
     return s + '</svg>';
@@ -2636,19 +2764,19 @@ var Engine = (function () {
     var g;
     for (g = 0; g <= 4; g++) {
       var gy = y0 + ph - (ph * g / 4);
-      s += '<line x1="' + x0 + '" y1="' + gy.toFixed(1) + '" x2="' + (x0 + pw) + '" y2="' + gy.toFixed(1) + '" stroke="#d5d5d5" stroke-width="1"></line>';
-      s += '<text x="' + (x0 - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" font-size="10" fill="#333" text-anchor="end">' + esc(fmtAxis(min + (max - min) * g / 4)) + '</text>';
+      s += '<line x1="' + x0 + '" y1="' + gy.toFixed(1) + '" x2="' + (x0 + pw) + '" y2="' + gy.toFixed(1) + '" stroke="var(--rp-chart-grid)" stroke-width="1"></line>';
+      s += '<text x="' + (x0 - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" font-size="10" fill="var(--rp-chart-bar)" text-anchor="end">' + esc(fmtAxis(min + (max - min) * g / 4)) + '</text>';
     }
     if (hasPrev) {
       var pv = items.map(function (it, i) { return it.prev === null ? null : (px(i).toFixed(1) + ',' + py(it.prev).toFixed(1)); }).filter(function (x) { return x; });
-      if (pv.length > 1) s += '<polyline points="' + pv.join(' ') + '" fill="none" stroke="#777" stroke-width="1.6" stroke-dasharray="5 3"></polyline>';
+      if (pv.length > 1) s += '<polyline points="' + pv.join(' ') + '" fill="none" stroke="var(--rp-chart-prev)" stroke-width="1.6" stroke-dasharray="5 3"></polyline>';
     }
     var pts = items.map(function (it, i) { return px(i).toFixed(1) + ',' + py(it.value).toFixed(1); });
-    s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#111" stroke-width="2.2"></polyline>';
+    s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--rp-chart-bar)" stroke-width="2.2"></polyline>';
     items.forEach(function (it, i) {
-      s += '<circle cx="' + px(i).toFixed(1) + '" cy="' + py(it.value).toFixed(1) + '" r="3.4" fill="#111"></circle>';
-      s += '<text x="' + px(i).toFixed(1) + '" y="' + (py(it.value) - 8).toFixed(1) + '" font-size="10" font-weight="700" fill="#111" text-anchor="middle">' + esc(fmtAxis(it.value)) + '</text>';
-      s += '<text x="' + px(i).toFixed(1) + '" y="' + (y0 + ph + 15) + '" font-size="10" fill="#111" text-anchor="middle">' + esc(clipText(it.label, 9)) + '</text>';
+      s += '<circle cx="' + px(i).toFixed(1) + '" cy="' + py(it.value).toFixed(1) + '" r="3.4" fill="var(--rp-chart-ink)"></circle>';
+      s += '<text x="' + px(i).toFixed(1) + '" y="' + (py(it.value) - 8).toFixed(1) + '" font-size="10" font-weight="700" fill="var(--rp-chart-ink)" text-anchor="middle">' + esc(fmtAxis(it.value)) + '</text>';
+      s += '<text x="' + px(i).toFixed(1) + '" y="' + (y0 + ph + 15) + '" font-size="10" fill="var(--rp-chart-ink)" text-anchor="middle">' + esc(clipText(it.label, 9)) + '</text>';
     });
     s += legend(w, 12, hasPrev);
     return s + '</svg>';
@@ -2659,19 +2787,19 @@ var Engine = (function () {
     var p = Math.max(0, Math.min(100, isNaN(ratio) ? 0 : ratio));
     var c = 2 * Math.PI * r;
     var s = svgOpen(w, h);
-    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#e2e2e2" stroke-width="' + sw + '"></circle>';
-    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#333" stroke-width="' + sw + '" ' +
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--rp-chart-rest)" stroke-width="' + sw + '"></circle>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--rp-chart-bar)" stroke-width="' + sw + '" ' +
       'stroke-dasharray="' + (c * p / 100).toFixed(1) + ' ' + (c - c * p / 100).toFixed(1) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"></circle>';
-    s += '<text x="' + cx + '" y="' + (cy - 2) + '" font-size="20" font-weight="700" fill="#111" text-anchor="middle">' + esc(r2(p)) + '%</text>';
-    s += '<text x="' + cx + '" y="' + (cy + 18) + '" font-size="10" fill="#333" text-anchor="middle">' + esc(label || '달성률') + '</text>';
+    s += '<text x="' + cx + '" y="' + (cy - 2) + '" font-size="20" font-weight="700" fill="var(--rp-chart-ink)" text-anchor="middle">' + esc(r2(p)) + '%</text>';
+    s += '<text x="' + cx + '" y="' + (cy + 18) + '" font-size="10" fill="var(--rp-chart-bar)" text-anchor="middle">' + esc(label || '달성률') + '</text>';
     var lx = 210, ly = 40;
-    s += '<g font-size="11" fill="#111">';
-    s += '<rect x="' + lx + '" y="' + ly + '" width="12" height="12" fill="#333"></rect><text x="' + (lx + 18) + '" y="' + (ly + 10) + '">' + esc(label || '달성') + ' ' + esc(r2(p)) + '%</text>';
-    s += '<rect x="' + lx + '" y="' + (ly + 20) + '" width="12" height="12" fill="#e2e2e2" stroke="#999"></rect><text x="' + (lx + 18) + '" y="' + (ly + 30) + '">나머지 ' + esc(r2(Math.max(0, 100 - p))) + '%</text>';
+    s += '<g font-size="11" fill="var(--rp-chart-ink)">';
+    s += '<rect x="' + lx + '" y="' + ly + '" width="12" height="12" fill="var(--rp-chart-bar)"></rect><text x="' + (lx + 18) + '" y="' + (ly + 10) + '">' + esc(label || '달성') + ' ' + esc(r2(p)) + '%</text>';
+    s += '<rect x="' + lx + '" y="' + (ly + 20) + '" width="12" height="12" fill="var(--rp-chart-rest)" stroke="var(--rp-chart-prev)"></rect><text x="' + (lx + 18) + '" y="' + (ly + 30) + '">나머지 ' + esc(r2(Math.max(0, 100 - p))) + '%</text>';
     s += '</g>';
     if (items && items.length) {
       var top = items.slice(0, 4);
-      s += '<g font-size="10" fill="#333">';
+      s += '<g font-size="10" fill="var(--rp-chart-bar)">';
       top.forEach(function (it, i) {
         s += '<text x="' + lx + '" y="' + (ly + 56 + i * 15) + '">· ' + esc(clipText(it.label, 10)) + ' ' + esc(fmtAxis(it.value)) + esc(it.unit || '') + '</text>';
       });
@@ -2937,17 +3065,22 @@ var Engine = (function () {
     return { evalY: ys[0], perfY: ys[1] || String(parseInt(ys[0], 10) - 1) };
   }
 
-  /* 겉표지 — 단색 표지 · 돋움체 · 연도 20pt / 제목 39pt / 기관명 25pt */
+  /* 겉표지 — 단색 표지 · 돋움체 · 연도 20pt / 제목 39pt / 기관명 25pt
+     우수보고서 표지처럼 굵은 선 + 가는 선의 기하학 프레임을 절제해 얹는다 */
   function coverSheet(state, ctx, scope) {
     var m = state.meta;
     var full = coverTitle(state, scope);
     var title = coverLabel(scope);
     return '<section class="ship rp-sheet rp-cover" data-page="' + ctx.page + '" data-sheet="cover" data-count="no" data-report-scope="' + scope +
       '" data-report-title="' + esc(full) + '" aria-label="' + esc(full) + '">' +
+      '<div class="rp-cover-band"></div><div class="rp-cover-thin"></div>' +
       '<div class="rp-cover-year">' + esc(m.evalYear) + '</div>' +
+      '<div class="rp-cover-rule"></div>' +
       '<div class="rp-cover-title">' + esc(title) + '</div>' +
+      '<div class="rp-cover-rule thin"></div>' +
       '<div class="rp-cover-date">제출일 : ' + esc(m.submitDate || yearPair(state).evalY + '.    .    .') + '</div>' +
       '<div class="rp-cover-org">' + esc(m.orgName) + '</div>' +
+      '<div class="rp-cover-latin">INSTITUTE OF KOREAN CONFUCIAN CULTURE</div>' +
       '</section>';
   }
 
@@ -2959,6 +3092,7 @@ var Engine = (function () {
     var ceo = String(m.ceo || '').trim();
     return '<section class="ship rp-sheet rp-inner-cover" data-page="' + ctx.page + '" data-sheet="inner-cover" data-count="no" data-report-scope="' + scope + '">' +
       '<div class="rp-ic-year">' + esc(m.evalYear) + '</div>' +
+      '<div class="rp-ic-rule"></div>' +
       '<div class="rp-ic-title">' + esc(title) + '</div>' +
       '<div class="rp-ic-confirm">본 보고서는 ' + esc(y.evalY) + '년도 공공기관 경영평가 편람에 따라 ' + esc(y.perfY) +
       '년 실적을 정확하게 작성하였으며, 보고서에는 사실과 다른 내용이나 고의적인 오류가 포함되지 아니하였음을 확인합니다.</div>' +
@@ -2969,7 +3103,7 @@ var Engine = (function () {
   function tocSheet(state, ctx, toc, opts) {
     opts = opts || {};
     var h = '<section class="ship rp-sheet rp-toc" data-page="' + ctx.page + '" data-sheet="toc" data-count="yes">';
-    h += '<div class="rp-toc-head"><span class="rp-toc-big">목 차</span></div>';
+    h += '<div class="rp-toc-head"><span class="rp-toc-kicker">CONTENTS</span><span class="rp-toc-big">목 차</span></div>';
     h += '<div class="rp-toc-list">';
     for (var i = 0; i < toc.length; i++) {
       var t = toc[i];
@@ -2989,12 +3123,42 @@ var Engine = (function () {
   }
 
   /* 기관 보고서 전용 — 경영관리·경영성과 총괄 요약 (기관장 점수는 넣지 않는다) */
+  /* 요약 쪽 도식 — 우수보고서의 '전략 → 과제 → 성과' 연계 화살표를 지표체계 흐름으로 옮겼다 */
+  function flowBand(nodes) {
+    var h = '<div class="rp-flow">';
+    for (var i = 0; i < nodes.length; i++) {
+      if (i) h += '<span class="rp-flow-arrow">▶</span>';
+      var n = nodes[i];
+      h += '<div class="rp-flow-node' + (n.accent ? ' accent' : '') + '"><span class="rp-flow-k">' + esc(n.k) + '</span><b>' + esc(n.title) + '</b>' +
+        (n.sub ? '<small>' + esc(n.sub) + '</small>' : '') + '</div>';
+    }
+    return h + '</div>';
+  }
+  function orgFlow() {
+    var nodes = [];
+    ['mgmt', 'perf'].forEach(function (pid) {
+      var p = DATA.partById(pid);
+      if (!p) return;
+      var gs = DATA.groupsOfPart(pid), nInd = 0;
+      gs.forEach(function (g) { nInd += DATA.indicatorsOfGroup(g.id).length; });
+      nodes.push({ k: p.no + ' ' + p.title, title: '중분류 ' + gs.length + '개 · 지표 ' + nInd + '개', sub: '배점 ' + fmtPts(p.points) + '점' });
+    });
+    nodes.push({ k: '합계', title: '기관 경영평가', sub: '100점 만점', accent: true });
+    return flowBand(nodes);
+  }
+  function execFlow() {
+    var nodes = DATA.groupsOfPart('exec').map(function (g) {
+      return { k: g.no + '. ' + DATA.groupNoLabel(g), title: String(g.title).replace(/\(.*/, '').trim(), sub: fmtPts(g.points) + '점' };
+    });
+    return flowBand(nodes);
+  }
   function summarySheet(state, tot, ctx, opts) {
     opts = opts || {};
     var inc = !!opts.includeQualScore;
     var h = '<section class="ship rp-sheet" data-page="' + ctx.page + '" data-sheet="summary" data-count="no" data-report-scope="org">';
     h += '<div class="rp-runhead"><span>경영실적 총괄 요약</span><span class="rp-runhead-org">한국유교문화진흥원</span></div>';
     h += '<div class="rp-chapter"><span class="rp-ch1">Ⅰ</span><span class="rp-ch-title">경영실적 총괄 요약</span></div>';
+    h += orgFlow();
     h += '<table class="rp-tb rp-sum"><thead><tr><th style="width:22%">구분</th><th style="width:9%">' + (inc ? '배점' : '배점(정량)') + '</th><th style="width:10%">' + (inc ? '예상점수' : '정량 예상점수') + '</th><th style="width:28%">달성률</th><th>비고</th></tr></thead><tbody>';
     var parts = ['mgmt', 'perf'];
     for (var p = 0; p < parts.length; p++) {
@@ -3148,20 +3312,32 @@ var Engine = (function () {
   }
 
   function partSheet(part, ctx) {
+    var gs = DATA.groupsOfPart(part.id);
+    var nInd = 0;
+    for (var i = 0; i < gs.length; i++) nInd += DATA.indicatorsOfGroup(gs[i].id).length;
     return '<section class="ship rp-sheet rp-part-div" data-page="' + ctx.page + '" data-sheet="part" data-count="no">' +
+      '<div class="rp-part-inner">' +
+      '<div class="rp-part-kicker">PART</div>' +
       '<div class="rp-part-num">' + esc(part.no) + '</div>' +
       '<div class="rp-part-title">' + esc(part.title) + '</div>' +
       '<div class="rp-part-line"></div>' +
+      '<div class="rp-part-meta">' + (gs.length ? '중분류 ' + gs.length + '개 · 지표 ' + nInd + '개' : '') +
+      (part.points !== undefined && part.points !== null ? (gs.length ? ' · ' : '') + '배점 ' + fmtPts(part.points) + '점' : '') + '</div>' +
+      '</div>' +
       '<div class="rp-pageno">' + ctx.page + '</div></section>';
   }
 
   /* 중분류 간지 — 지침 116쪽: 간지는 컬러 일반용지, 별도 디자인 금지 */
   function groupSheet(group, indicators, ctx) {
     var h = '<section class="ship rp-sheet rp-group-div" data-page="' + ctx.page + '" data-sheet="group" data-count="no">';
+    h += '<div class="rp-group-inner">';
+    h += '<div class="rp-group-kicker">중분류</div>';
     h += '<div class="rp-group-no">' + esc(DATA.groupNoLabel(group)) + '</div>';
     h += '<div class="rp-group-title">' + esc(group.title) + '</div>';
+    h += '<div class="rp-group-line"></div>';
     h += '<div class="rp-group-meta">지표 ' + indicators.length + '개' +
       (group.points !== undefined && group.points !== null ? ' · 배점 ' + fmtPts(group.points) + '점' : '') + '</div>';
+    h += '</div>';
     h += '<div class="rp-pageno">' + ctx.page + '</div></section>';
     return h;
   }
@@ -3199,6 +3375,7 @@ var Engine = (function () {
     var h = '<section class="ship rp-sheet" data-page="' + ctx.page + '" data-sheet="exec-overview" data-count="no" data-report-scope="ceo">';
     h += '<div class="rp-runhead"><span>기관장 경영성과 요약</span><span class="rp-runhead-org">한국유교문화진흥원</span></div>';
     h += '<div class="rp-chapter"><span class="rp-ch1">Ⅰ</span><span class="rp-ch-title">기관장 경영성과 요약</span></div>';
+    h += execFlow();
     h += '<table class="rp-tb rp-sum"><thead><tr><th style="width:28%">평가항목</th><th style="width:11%">' + (inc ? '배점' : '배점(정량)') + '</th><th style="width:12%">' + (inc ? '예상점수' : '정량 예상점수') + '</th><th style="width:30%">달성률</th><th>비고</th></tr></thead><tbody>';
     var gs = DATA.groupsOfPart('exec');
     for (var i = 0; i < gs.length; i++) {
@@ -3421,18 +3598,22 @@ var Engine = (function () {
     var tp = typography(state);
     var tpAttr = typographyStyle(state, tp);
     var tpTag = typographyIsStandard(tp) ? '' : ' <b class="rp-sub">🔤 글자 ' + tp.bodyPt + '/' + tp.tablePt + 'pt · ' + esc(tp.headFont) + '/' + esc(tp.bodyFont) + '</b>';
+    /* 디자인 모드 — 기본(내부보고용)은 컬러, 제출용은 무채색(흑백)으로 즉시 전환된다 */
+    var design = opts.includeQualScore ? 'color' : 'mono';
+    var designTag = '<b class="rp-dmode ' + design + '">' + (design === 'color' ? '컬러 디자인' : '흑백 제출용') + '</b>';
     var pageTag = '<span class="rp-pagecnt">전체 <b>' + st.total + '</b>쪽 · 분량 <b>' + st.counted + '</b> / ' + st.limit + '쪽' +
       (st.over ? ' <b>(' + st.over + '쪽 초과 · △' + st.deduction.toFixed(1) + '점)</b>' : ' <b>(제한 내)</b>') + '</span>';
     if (opts.standalone) {
       return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<title>' + esc(title) + '</title><style>' + (opts.css || '') + '</style></head>' +
-        '<body class="rp-standalone" data-report-scope="' + scope + '"><div class="rp-toolbar noprint"><span>' + esc(full) +
+        '<body class="rp-standalone" data-report-scope="' + scope + '" data-design="' + design + '"><div class="rp-toolbar noprint"><span>' + esc(full) +
         (opts.includeQualScore ? ' <b class="rp-int">내부보고용 · 정성 예상득점 포함</b>' : ' <b class="rp-sub">제출용 · 정량 점수만</b>') +
+        designTag +
         (opts.compact ? ' <b class="rp-sub">1쪽 통합</b>' : '') + tpTag + '</span>' + pageTag +
         '<button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button></div>' +
-        '<div class="rp-doc" data-report-scope="' + scope + '"' + tpAttr + '>' + body + '</div></body></html>';
+        '<div class="rp-doc" data-report-scope="' + scope + '" data-design="' + design + '"' + tpAttr + '>' + body + '</div></body></html>';
     }
-    return '<div class="rp-doc" data-report-scope="' + scope + '"' + tpAttr + '>' + body + '</div>';
+    return '<div class="rp-doc" data-report-scope="' + scope + '" data-design="' + design + '"' + tpAttr + '>' + body + '</div>';
   }
 
   function buildOrgReportHtml(state, opts) {
@@ -3634,6 +3815,7 @@ var Engine = (function () {
         submitDate: '2027. 3. 31.', tel: '041-980-3500', addr: '충청남도 논산시 노성면 종학길 10',
         homepage: 'www.ikcc.or.kr', jeongwon: '38', hyeonwon: '36', budget: '102.0억 원',
         ceo: '', contact: '',
+        includeQualScore: true,   /* 기본 = 내부보고용(컬러 디자인 + 정성 예상득점) */
         intro: { org: '', biz: '', glossary: '' },
         typography: standardTypo()
       },
@@ -5228,6 +5410,15 @@ var HWPX = (function () {
     return null;
   }
   function childTextByCls(node, cls) { return clean(nodeText(childByCls(node, cls))); }
+  function findTextByCls(node, cls) {
+    var s = childTextByCls(node, cls);
+    if (s) return s;
+    for (var i = 0; i < node.children.length; i++) {
+      var r = findTextByCls(node.children[i], cls);
+      if (r) return r;
+    }
+    return '';
+  }
   function findAll(node, tag, out) {
     out = out || [];
     for (var i = 0; i < node.children.length; i++) {
@@ -5249,9 +5440,18 @@ var HWPX = (function () {
   }
 
   function tableBlock(node) {
-    var trs = findAll(node, 'tr'), rows = [], maxCols = 1;
-    for (var i = 0; i < trs.length; i++) {
-      var tr = trs[i], cells = [], col = 0;
+    var trs = [], rows = [], rowCls = [], maxCols = 1;
+    (function collect(n, inHead) {
+      for (var i = 0; i < n.children.length; i++) {
+        var c = n.children[i];
+        if (c.tag === 'thead') collect(c, true);
+        else if (c.tag === 'tbody' || c.tag === 'tfoot') collect(c, false);
+        else if (c.tag === 'tr') trs.push({ node: c, thead: inHead });
+        else if (c.children && c.children.length) collect(c, inHead);
+      }
+    })(node, false);
+    for (var t = 0; t < trs.length; t++) {
+      var tr = trs[t].node, cells = [], col = 0;
       for (var j = 0; j < tr.children.length; j++) {
         var tc = tr.children[j];
         if (tc.tag !== 'td' && tc.tag !== 'th') continue;
@@ -5261,14 +5461,17 @@ var HWPX = (function () {
           text: clean(nodeText(tc, '\n')),
           span: span,
           head: tc.tag === 'th' || hasCls(tc, 'strong') || hasCls(tc, 'strong2'),
+          isTh: tc.tag === 'th',
+          thead: trs[t].thead,
+          align: hasCls(tc, 'num') ? 'right' : (hasCls(tc, 'c') ? 'center' : ''),
           col: col
         });
         col += span;
       }
       if (col > maxCols) maxCols = col;
-      if (cells.length) rows.push(cells);
+      if (cells.length) { rows.push(cells); rowCls.push(tr.cls || ''); }
     }
-    return { kind: 'table', rows: rows, cols: maxCols };
+    return { kind: 'table', rows: rows, cols: maxCols, rowCls: rowCls };
   }
 
   /* 짧은 요약 바(rp-brief) — 라벨/값 2행 표로 */
@@ -5278,10 +5481,10 @@ var HWPX = (function () {
     if (!cells.length) return null;
     var labels = [], vals = [];
     for (i = 0; i < cells.length; i++) {
-      labels.push({ text: clean(nodeText(childByCls(cells[i], 'rp-brief-k'))), span: 1, head: true, col: i });
+      labels.push({ text: clean(nodeText(childByCls(cells[i], 'rp-brief-k'))), span: 1, head: true, isTh: true, col: i });
       vals.push({ text: clean(nodeText(childByCls(cells[i], 'rp-brief-v'))), span: 1, head: false, col: i });
     }
-    return { kind: 'table', rows: [labels, vals], cols: cells.length, small: true };
+    return { kind: 'table', rows: [labels, vals], cols: cells.length, small: true, rowCls: ['', ''] };
   }
 
   /* KPI 상자 묶음 → 2행 표 */
@@ -5291,17 +5494,19 @@ var HWPX = (function () {
     if (!boxes.length) return null;
     var labels = [], vals = [];
     for (i = 0; i < boxes.length; i++) {
-      labels.push({ text: clean(nodeText(childByCls(boxes[i], 'rp-kpi-t'))), span: 1, head: true, col: i });
+      labels.push({ text: clean(nodeText(childByCls(boxes[i], 'rp-kpi-t'))), span: 1, head: true, isTh: true, col: i });
       vals.push({ text: clean(nodeText(childByCls(boxes[i], 'rp-kpi-v'))), span: 1, head: false, col: i });
     }
-    return { kind: 'table', rows: [labels, vals], cols: boxes.length, small: true };
+    return { kind: 'table', rows: [labels, vals], cols: boxes.length, small: true, rowCls: ['', ''] };
   }
 
   var BLOCK_BY_CLASS = [
     ['rp-cover-year', 'cover-year'], ['rp-cover-title', 'cover-title'], ['rp-cover-date', 'cover-date'], ['rp-cover-org', 'cover-org'],
+    ['rp-cover-latin', 'cover-latin'],
     ['rp-ic-year', 'ic-year'], ['rp-ic-title', 'ic-title'], ['rp-ic-confirm', 'body'], ['rp-ic-sign', 'body'],
     ['rp-toc-big', 'toc-title'],
-    ['rp-part-title', 'h1-big'], ['rp-part-num', 'h1-big'], ['rp-group-title', 'h1-group'], ['rp-group-meta', 'body'], ['rp-group-no', 'h2'],
+    ['rp-part-num', 'part-num'], ['rp-part-title', 'part-title'], ['rp-part-meta', 'part-meta'],
+    ['rp-group-no', 'group-no'], ['rp-group-title', 'group-title'], ['rp-group-meta', 'group-meta'],
     ['rp-sec-title', 'h2'], ['rp-sub', 'h3'], ['rp-sp-name', 'h3'], ['rp-sp-head', 'h3'],
     ['rp-ch-title', 'h1'], ['rp-ch1', 'h1'],
     ['rp-box', 'body-box'], ['rp-li', 'bullet'], ['rp-li2', 'bullet2'],
@@ -5320,6 +5525,38 @@ var HWPX = (function () {
       if (hasCls(c, 'rp-toolbar')) continue;
 
       if (isTable(c)) { out.push(tableBlock(c)); continue; }
+      if (hasCls(c, 'rp-indhead')) {
+        var ihCode = findTextByCls(c, 'rp-indhead-code'), ihName = findTextByCls(c, 'rp-indhead-name');
+        var tags = [];
+        (function collectTags(n) {
+          for (var q = 0; q < n.children.length; q++) {
+            var ch = n.children[q];
+            if (hasCls(ch, 'rp-tag')) tags.push(clean(nodeText(ch)));
+            else if (ch.children && ch.children.length) collectTags(ch);
+          }
+        })(c);
+        out.push({ kind: 'table', cols: 4, small: true, rowCls: [''], rows: [[
+          { text: (ihCode ? ihCode + '  ' : '') + ihName, span: 3, head: true, thead: true, isTh: true, align: '', col: 0 },
+          { text: tags.join(' · '), span: 1, head: true, thead: true, isTh: true, align: 'center', col: 3 }
+        ]] });
+        continue;
+      }
+      if (hasCls(c, 'rp-flow')) {
+        var fparts = [];
+        for (var fq = 0; fq < c.children.length; fq++) {
+          var fn = c.children[fq];
+          if (hasCls(fn, 'rp-flow-node')) {
+            var fk = childTextByCls(fn, 'rp-flow-k'), fb = childTextByCls(fn, 'b'), fs = childTextByCls(fn, 'small');
+            fparts.push(clean(fk + ' ' + fb + (fs ? ' (' + fs + ')' : '')));
+          }
+        }
+        if (fparts.length) out.push({ kind: 'note', text: fparts.join('  ▶  ') });
+        continue;
+      }
+      if (hasCls(c, 'rp-cover-band')) { out.push({ kind: 'rule', h: 620 }); continue; }
+      if (hasCls(c, 'rp-cover-thin')) { out.push({ kind: 'rule', h: 70 }); continue; }
+      if (hasCls(c, 'rp-cover-rule') || hasCls(c, 'rp-ic-rule') || hasCls(c, 'rp-part-line') || hasCls(c, 'rp-group-line')) continue;
+      if (hasCls(c, 'rp-toc-kicker') || hasCls(c, 'rp-part-kicker') || hasCls(c, 'rp-group-kicker')) continue;
       if (hasCls(c, 'rp-brief')) { var b = briefBlock(c); if (b) out.push(b); continue; }
       if (hasCls(c, 'rp-kpi')) { var kb = kpiBlock(c); if (kb) out.push(kb); continue; }
       if (hasCls(c, 'rp-kpi-box')) {
@@ -5352,7 +5589,7 @@ var HWPX = (function () {
       if (mapped === 'body-box') {
         var lis = [];
         for (var q = 0; q < c.children.length; q++) if (hasCls(c.children[q], 'rp-li') || hasCls(c.children[q], 'rp-li2')) lis.push(c.children[q]);
-        if (lis.length) { for (var q2 = 0; q2 < lis.length; q2++) walk(lis[q2], out); }
+        if (lis.length) { for (var q2 = 0; q2 < lis.length; q2++) walk({ children: [lis[q2]] }, out); }
         else { var bt = clean(nodeText(c)); if (bt) out.push({ kind: 'body', text: bt }); }
         continue;
       }
@@ -5414,8 +5651,6 @@ var HWPX = (function () {
     for (i = 0; i < body.children.length; i++) {
       var sec = body.children[i];
       if (sec.tag === 'section' && hasCls(sec, 'ship')) {
-        /* 장식용 간지(부문·중분류 첫 장)는 한글 파일에서 빈 쪽이 되므로 건너뛴다 */
-        if (/data-sheet="(?:part|group)"/.test(sec.attrs || '')) continue;
         cur = { blocks: [] };
         pages.push(cur);
         walk(sec, cur.blocks);
@@ -5447,40 +5682,15 @@ var HWPX = (function () {
     'xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"';
   var HWPUNIT_PER_MM = 283.465;
 
-  /* 지표별 글자 크기(1/100 pt) — meta.typography 그대로 */
-  function charSpecs(t) {
-    var pt = function (v) { return Math.max(100, Math.round(Number(v) * 100)); };
-    return {
-      body: pt(t.bodyPt), bodyB: pt(t.bodyPt),
-      table: pt(t.tablePt), tableB: pt(t.tablePt),
-      h1: pt(t.h1Pt), h2: pt(t.h2Pt), h3: pt(t.h3Pt),
-      cover: pt(t.coverTitlePt), coverYear: pt(Math.round(t.coverTitlePt * 0.51 * 10) / 10),
-      coverOrg: pt(Math.round(t.coverTitlePt * 0.64 * 10) / 10),
-      cap: pt(t.captionPt)
-    };
-  }
-  /* charPr id 순서 — 0 body, 1 bodyB, 2 table, 3 tableB, 4 h1, 5 h2, 6 h3, 7 cover, 8 coverYear, 9 coverOrg, 10 cap */
-  var CHAR_ORDER = ['body', 'bodyB', 'table', 'tableB', 'h1', 'h2', 'h3', 'cover', 'coverYear', 'coverOrg', 'cap'];
-  var CHAR_ID = {};
-  CHAR_ORDER.forEach(function (k, i) { CHAR_ID[k] = i; });
-  var CHAR_BOLD = { bodyB: 1, tableB: 1, h1: 1, h2: 1, h3: 1, cover: 1, coverOrg: 1 };
-  /* 제목·표지 글자체(headFont) vs 본문 글자체(bodyFont) */
-  var CHAR_HEAD = { h1: 1, h2: 1, h3: 1, cover: 1, coverYear: 1, coverOrg: 1 };
-
-  function charPrXml(id, key, sizes, headFontId, bodyFontId) {
-    var fid = CHAR_HEAD[key] ? headFontId : bodyFontId;
-    var fr = 'hangul="' + fid + '" latin="' + fid + '" hanja="' + fid + '" japanese="' + fid + '" other="' + fid + '" symbol="' + fid + '" user="' + fid + '"';
-    var r = 'hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"';
-    var z = 'hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"';
-    return '<hh:charPr id="' + id + '" height="' + sizes[key] + '" textColor="#000000" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="1">' +
-      '<hh:fontRef ' + fr + '/><hh:ratio ' + r + '/><hh:spacing ' + z + '/><hh:relSz ' + r + '/><hh:offset ' + z + '/>' +
-      (CHAR_BOLD[key] ? '<hh:bold/>' : '') +
-      '<hh:underline type="NONE" shape="SOLID" color="#000000"/><hh:strikeout shape="NONE" color="#000000"/>' +
-      '<hh:outline type="NONE"/><hh:shadow type="NONE" color="#000000" offsetX="0" offsetY="0"/></hh:charPr>';
-  }
-
-  /* paraPr id — 0 본문, 1 가운데, 2 h1, 3 h2, 4 h3, 5 개조식, 6 표셀, 7 표머리, 8 캡션, 9 표지제목, 10 목차제목 */
-  var PARA = { body: 0, center: 1, h1: 2, h2: 3, h3: 4, bullet: 5, cell: 6, cellHead: 7, cap: 8, cover: 9, toc: 10 };
+  /* paraPr id — 0 본문, 1 가운데, 2 h1, 3 h2, 4 h3, 5 개조식, 6 표셀, 7 표머리, 8 캡션, 9 표지제목, 10 목차제목,
+     11 표지 괘선, 12 표지 연도, 13 표지 제목, 14 표지 제출일, 15 표지 기관명, 16 표지 영문명,
+     17 간지 상단 여백, 18 간지 번호, 19 간지 제목, 20 간지 메타, 21 간지 괘선, 22 표 셀 오른쪽, 23 표 셀 가운데 */
+  var PARA = {
+    body: 0, center: 1, h1: 2, h2: 3, h3: 4, bullet: 5, cell: 6, cellHead: 7, cap: 8, cover: 9, toc: 10,
+    coverRule: 11, coverYear: 12, coverTitle: 13, coverDate: 14, coverOrg: 15, coverLatin: 16,
+    partTop: 17, partNum: 18, partTitle: 19, partMeta: 20, partRule: 21, cellRight: 22, cellCenter: 23,
+    icConfirm: 24, icSign: 25
+  };
   var PARA_SPEC = [
     { align: 'JUSTIFY', ls: 150, prev: 0, next: 0, keep: 0, intent: 0, left: 0 },
     { align: 'CENTER', ls: 150, prev: 0, next: 0, keep: 0, intent: 0, left: 0 },
@@ -5492,7 +5702,22 @@ var HWPX = (function () {
     { align: 'CENTER', ls: 130, prev: 0, next: 0, keep: 0, intent: 0, left: 0 },
     { align: 'LEFT', ls: 130, prev: 100, next: 0, keep: 0, intent: 0, left: 0 },
     { align: 'CENTER', ls: 140, prev: 2400, next: 1200, keep: 0, intent: 0, left: 0 },
-    { align: 'CENTER', ls: 150, prev: 0, next: 800, keep: 1, intent: 0, left: 0 }
+    { align: 'CENTER', ls: 150, prev: 0, next: 800, keep: 1, intent: 0, left: 0 },
+    { align: 'CENTER', ls: 100, prev: 0, next: 0, keep: 0, intent: 0, left: 0 },      /* 11 표지 괘선 */
+    { align: 'CENTER', ls: 120, prev: 6400, next: 0, keep: 0, intent: 0, left: 0 },   /* 12 표지 연도 */
+    { align: 'CENTER', ls: 130, prev: 1100, next: 0, keep: 0, intent: 0, left: 0 },   /* 13 표지 제목 */
+    { align: 'CENTER', ls: 140, prev: 6200, next: 0, keep: 0, intent: 0, left: 0 },   /* 14 표지 제출일 */
+    { align: 'CENTER', ls: 140, prev: 14000, next: 0, keep: 0, intent: 0, left: 0 },  /* 15 표지 기관명 */
+    { align: 'CENTER', ls: 120, prev: 150, next: 0, keep: 0, intent: 0, left: 0 },    /* 16 표지 영문명 */
+    { align: 'CENTER', ls: 120, prev: 18000, next: 0, keep: 0, intent: 0, left: 0 },  /* 17 간지 상단 */
+    { align: 'CENTER', ls: 110, prev: 500, next: 300, keep: 0, intent: 0, left: 0 },  /* 18 간지 번호 */
+    { align: 'CENTER', ls: 130, prev: 900, next: 0, keep: 0, intent: 0, left: 0 },    /* 19 간지 제목 */
+    { align: 'CENTER', ls: 140, prev: 1000, next: 0, keep: 0, intent: 0, left: 0 },   /* 20 간지 메타 */
+    { align: 'CENTER', ls: 100, prev: 300, next: 300, keep: 0, intent: 0, left: 0 },  /* 21 간지 괘선 */
+    { align: 'RIGHT', ls: 130, prev: 0, next: 0, keep: 0, intent: 0, left: 0 },       /* 22 표 셀 오른쪽 */
+    { align: 'CENTER', ls: 130, prev: 0, next: 0, keep: 0, intent: 0, left: 0 },       /* 23 표 셀 가운데 */
+    { align: 'JUSTIFY', ls: 160, prev: 3200, next: 0, keep: 0, intent: 0, left: 0 },   /* 24 속표지 확인문 */
+    { align: 'CENTER', ls: 140, prev: 1800, next: 0, keep: 0, intent: 0, left: 0 }     /* 25 속표지 확인자 */
   ];
   function paraPrXml(id, s) {
     var margin = '<hh:margin><hc:intent value="' + s.intent + '" unit="HWPUNIT"/><hc:left value="' + s.left + '" unit="HWPUNIT"/>' +
@@ -5506,8 +5731,99 @@ var HWPX = (function () {
       '<hh:border borderFillIDRef="1" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>';
   }
 
-  function headerXml(t, fontList) {
-    var sizes = charSpecs(t), i;
+  /* 지표별 글자 크기(1/100 pt) — meta.typography 그대로 */
+  function charSpecs(t) {
+    var pt = function (v) { return Math.max(100, Math.round(Number(v) * 100)); };
+    return {
+      body: pt(t.bodyPt), bodyB: pt(t.bodyPt),
+      table: pt(t.tablePt), tableB: pt(t.tablePt),
+      h1: pt(t.h1Pt), h2: pt(t.h2Pt), h3: pt(t.h3Pt),
+      cover: pt(t.coverTitlePt), coverYear: pt(Math.round(t.coverTitlePt * 0.51 * 10) / 10),
+      coverOrg: pt(Math.round(t.coverTitlePt * 0.64 * 10) / 10),
+      cap: pt(t.captionPt),
+      partNum: pt(Math.round(t.h1Pt * 2.2 * 10) / 10),
+      partTitle: pt(Math.round(t.h1Pt * 1.75 * 10) / 10),
+      rule: 100,
+      gap: 2400
+    };
+  }
+  /* charPr id 순서 — 0 body, 1 bodyB, 2 table, 3 tableB, 4 h1, 5 h2, 6 h3, 7 cover, 8 coverYear, 9 coverOrg, 10 cap,
+     11 partNum, 12 partTitle, 13 tableW(흰 글씨 표 머리), 14 tableN(딥네이비 글씨 행머리), 15 rule(괘선용 1pt), 16 gap(간지 여백) */
+  var CHAR_ORDER = ['body', 'bodyB', 'table', 'tableB', 'h1', 'h2', 'h3', 'cover', 'coverYear', 'coverOrg', 'cap', 'partNum', 'partTitle', 'tableW', 'tableN', 'rule', 'gap'];
+  var CHAR_ID = {};
+  CHAR_ORDER.forEach(function (k, i) { CHAR_ID[k] = i; });
+  var CHAR_BOLD = { bodyB: 1, tableB: 1, tableW: 1, tableN: 1, h1: 1, h2: 1, h3: 1, cover: 1, coverOrg: 1, partNum: 1, partTitle: 1 };
+  /* 제목·표지 글자체(headFont) vs 본문 글자체(bodyFont) */
+  var CHAR_HEAD = { h1: 1, h2: 1, h3: 1, cover: 1, coverYear: 1, coverOrg: 1, partNum: 1, partTitle: 1 };
+
+  /* 디자인 팔레트 — 컬러(기본·내부보고용) / 흑백(제출용) */
+  var HW_PAL = {
+    color: {
+      isColor: true, grid: '#7F94A9', theadBg: '#1D4269', theadFg: '#FFFFFF', totalBg: '#DCE9F5',
+      softBg: '#F1F6FB', navy: '#173A63', deep: '#0F2A4A', band: '#173A63', white: '#FFFFFF'
+    },
+    mono: {
+      isColor: false, grid: '#000000', theadBg: '#E6E6E6', theadFg: '#000000', totalBg: '#E2E2E2',
+      softBg: '#E6E6E6', navy: '#111111', deep: '#111111', band: '#111111', white: '#FFFFFF'
+    }
+  };
+  function hwPal(design) { return design === 'mono' ? HW_PAL.mono : HW_PAL.color; }
+
+  /* 글자 색 — 컬러 모드에서 제목·표 머리는 딥 네이비/흰색, 흑백 모드는 전부 검정 */
+  function charTextColor(key, pal) {
+    if (key === 'tableW') return '#FFFFFF';
+    if (key === 'tableN') return pal.isColor ? pal.navy : '#000000';
+    if (!pal.isColor) return '#000000';
+    if (key === 'cover' || key === 'h1' || key === 'h2' || key === 'h3' || key === 'partTitle') return pal.deep;
+    if (key === 'coverYear' || key === 'coverOrg' || key === 'partNum') return pal.navy;
+    return '#000000';
+  }
+
+  function charPrXml(id, key, sizes, headFontId, bodyFontId, pal) {
+    var fid = CHAR_HEAD[key] ? headFontId : bodyFontId;
+    var fr = 'hangul="' + fid + '" latin="' + fid + '" hanja="' + fid + '" japanese="' + fid + '" other="' + fid + '" symbol="' + fid + '" user="' + fid + '"';
+    var r = 'hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"';
+    var z = 'hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"';
+    return '<hh:charPr id="' + id + '" height="' + sizes[key] + '" textColor="' + charTextColor(key, pal) + '" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="1">' +
+      '<hh:fontRef ' + fr + '/><hh:ratio ' + r + '/><hh:spacing ' + z + '/><hh:relSz ' + r + '/><hh:offset ' + z + '/>' +
+      (CHAR_BOLD[key] ? '<hh:bold/>' : '') +
+      '<hh:underline type="NONE" shape="SOLID" color="#000000"/><hh:strikeout shape="NONE" color="#000000"/>' +
+      '<hh:outline type="NONE"/><hh:shadow type="NONE" color="#000000" offsetX="0" offsetY="0"/></hh:charPr>';
+  }
+
+  /* borderFill — 표 격자선·머리 바탕·강조행·굵은 괘선(컬러/흑백 대우) */
+  function hwBorderFillXml(id, spec) {
+    function b(side) {
+      var s = spec[side];
+      if (!s) return '<hh:' + side + 'Border type="NONE" width="0.1 mm" color="#000000"/>';
+      return '<hh:' + side + 'Border type="SOLID" width="' + s[0] + '" color="' + s[1] + '"/>';
+    }
+    var fill = spec.fill ? '<hc:fillBrush><hc:winBrush faceColor="' + spec.fill + '" hatchColor="#000000" alpha="0"/></hc:fillBrush>' : '';
+    return '<hh:borderFill id="' + id + '" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0">' +
+      '<hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/>' +
+      b('left') + b('right') + b('top') + b('bottom') +
+      '<hh:diagonal type="NONE" width="0.1 mm" color="#000000"/>' + fill + '</hh:borderFill>';
+  }
+  function hwBorderFills(pal) {
+    var g = ['0.12 mm', pal.grid], gv = ['0.12 mm', pal.grid], th = ['0.4 mm', pal.isColor ? pal.navy : '#000000'];
+    var fills = [
+      { id: 1 },                                                                       /* 없음 */
+      { id: 2, left: g, right: g, top: g, bottom: g },                                 /* 보통 칸 */
+      { id: 3, left: g, right: g, top: th, bottom: g, fill: pal.theadBg },            /* 표 머리 행(위 굵은 선) */
+      { id: 4, left: g, right: g, top: g, bottom: g, fill: pal.totalBg },             /* 합계·강조 행 */
+      { id: 5, fill: pal.band },                                                       /* 딥 네이비 밴드(괘선용) */
+      { id: 6, left: g, right: g, top: g, bottom: g, fill: pal.softBg },              /* 행머리·라벨 칸 */
+      { id: 7, left: g, right: g, top: g, bottom: th },                                /* 표 마지막 행(아래 굵은 선) */
+      { id: 8, left: g, right: g, top: g, bottom: th, fill: pal.totalBg },            /* 강조 + 마지막 행 */
+      { id: 9, left: g, right: g, top: g, bottom: g, fill: pal.softBg }               /* (예약) */
+    ];
+    var out = '<hh:borderFills itemCnt="' + fills.length + '">';
+    fills.forEach(function (f) { out += hwBorderFillXml(f.id, f); });
+    return out + '</hh:borderFills>';
+  }
+
+  function headerXml(t, fontList, design) {
+    var sizes = charSpecs(t), i, pal = hwPal(design);
     var headId = 0, bodyId = fontList.length > 1 ? 1 : 0, out = [];
     out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
     out.push('<hh:head ' + NS + ' version="1.2" secCnt="1"><hh:beginNum page="1" footnote="1" endnote="1" pic="1" tbl="1" equation="1"/><hh:refList>');
@@ -5520,14 +5836,9 @@ var HWPX = (function () {
       out.push('</hh:fontface>');
     });
     out.push('</hh:fontfaces>');
-    out.push('<hh:borderFills itemCnt="2">' +
-      '<hh:borderFill id="1" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/>' +
-      '<hh:leftBorder type="NONE" width="0.1 mm" color="#000000"/><hh:rightBorder type="NONE" width="0.1 mm" color="#000000"/><hh:topBorder type="NONE" width="0.1 mm" color="#000000"/><hh:bottomBorder type="NONE" width="0.1 mm" color="#000000"/></hh:borderFill>' +
-      '<hh:borderFill id="2" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/>' +
-      '<hh:leftBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:rightBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:topBorder type="SOLID" width="0.12 mm" color="#000000"/><hh:bottomBorder type="SOLID" width="0.12 mm" color="#000000"/></hh:borderFill>' +
-      '</hh:borderFills>');
+    out.push(hwBorderFills(pal));
     out.push('<hh:charProperties itemCnt="' + CHAR_ORDER.length + '">');
-    for (i = 0; i < CHAR_ORDER.length; i++) out.push(charPrXml(i, CHAR_ORDER[i], sizes, headId, bodyId));
+    for (i = 0; i < CHAR_ORDER.length; i++) out.push(charPrXml(i, CHAR_ORDER[i], sizes, headId, bodyId, pal));
     out.push('</hh:charProperties>');
     out.push('<hh:tabProperties itemCnt="1"><hh:tabPr id="0" autoTabLeft="0" autoTabRight="0"/></hh:tabProperties>');
     out.push('<hh:paraProperties itemCnt="' + PARA_SPEC.length + '">');
@@ -5559,13 +5870,20 @@ var HWPX = (function () {
   }
 
   var BLOCK_STYLE = {
-    'cover-year': { char: 'coverYear', para: 'center' },
-    'cover-title': { char: 'cover', para: 'cover' },
-    'cover-date': { char: 'body', para: 'center' },
-    'cover-org': { char: 'coverOrg', para: 'center' },
-    'ic-year': { char: 'h3', para: 'center' },
-    'ic-title': { char: 'cover', para: 'cover' },
+    'cover-year': { char: 'coverYear', para: 'coverYear' },
+    'cover-title': { char: 'cover', para: 'coverTitle' },
+    'cover-date': { char: 'body', para: 'coverDate' },
+    'cover-org': { char: 'coverOrg', para: 'coverOrg' },
+    'cover-latin': { char: 'cap', para: 'coverLatin' },
+    'ic-year': { char: 'coverYear', para: 'coverYear' },
+    'ic-title': { char: 'cover', para: 'coverTitle' },
     'toc-title': { char: 'h1', para: 'toc' },
+    'part-num': { char: 'partNum', para: 'partNum' },
+    'part-title': { char: 'partTitle', para: 'partTitle' },
+    'part-meta': { char: 'body', para: 'partMeta' },
+    'group-no': { char: 'partNum', para: 'partNum' },
+    'group-title': { char: 'partTitle', para: 'partTitle' },
+    'group-meta': { char: 'body', para: 'partMeta' },
     'h1-big': { char: 'h1', para: 'cover' },
     'h1-group': { char: 'h1', para: 'toc' },
     'h1': { char: 'h1', para: 'h1' },
@@ -5579,9 +5897,12 @@ var HWPX = (function () {
     'figure': { char: 'cap', para: 'cap' },
     'photos': { char: 'cap', para: 'cap' }
   };
+  /* 표 행 강조 — HTML 클래스(rp-sum-part 등)를 그대로 옮긴다 */
+  var ROW_ACCENT_RE = /total|rp-sum-part|rp-sum-total|rp-sum-grand|rp-ow-part|rp-sum-group/;
 
-  function sectionXml(pages, t) {
+  function sectionXml(pages, t, design) {
     var out = [], pid = 0, tblId = 0, first = true;
+    var pal = hwPal(design);
     out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
     out.push('<hs:sec ' + NS + '>');
 
@@ -5606,24 +5927,58 @@ var HWPX = (function () {
       return xml;
     }
 
-    function cellPara(text, head) {
+    function cellPara(text, charKey, paraKey) {
       var lines = String(text || '').split('\n').filter(function (x, i, a) { return x || a.length === 1; });
       if (!lines.length) lines = [''];
       var xml = '';
       for (var i = 0; i < lines.length; i++) {
-        xml += '<hp:p id="' + (pid++) + '" paraPrIDRef="' + (head ? PARA.cellHead : PARA.cell) + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">' +
-          '<hp:run charPrIDRef="' + CHAR_ID[head ? 'tableB' : 'table'] + '"><hp:t xml:space="preserve">' + xesc(lines[i]) + '</hp:t></hp:run></hp:p>';
+        xml += '<hp:p id="' + (pid++) + '" paraPrIDRef="' + PARA[paraKey] + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">' +
+          '<hp:run charPrIDRef="' + CHAR_ID[charKey] + '"><hp:t xml:space="preserve">' + xesc(lines[i]) + '</hp:t></hp:run></hp:p>';
       }
       return xml;
+    }
+
+    /* 간지_상단_여백 — 페이지 첫머리에서는 문단 앞 여백(prev)이 무시되므로 빈 문단으로 띄운다 */
+    function spacerXml(count, pageBreak, secPr) {
+      var x = '';
+      for (var i = 0; i < count; i++) {
+        x += '<hp:p id="' + (pid++) + '" paraPrIDRef="' + PARA.cap + '" styleIDRef="0" pageBreak="' + (i === 0 && pageBreak ? '1' : '0') + '" columnBreak="0" merged="0">' +
+          (i === 0 && secPr ? '<hp:run charPrIDRef="' + CHAR_ID.gap + '">' + secPrXml() + '</hp:run>' : '') +
+          '<hp:run charPrIDRef="' + CHAR_ID.gap + '"><hp:t xml:space="preserve"></hp:t></hp:run></hp:p>';
+      }
+      return x;
+    }
+
+    /* 괘선·밴드 — 1행 1열 표를 색(딥네이비) 음영만으로 그린다 */
+    function ruleXml(block, pageBreak, secPr) {
+      var hgt = block.h || 70;
+      return '<hp:p id="' + (pid++) + '" paraPrIDRef="' + PARA.coverRule + '" styleIDRef="0" pageBreak="' + (pageBreak ? '1' : '0') + '" columnBreak="0" merged="0">' +
+        '<hp:run charPrIDRef="' + CHAR_ID.body + '">' +
+        (secPr ? secPrXml() : '') +
+        '<hp:tbl id="' + (++tblId) + '" zOrder="0" numberingType="NONE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="0" rowCnt="1" colCnt="1" cellSpacing="0" borderFillIDRef="5" noAdjust="0">' +
+        '<hp:sz width="' + TEXT_W + '" widthRelTo="ABSOLUTE" height="' + hgt + '" heightRelTo="ABSOLUTE" protect="0"/>' +
+        '<hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="0" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/>' +
+        '<hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="0" right="0" top="0" bottom="0"/>' +
+        '<hp:tr><hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="5">' +
+        '<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">' +
+        '<hp:p id="' + (pid++) + '" paraPrIDRef="' + PARA.coverRule + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">' +
+        '<hp:run charPrIDRef="' + CHAR_ID.rule + '"><hp:t xml:space="preserve"></hp:t></hp:run></hp:p></hp:subList>' +
+        '<hp:cellAddr colAddr="0" rowAddr="0"/><hp:cellSpan colSpan="1" rowSpan="1"/>' +
+        '<hp:cellSz width="' + TEXT_W + '" height="' + hgt + '"/><hp:cellMargin left="0" right="0" top="0" bottom="0"/></hp:tc></hp:tr></hp:tbl></hp:run></hp:p>';
     }
 
     function tableXml(block, pageBreak, secPr) {
       var cols = Math.max(1, block.cols || 1);
       var colW = Math.floor(TEXT_W / cols);
       var rows = block.rows || [];
+      var rowCls = block.rowCls || [];
       var rowXml = [], totalH = 0;
       for (var r = 0; r < rows.length; r++) {
         var cells = rows[r], rowLines = 1;
+        var isThead = false;
+        for (var q = 0; q < cells.length; q++) if (cells[q].thead) isThead = true;
+        var isAccent = ROW_ACCENT_RE.test(rowCls[r] || '');
+        var isLast = r === rows.length - 1;
         var tcXml = [];
         for (var c = 0; c < cells.length; c++) {
           var cell = cells[c];
@@ -5633,9 +5988,17 @@ var HWPX = (function () {
           var lines = 1;
           String(txt).split('\n').forEach(function (ln) { lines += Math.max(0, Math.ceil(ln.length / charsPerLine) - 1); });
           if (lines > rowLines) rowLines = lines;
-          tcXml.push('<hp:tc name="" header="' + (cell.head ? '1' : '0') + '" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="2">' +
+          /* 셀 스타일 — 머리 행(딥네이비/흰 글씨 · 흑백은 연회색) · 강조 행 · 행머리(th) · 마지막 행 */
+          var bf = 2, ck = cell.head ? 'tableB' : 'table';
+          var pk = cell.align === 'right' ? 'cellRight' : (cell.align === 'center' ? 'cellCenter' : 'cell');
+          if (isThead) { bf = 3; ck = pal.isColor ? 'tableW' : 'tableB'; }
+          else if (isAccent) { bf = isLast ? 8 : 4; ck = 'tableB'; }
+          else if (cell.isTh) { bf = 6; ck = pal.isColor ? 'tableN' : 'tableB'; }
+          else if (isLast) { bf = 7; }
+          if (isThead && isLast) bf = 3;
+          tcXml.push('<hp:tc name="" header="' + (cell.head ? '1' : '0') + '" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="' + bf + '">' +
             '<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">' +
-            cellPara(txt, cell.head) + '</hp:subList>' +
+            cellPara(txt, ck, pk) + '</hp:subList>' +
             '<hp:cellAddr colAddr="' + (cell.col || 0) + '" rowAddr="' + r + '"/>' +
             '<hp:cellSpan colSpan="' + (cell.span || 1) + '" rowSpan="1"/>' +
             '<hp:cellSz width="' + w + '" height="1"/>' +
@@ -5674,8 +6037,22 @@ var HWPX = (function () {
           if (pageSecPr && isFirstBlock) pageSecPr = false;
           continue;
         }
+        if (blk.kind === 'rule') {
+          out.push(ruleXml(blk, isFirstBlock ? newPage : false, pageSecPr && isFirstBlock));
+          if (pageSecPr && isFirstBlock) pageSecPr = false;
+          continue;
+        }
         var st = BLOCK_STYLE[blk.kind] || BLOCK_STYLE.body;
-        out.push(paraXml(st.char, blk.indent ? 'body' : st.para, blk.text, {
+        if (isFirstBlock && (blk.kind === 'part-num' || blk.kind === 'group-no')) {
+          out.push(spacerXml(8, newPage, pageSecPr));
+          pageSecPr = false;
+          out.push(paraXml(st.char, st.para, blk.text, { pageBreak: false, secPr: false }));
+          continue;
+        }
+        var pk = blk.indent ? 'body' : st.para;
+        if (blk.kind === 'body' && String(blk.text || '').indexOf('확인합니다.') >= 0) pk = 'icConfirm';
+        if (st.char === 'body' && String(blk.text || '').indexOf('확 인 자') === 0) pk = 'icSign';
+        out.push(paraXml(st.char, pk, blk.text, {
           pageBreak: isFirstBlock ? newPage : false,
           secPr: pageSecPr && isFirstBlock
         }));
@@ -5775,8 +6152,12 @@ var HWPX = (function () {
     [t.headFont, t.bodyFont].forEach(function (f) { if (fontList.indexOf(f) < 0) fontList.push(f); });
     if (fontList.length === 1) fontList.push(fontList[0]);
 
-    var head = headerXml(t, fontList);
-    var sec = sectionXml(pages, t);
+    /* 디자인 모드 — 기본(내부보고용)은 컬러, 제출용은 무채색(흑백) */
+    var design = html.indexOf('data-design="color"') >= 0 ? 'color' : 'mono';
+    if (opts.design === 'mono' || opts.design === 'color') design = opts.design;
+
+    var head = headerXml(t, fontList, design);
+    var sec = sectionXml(pages, t, design);
     var title = Engine.coverTitle(state, scope) + ' · ' + (state.meta.orgName || '');
 
     /* 엔트리 순서를 한글 2020 저장본과 같게 — mimetype 첫 엔트리·무압축, 나머지 deflate */
@@ -5803,6 +6184,7 @@ var HWPX = (function () {
       pages: pages.length,
       stats: { paragraphs: Math.max(0, paragraphs), tables: tables, chars: sec.length, bytes: bytes.length },
       typography: t,
+      design: design,
       files: entries.map(function (e) { return e.name; }),
       sectionXml: sec,
       headerXmlContent: head
@@ -7279,8 +7661,8 @@ var AI = (function () {
   var currentId = null;
   var saveTimer = null;
   var previewScope = 'org';
-  /* 제출용(기본) = 정량 점수만 출력 / 내부보고용 = 정성 예상득점·등급까지 출력 */
-  var includeQual = false;
+  /* 기본 = 내부보고용(컬러 디자인 + 정성 예상득점) / 제출용으로 전환하면 즉시 흑백 + 정량 점수만 */
+  var includeQual = true;
   /* 1쪽 통합(선택) — 기본은 지표정의서 1쪽 + 본문 1쪽(2쪽 구조) */
   var compact = false;
   var navTodoOnly = false;
@@ -7305,7 +7687,7 @@ var AI = (function () {
       var obj = JSON.parse(raw);
       if (obj && obj.state && obj.state.entries) {
         state = obj.state;
-        includeQual = !!(state.meta && state.meta.includeQualScore);
+        includeQual = !(state.meta && state.meta.includeQualScore === false);
         compact = !!(state.meta && state.meta.compact);
         DATA.indicators.forEach(function (ind) { Engine.entryOf(state, ind); });
         return true;
@@ -8087,9 +8469,9 @@ var AI = (function () {
     if (b) b.checked = includeQual;
     if (document.body && document.body.classList) document.body.classList.toggle('internal', includeQual);
     var st = $('#internalState');
-    if (st) st.textContent = includeQual ? '내부보고용' : '제출용';
+    if (st) st.textContent = includeQual ? '내부보고용 · 컬러' : '제출용 · 흑백';
     var st2 = $('#internalStatePreview');
-    if (st2) st2.textContent = includeQual ? '내부보고용 · 정성 예상득점 포함' : '제출용 · 정량 점수만';
+    if (st2) st2.textContent = includeQual ? '내부보고용 · 컬러 · 정성 예상득점 포함' : '제출용 · 흑백 · 정량 점수만';
   }
   function applyIncludeQual(on) {
     includeQual = !!on;
@@ -8739,7 +9121,7 @@ var AI = (function () {
       try {
         var data = JSON.parse(fr.result);
         var count = AI.hydrateCompat(data, state);
-        includeQual = !!(state.meta && state.meta.includeQualScore);
+        includeQual = !(state.meta && state.meta.includeQualScore === false);
         syncInternalUI();
         DATA.indicators.forEach(function (ind) { Engine.entryOf(state, ind); });
         renderPanel(currentId || DATA.indicators[0].id);
