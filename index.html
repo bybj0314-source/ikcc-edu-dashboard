@@ -534,6 +534,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-si
       <p class="hint small" id="peoplecountNote"></p>
     </div>
     <div class="summary visitor-summary" id="visitorCards"></div>
+    <p class="hint small" id="visitorSourceNote"></p>
     <div class="donut-block" id="visitorDonut"></div>
     <div class="chart-wrap" id="visitorChart"></div>
     <p class="hint small">막대·꾺은선·누적·구성(도넛)으로 바꿔 볼 수 있습니다. 월별 그래프는 <b>기관방문객(전시 1층·2층·전시 외)</b>, 연도별은 해마다 합계, 연도 겹쳐보기는 해마다 월별 선을 겹쳐 비교합니다. 입력이 없는 달은 선을 끊어 표시합니다.</p>
@@ -1045,6 +1046,15 @@ function fmtNum(n){
   for (var i = 0; i < s.length; i++){ if (i > 0 && (s.length - i) % 3 === 0) out += ','; out += s.charAt(i); }
   return (neg ? '-' : '') + out;
 }
+/* 연도 버튼 배지용 간략 표기 — 191,412 → 19.1만 */
+function fmtCompact(n){
+  var v = Number(n) || 0;
+  if (Math.abs(v) >= 10000){
+    var s = (Math.round(v / 1000) / 10).toFixed(1).replace(/\.0$/, '');
+    return s + '만';
+  }
+  return fmtNum(v);
+}
 
 /* ── 날짜 유틸 (UTC 기준으로 일관 계산) ─────────────── */
 function isoOf(d){
@@ -1474,7 +1484,11 @@ function normalizeVisitor(r){
     exhibitTotal: e1 + e2,
     note: String(r.note === undefined || r.note === null ? '' : r.note).trim(),
     updated: String(r.updated === undefined || r.updated === null ? '' : r.updated),
-    source: String(r.source === undefined || r.source === null ? '' : r.source)
+    source: String(r.source === undefined || r.source === null ? '' : r.source),
+    /* 공식 연간 집계 레코드의 집계 기간(예: 2026-01-01 ~ 2026-11-30). 일별 입력이면 빈 문자열 */
+    periodFrom: normalizeDate(r.periodFrom),
+    periodTo: normalizeDate(r.periodTo),
+    periodLabel: String(r.periodLabel === undefined || r.periodLabel === null ? '' : r.periodLabel).trim()
   };
 }
 function normalizeVisitors(list){
@@ -1513,20 +1527,39 @@ function visitorYearsOf(list){
   out.sort(function(a, b){ return b.localeCompare(a); });
   return out;
 }
+function officialSpanDays(v){
+  if (v && v.periodFrom && v.periodTo && v.periodTo >= v.periodFrom){
+    var a = pcDateToMs(v.periodFrom), b = pcDateToMs(v.periodTo);
+    if (isFinite(a) && isFinite(b) && b >= a) return Math.round((b - a) / 86400000) + 1;
+  }
+  return 1;
+}
 function visitorSummary(list){
   var visitors = 0, ex1 = 0, ex2 = 0, days = {}, last = '', exRows = 0, pcDays = 0, pcVisitors = 0, manualDays = 0;
+  var officialRecords = 0, officialVisitors = 0, spanDays = 0, officialPeriods = [];
   (list || []).forEach(function(v){
     visitors += visitorCount(v.visitors);
     var e1 = visitorCount(v.exhibit1), e2 = visitorCount(v.exhibit2);
     ex1 += e1;
     ex2 += e2;
     if (e1 + e2 > 0) exRows++;
-    if (v.source === PC_SOURCE){ pcDays++; pcVisitors += visitorCount(v.visitors); } else manualDays++;
-    if (v.date && !days[v.date]) days[v.date] = 1;
+    if (v.source === OFFICIAL_SOURCE){
+      officialRecords++;
+      officialVisitors += visitorCount(v.visitors);
+      spanDays += officialSpanDays(v);
+      officialPeriods.push({ label: v.periodLabel || v.date, from: v.periodFrom || '', to: v.periodTo || v.date, visitors: visitorCount(v.visitors) });
+    } else if (v.source === PC_SOURCE){
+      pcDays++; pcVisitors += visitorCount(v.visitors);
+      if (v.date && !days[v.date]) days[v.date] = 1;
+    } else {
+      manualDays++;
+      if (v.date && !days[v.date]) days[v.date] = 1;
+    }
     if (v.date > last) last = v.date;
   });
   var dayCount = 0, k;
   for (k in days){ if (Object.prototype.hasOwnProperty.call(days, k)) dayCount++; }
+  dayCount += spanDays;
   var exhibitTotal = ex1 + ex2;
   return {
     records: (list || []).length,
@@ -1541,9 +1574,50 @@ function visitorSummary(list){
     peoplecountDays: pcDays,
     peoplecountVisitors: pcVisitors,
     manualRecords: manualDays,
+    officialRecords: officialRecords,
+    officialVisitors: officialVisitors,
+    officialPeriods: officialPeriods,
+    periodDays: spanDays,
     avgDaily: dayCount ? Math.round(visitors / dayCount) : 0,
     lastDate: last
   };
+}
+/* 방문객 출처 문구 — 예: '공식 연간 집계 2026년(1~11월) 142,141명 + 무인계측 18일 9,459명' */
+function visitorSourceText(s){
+  s = s || {};
+  var bits = [];
+  if (s.officialRecords){
+    var labels = (s.officialPeriods || []).map(function(p){ return p.label + ' ' + fmtNum(p.visitors) + '명'; });
+    bits.push('공식 연간 집계 ' + labels.join(' · '));
+  }
+  if (s.peoplecountDays) bits.push('무인계측 ' + fmtNum(s.peoplecountDays) + '일 ' + fmtNum(s.peoplecountVisitors) + '명');
+  if (s.manualRecords) bits.push('직접 입력 ' + fmtNum(s.manualRecords) + '건');
+  return bits.join(' + ');
+}
+function visitorShortSource(s){
+  s = s || {};
+  var bits = [];
+  if (s.officialRecords) bits.push('공식 연간');
+  if (s.peoplecountDays) bits.push('무인계측');
+  if (s.manualRecords) bits.push('직접 입력');
+  return bits.join(' + ') || '-';
+}
+/* 방문객 출처 안내문 (화면·보고서 공용) */
+function visitorSourceNoteText(s){
+  s = s || {};
+  var offMeta = (typeof OFFICIAL_VISITORS_EMBEDDED !== 'undefined' && OFFICIAL_VISITORS_EMBEDDED.meta) ? OFFICIAL_VISITORS_EMBEDDED.meta : null;
+  var pcMeta = (typeof PEOPLECOUNT_EMBEDDED !== 'undefined' && PEOPLECOUNT_EMBEDDED.meta) ? PEOPLECOUNT_EMBEDDED.meta : null;
+  var bits = [];
+  if (s.officialRecords){
+    bits.push('공식 연간 집계 — ' + (offMeta ? offMeta.source : '공식 연도별 방문객 현황') + ' (' + (s.officialPeriods || []).map(function(p){ return p.label + ' ' + fmtNum(p.visitors) + '명'; }).join(' · ') + ')');
+  }
+  if (s.peoplecountDays){
+    bits.push('무인계측 — ' + (pcMeta ? pcMeta.source : '피플카운트 무인계측') + ' ' + fmtNum(s.peoplecountDays) + '일 ' + fmtNum(s.peoplecountVisitors) + '명' +
+      (s.officialRecords ? ' (공식 집계 기간과 겹치는 날짜는 제외하고 연장 기간만 합산)' : ''));
+  }
+  if (s.manualRecords) bits.push('직접 입력 ' + fmtNum(s.manualRecords) + '건');
+  if (s.officialRecords && offMeta && offMeta.note) bits.push(offMeta.note);
+  return bits.join(' · ');
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -1554,6 +1628,36 @@ function visitorSummary(list){
 var PC_SOURCE = 'peoplecount';
 var PC_NOTE = '무인계측(피플카운트) 자동';
 var PC_SOURCE_LABEL = '무인계측 · 피플카운트(다인스)';
+var OFFICIAL_SOURCE = 'official';
+
+/* 공식 연도별 방문객(내장) → 방문객 레코드. 기간 전체를 대표하는 연간 합계 레코드다. */
+function officialVisitorRows(embedded){
+  var data = embedded || (typeof OFFICIAL_VISITORS_EMBEDDED !== 'undefined' ? OFFICIAL_VISITORS_EMBEDDED : null);
+  if (!data || !data.years) return [];
+  var out = [];
+  for (var y in data.years){
+    if (!Object.prototype.hasOwnProperty.call(data.years, y)) continue;
+    var o = data.years[y] || {};
+    var to = normalizeDate(o.to), from = normalizeDate(o.from);
+    if (!isIsoDate(to)) continue;
+    out.push({
+      id: 'off' + y, date: to, visitors: visitorCount(o.visitors), exhibit1: 0, exhibit2: 0, exhibitTotal: 0,
+      note: '공식 연간 집계 · ' + (o.periodLabel || (y + '년')), updated: '', source: OFFICIAL_SOURCE,
+      periodFrom: from, periodTo: to, periodLabel: o.periodLabel || (y + '년')
+    });
+  }
+  out.sort(function(a, b){ return a.date.localeCompare(b.date); });
+  return out;
+}
+function officialRecordForDate(date, officialRows){
+  if (!isIsoDate(date)) return null;
+  var list = officialRows || [];
+  for (var i = 0; i < list.length; i++){
+    var o = list[i];
+    if (o.periodFrom && o.periodTo && date >= o.periodFrom && date <= o.periodTo) return o;
+  }
+  return null;
+}
 
 function isIsoDate(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
 function pcDateToMs(d){ var p = String(d || '').split('-'); return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
@@ -1612,13 +1716,24 @@ function peoplecountVisitorRows(map){
   return out;
 }
 
-/* 사람이 입력한 방문객(시트·로컬)과 무인계측 레코드를 합친다. 같은 날짜는 수동 입력이 우선. */
-function mergeVisitorSources(pcRows, manualRows){
-  var out = [], dates = {};
+/* 사람이 입력한 방문객(시트·로컬) · 무인계측 레코드 · 공식 연간 집계를 합친다.
+   · 공식 연간 집계는 그 기간(periodFrom~periodTo)을 대표한다. 같은 기간의 일별 기록
+     (무인계측·수동 입력)은 공식 집계에 포함된 것으로 보고 합계에서 제외한다(중복 합산 방지).
+   · 공식 기간 밖의 일별 기록은 더한다. 같은 날짜는 수동 입력이 무인계측보다 우선. */
+function mergeVisitorSources(pcRows, manualRows, officialRows){
+  var offs = (officialRows || []).slice(), out = [], dates = {};
+  offs.forEach(function(o){
+    var nv = normalizeVisitor(o);
+    nv.source = OFFICIAL_SOURCE;
+    if (!nv.id) nv.id = 'off' + String(nv.date).slice(0, 4);
+    out.push(nv);
+  });
+  var covered = function(d){ return officialRecordForDate(d, offs) !== null; };
   (manualRows || []).forEach(function(v){
     var nv = normalizeVisitor(v);
-    if (nv.source === PC_SOURCE) return;
+    if (nv.source === PC_SOURCE || nv.source === OFFICIAL_SOURCE) return;
     if (!nv.source) nv.source = 'manual';
+    if (nv.date && covered(nv.date)) return;
     out.push(nv);
     if (nv.date) dates[nv.date] = 1;
   });
@@ -1626,7 +1741,7 @@ function mergeVisitorSources(pcRows, manualRows){
     var nv = normalizeVisitor(r);
     nv.source = PC_SOURCE;
     if (!nv.id) nv.id = 'pc' + String(nv.date).replace(/-/g, '');
-    if (nv.date && dates[nv.date]) return;
+    if (nv.date && (dates[nv.date] || covered(nv.date))) return;
     out.push(nv);
   });
   out.sort(function(a, b){
@@ -1726,6 +1841,7 @@ function visitorMonthly(list){
   for (m = 1; m <= 12; m++) out.push({ month: m, records: 0, visitors: 0, exhibit1: 0, exhibit2: 0, exhibitTotal: 0 });
   (list || []).forEach(function(v){
     if (!v.date || v.date.length < 7) return;
+    if (v.source === OFFICIAL_SOURCE) return; /* 공식 연간 집계는 기간 버킷(visitorPeriods)으로 따로 표시한다 */
     var mm = Number(v.date.slice(5, 7));
     if (!mm || mm < 1 || mm > 12) return;
     var o = out[mm - 1];
@@ -1742,6 +1858,46 @@ function visitorYearStats(list, year){
   s.year = String(year);
   s.basis = s.lastDate || '';
   return s;
+}
+function yearMonthRange(m1, m2){
+  var out = [];
+  for (var m = m1; m <= m2; m++) out.push(m);
+  return out;
+}
+/* 방문객 집계 기간(bucket) 목록 — 화면·보고서·PPT 공용
+   · 공식 연간 집계 레코드 → 기간 하나 (예: 2026년(1~11월), 2025년(1~12월))
+   · 일별 레코드(무인계측·직접 입력) → 달마다 하나 (예: 12월)
+   공식 집계 기간과 겹치는 일별 레코드는 mergeVisitorSources 에서 이미 빠져 있다. */
+function visitorPeriods(list){
+  var offs = [], out = [];
+  (list || []).forEach(function(v){ if (v && v.source === OFFICIAL_SOURCE) offs.push(v); });
+  offs.sort(function(a, b){ return String(a.periodFrom || a.date).localeCompare(String(b.periodFrom || b.date)); });
+  offs.forEach(function(o){
+    var from = o.periodFrom || o.date, to = o.periodTo || o.date;
+    var m1 = Number(String(from).slice(5, 7)) || 1, m2 = Number(String(to).slice(5, 7)) || 12;
+    if (m2 < m1) m2 = m1;
+    out.push({
+      key: 'official-' + String(to).slice(0, 4), year: String(to).slice(0, 4), label: o.periodLabel || String(to).slice(0, 4) + '년',
+      shortLabel: (m1 === m2 ? m1 + '월' : m1 + '~' + m2 + '월'), kind: 'official',
+      months: yearMonthRange(m1, m2), visitors: visitorCount(o.visitors), exhibit1: 0, exhibit2: 0, exhibitTotal: 0,
+      records: 1, periodFrom: from, periodTo: to
+    });
+  });
+  var daily = (list || []).filter(function(v){ return v && v.source !== OFFICIAL_SOURCE; });
+  visitorMonthly(list).forEach(function(m){
+    if (!m.records) return;
+    var yrs = {};
+    daily.forEach(function(v){ if (v.date && Number(v.date.slice(5, 7)) === m.month) yrs[v.date.slice(0, 4)] = 1; });
+    var yk = Object.keys(yrs);
+    out.push({ key: 'month-' + m.month, year: yk.length === 1 ? yk[0] : '', label: m.month + '월', shortLabel: m.month + '월', kind: 'monthly', months: [m.month],
+      visitors: m.visitors, exhibit1: m.exhibit1, exhibit2: m.exhibit2, exhibitTotal: m.exhibitTotal, records: m.records });
+  });
+  out.sort(function(a, b){
+    var ay = a.year || '', by = b.year || '';
+    if (ay && by && ay !== by) return ay.localeCompare(by);
+    return (a.months[0] || 0) - (b.months[0] || 0);
+  });
+  return out;
 }
 /* 방문객 CSV — 전시합계는 항상 1층+2층으로 계산 */
 function toVisitorCSV(list){
@@ -2045,10 +2201,12 @@ function visitorChartSvg(monthly, opts){
   var mode = opts.mode || 'month';
   var cumV = cumulativeStats(monthly || [], 'visitors');
   var cumE = cumulativeStats(monthly || [], 'exhibitTotal');
+  if (!monthly || !monthly.length) return '<div class="empty-state">표시할 방문객 데이터가 없습니다.</div>';
   var stats = (monthly || []).map(function(m, i){
-    return { month: m.month, visitors: m.visitors, exhibit1: m.exhibit1, exhibit2: m.exhibit2, exhibitTotal: m.exhibitTotal,
+    return { month: m.month, shortLabel: m.shortLabel || '', label: m.label || '', visitors: m.visitors, exhibit1: m.exhibit1, exhibit2: m.exhibit2, exhibitTotal: m.exhibitTotal,
              cumV: cumV[i].cumulative, cumE: cumE[i].cumulative };
   });
+  var xlabel = function(m){ return m.shortLabel || (m.month ? m.month + '월' : (m.label || '')); };
   var W = 900, H = 300, ml = 70, mr = 20, mt = 40, mb = 46;
   var plotW = W - ml - mr, plotH = H - mt - mb, bottom = mt + plotH;
   var hasEx = stats.some(function(m){ return m.exhibitTotal > 0; });
@@ -2080,9 +2238,10 @@ function visitorChartSvg(monthly, opts){
   var gap = Math.max(1, Math.min(3, band * 0.035));
   stats.forEach(function(m, idx){
     var start = ml + band * idx + (band - (barW * 3 + gap * 2)) / 2;
+    var xl = xlabel(m), full = m.label || xl;
     if (mode === 'cum'){
       var vy = y(m.cumV);
-      t.push('<rect x="' + (start + barW / 2).toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + (barW * 2).toFixed(1) + '" height="' + Math.max(1, bottom - vy).toFixed(1) + '" rx="2" fill="url(#' + gid + 'v)"><title>' + m.month + '월 누적 기관방문객 ' + fmtNum(m.cumV) + '명</title></rect>');
+      t.push('<rect x="' + (start + barW / 2).toFixed(1) + '" y="' + vy.toFixed(1) + '" width="' + (barW * 2).toFixed(1) + '" height="' + Math.max(1, bottom - vy).toFixed(1) + '" rx="2" fill="url(#' + gid + 'v)"><title>' + repEsc(full) + ' 누적 기관방문객 ' + fmtNum(m.cumV) + '명</title></rect>');
     } else {
       var series = hasEx
         ? [{ v: m.visitors, fill: 'url(#' + gid + 'v)', nm: '기관방문객' }, { v: m.exhibit1, fill: 'url(#' + gid + '1)', nm: '전시 1층' }, { v: m.exhibit2, fill: 'url(#' + gid + '2)', nm: '전시 2층' }]
@@ -2090,10 +2249,10 @@ function visitorChartSvg(monthly, opts){
       series.forEach(function(sr, si){
         if (!sr.v) return;
         var sy = y(sr.v);
-        t.push('<rect x="' + (start + si * (barW + gap)).toFixed(1) + '" y="' + sy.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - sy).toFixed(1) + '" rx="2" fill="' + sr.fill + '"><title>' + m.month + '월 ' + sr.nm + ' ' + fmtNum(sr.v) + '명</title></rect>');
+        t.push('<rect x="' + (start + si * (barW + gap)).toFixed(1) + '" y="' + sy.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - sy).toFixed(1) + '" rx="2" fill="' + sr.fill + '"><title>' + repEsc(xl) + ' ' + sr.nm + ' ' + fmtNum(sr.v) + '명</title></rect>');
       });
     }
-    t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 20) + '" text-anchor="middle">' + m.month + '월</text>');
+    t.push('<text class="xlabel" x="' + (ml + band * idx + band / 2).toFixed(1) + '" y="' + (bottom + 20) + '" text-anchor="middle">' + repEsc(xl) + '</text>');
   });
   var lg = mode === 'cum'
     ? '<rect x="' + ml + '" y="10" width="12" height="10" rx="2" fill="url(#' + gid + 'v)"/><text x="' + (ml + 18) + '" y="19">누적 기관방문객(명)</text>' +
@@ -2122,9 +2281,10 @@ function buildReportModel(input){
   var baseMonth = Number(basis.slice(5, 7));
   if (!(baseMonth >= 1 && baseMonth <= 12)) baseMonth = 12;
   var monthly = monthStats(rows).slice(0, baseMonth);
-  var vmonthlyAll = visitorMonthly(visitors).slice(0, baseMonth);
-  var vmonthlyData = vmonthlyAll.filter(function(m){ return m.records > 0; });
-  var vmonthly = vmonthlyData.length ? vmonthlyData : vmonthlyAll;
+  var vperiods = visitorPeriods(visitors);
+  var vyearly = visitorYearsOf(allVisitors).slice().reverse().map(function(yy){
+    return { year: yy, v: visitorSummary(filterVisitors(allVisitors, { year: yy })) };
+  });
   var s = summarize(rows);
   var v = visitorSummary(visitors);
   var prevS = summarize(input.prevRows || []);
@@ -2140,7 +2300,11 @@ function buildReportModel(input){
     targets: tset,
     withVisitors: true
   });
-  var trend = yearsOf(allRows).slice(0, 3).reverse().map(function(yy){
+  /* 연도별 추이 — 교육 실적 연도와 방문객 실적 연도를 합쳐 최근 5개년 */
+  var trendSeen = {}, trendYears = [];
+  yearsOf(allRows).concat(visitorYearsOf(allVisitors)).forEach(function(yy){ if (!trendSeen[yy]){ trendSeen[yy] = 1; trendYears.push(yy); } });
+  trendYears.sort(function(a, b){ return b.localeCompare(a); });
+  var trend = trendYears.slice(0, 5).reverse().map(function(yy){
     var rr = (allRows || []).filter(function(r){ return String(r.date || '').slice(0, 4) === yy; });
     return { year: yy, s: summarize(rr), v: visitorSummary(filterVisitors(allVisitors, { year: yy })) };
   });
@@ -2167,7 +2331,7 @@ function buildReportModel(input){
     sourceText: String(input.sourceText || ''),
     s: s, v: v, prevS: prevS, prevV: prevV,
     cmp: cmp,
-    monthly: monthly, vmonthly: vmonthly,
+    monthly: monthly, vperiods: vperiods, vyearly: vyearly,
     groups: groups, tgroups: tgroups, regions: regions, fac: fac,
     targets: tset,
     trend: trend,
@@ -2353,7 +2517,7 @@ function reportHtml(m){
   bullets.push('충남 15개 시군 중 <b>' + m.covered.length + '개 시군</b> 실시' + (m.missing.length ? ' — 미실시: ' + repEsc(m.missing.join(', ')) : ' — 전 지역 실시'));
   if (v.records){
     bullets.push('기관방문객 <b>' + fmtNum(v.visitors) + '명</b>' +
-      (v.exhibitTotal ? ' · 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b> (기관방문객의 ' + fmtPct(v.exhibitShare) + ')' : ' · 전시 1·2층 구분 데이터 없음(무인계측)') +
+      (v.exhibitTotal ? ' · 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b> (기관방문객의 ' + fmtPct(v.exhibitShare) + ')' : ' · 전시 1·2층 구분 데이터 없음(공식 연간 집계·무인계측)') +
       (c.visitors && c.visitors.change !== null ? ' — 전년 대비 ' + fmtSignedPct(c.visitors.change) : ''));
   }
   if (m.peakCount || m.peakPersons){
@@ -2470,7 +2634,7 @@ function reportHtml(m){
   if (v.records){
     var hasExRpt = v.exhibitTotal > 0;
     o.push('<div class="kpis">');
-    o.push(rptCard('기관방문객', fmtNum(v.visitors), '명', '최신 입력일 ' + repEsc(v.lastDate) + ' · ' + fmtNum(v.days) + '일' + (v.peoplecountDays ? ' (무인계측 ' + fmtNum(v.peoplecountDays) + '일)' : ' 입력'), '일평균 ' + fmtNum(v.avgDaily) + '명', '#1f4e79'));
+    o.push(rptCard('기관방문객', fmtNum(v.visitors), '명', '기준일 ' + repEsc(v.lastDate) + ' · ' + repEsc(visitorSourceText(v) || (fmtNum(v.days) + '일')), '일평균 ' + fmtNum(v.avgDaily) + '명', '#1f4e79'));
     if (hasExRpt){
       o.push(rptCard('전시 1층', fmtNum(v.exhibit1), '명', '기관방문객의 ' + fmtPct(visitorShareOf(v.exhibit1, v.visitors)), '', '#c9a227'));
       o.push(rptCard('전시 2층', fmtNum(v.exhibit2), '명', '기관방문객의 ' + fmtPct(visitorShareOf(v.exhibit2, v.visitors)), '', '#0f766e'));
@@ -2478,20 +2642,30 @@ function reportHtml(m){
     }
     o.push(rptCard('전년 대비', fmtSignedPct(c.visitors ? c.visitors.change : null), '', '기관방문객 기준', '전년 ' + fmtNum(m.prevV.visitors) + '명', '#7c3aed'));
     o.push('</div>');
-    if (v.peoplecountDays) o.push('<div class="note">방문객 수치는 피플카운트(다인스) 무인계측 일별 방문객(유교문화진흥원)을 반영했습니다. 무인계측은 기관 전체 방문객만 집계하며 전시 1·2층 구분은 없습니다.</div>');
-    o.push(visitorChartSvg(m.vmonthly, { mode: 'month', id: 'rptV' }));
+    o.push('<div class="note">' + repEsc(visitorSourceNoteText(v)) + '</div>');
+    o.push('<h3 class="sub">기간별 기관방문객</h3>');
+    o.push(visitorChartSvg(m.vperiods, { mode: 'month', id: 'rptV' }));
     var tv = 0, t1 = 0, t2 = 0;
-    var vBody = m.vmonthly.map(function(mo){
+    var vBody = m.vperiods.map(function(mo){
       tv += mo.visitors; t1 += mo.exhibit1; t2 += mo.exhibit2;
-      return '<tr>' + td(mo.month + '월', 'strong') + td(mo.visitors ? fmtNum(mo.visitors) : '-', 'num') +
+      var moSub = mo.kind === 'official' ? ' <span class="sm">공식 집계</span>' : '';
+      return '<tr>' + td(repEsc(mo.label) + moSub, 'strong', true) + td(mo.visitors ? fmtNum(mo.visitors) : '-', 'num') +
         td(hasExRpt && mo.exhibit1 ? fmtNum(mo.exhibit1) : '-', 'num') + td(hasExRpt && mo.exhibit2 ? fmtNum(mo.exhibit2) : '-', 'num') +
         td(hasExRpt && mo.exhibitTotal ? fmtNum(mo.exhibitTotal) : '-', 'num') +
         td(hasExRpt && mo.exhibitTotal ? fmtPct(visitorShareOf(mo.exhibitTotal, mo.visitors)) : '-', 'num') + '</tr>';
     }).join('');
     var vFoot = '<tr>' + td('합계', 'strong') + td(fmtNum(tv), 'num') + td(hasExRpt ? fmtNum(t1) : '-', 'num') + td(hasExRpt ? fmtNum(t2) : '-', 'num') +
       td(hasExRpt ? fmtNum(t1 + t2) : '-', 'num') + td(hasExRpt ? fmtPct(visitorShareOf(t1 + t2, tv)) : '-', 'num') + '</tr>';
-    o.push(rptTable([{ label:'월' }, { label:'기관방문객', num:true }, { label:'전시 1층', num:true }, { label:'전시 2층', num:true },
+    o.push(rptTable([{ label:'기간' }, { label:'기관방문객', num:true }, { label:'전시 1층', num:true }, { label:'전시 2층', num:true },
       { label:'전시 합계', num:true }, { label:'전시 비중', num:true }], vBody, vFoot));
+    if (m.vyearly && m.vyearly.length){
+      o.push('<h3 class="sub">연도별 방문객 (' + repEsc(m.vyearly[0].year + '~' + m.vyearly[m.vyearly.length - 1].year) + '년)</h3>');
+      var yBody = m.vyearly.map(function(d){
+        return '<tr>' + td(d.year + '년', 'strong') + td(d.v.records ? fmtNum(d.v.visitors) + '명' : '-', 'num') +
+          td(visitorSourceText(d.v) || '-') + td(d.v.lastDate || '-', 'num') + '</tr>';
+      }).join('');
+      o.push(rptTable([{ label:'연도' }, { label:'기관방문객', num:true }, { label:'자료 구분' }, { label:'기준일', num:true }], yBody));
+    }
     if (hasExRpt){
       o.push('<h3 class="sub">기관방문객 구성</h3>');
       var other = Math.max(0, v.visitors - v.exhibitTotal);
@@ -2507,15 +2681,15 @@ function reportHtml(m){
   }
 
   /* ── 9. 연도별 추이 ── */
-  o.push('<h2 class="sec">9. 연도별 추이 (최근 3개년)</h2>');
+  o.push('<h2 class="sec">9. 연도별 추이 (최근 ' + m.trend.length + '개년)</h2>');
   var maxTP = 1;
   m.trend.forEach(function(d){ if (d.s.persons > maxTP) maxTP = d.s.persons; });
   var tBody = m.trend.map(function(d){
-    return '<tr>' + td(d.year + '년', 'strong') + td(fmtNum(d.s.count) + '회', 'num') +
-      td(fmtNum(d.s.persons) + '명', 'num') + td(fmtSat(d.s.sat), 'num') + td(fmtNps(d.s.nps), 'num') +
+    return '<tr>' + td(d.year + '년', 'strong') + td(d.s.count ? fmtNum(d.s.count) + '회' : '-', 'num') +
+      td(d.s.persons ? fmtNum(d.s.persons) + '명' : '-', 'num') + td(fmtSat(d.s.sat), 'num') + td(fmtNps(d.s.nps), 'num') +
       td(d.v.records ? fmtNum(d.v.visitors) + '명' : '-', 'num') +
       td(d.v.records && d.v.exhibitTotal ? fmtNum(d.v.exhibitTotal) + '명' : '-', 'num') +
-      '<td>' + rptBar(d.s.persons / maxTP * 100) + '</td></tr>';
+      '<td>' + (d.s.persons ? rptBar(d.s.persons / maxTP * 100) : '-') + '</td></tr>';
   }).join('');
   o.push(rptTable([{ label:'연도' }, { label:'교육 횟수', num:true }, { label:'참여 인원', num:true }, { label:'평균 만족도', num:true },
     { label:'평균 NPS', num:true }, { label:'기관방문객', num:true }, { label:'전시 관람', num:true }, { label:'인원 규모' }], tBody));
@@ -2747,7 +2921,7 @@ function visitorSeries(monthly, lastMonth){
     series.push({ name:'전시 2층', color:'#0f766e', values: rows.map(function(m){ return m.exhibit2; }) });
     series.push({ name:'전시 외 방문', color:'#8ab4d6', values: rows.map(function(m){ return Math.max(0, m.visitors - m.exhibitTotal); }) });
   }
-  return { cats: rows.map(function(m){ return m.month + '월'; }), series: series };
+  return { cats: rows.map(function(m){ return m.shortLabel || (m.month + '월'); }), series: series };
 }
 /* 방문객 연도별 합계 */
 function visitorYearlySeries(allVisitors, years){
@@ -2769,16 +2943,17 @@ function visitorMonthlyOverlay(allVisitors, years){
   var ys = (years && years.length ? years.slice() : visitorYearsOf(allVisitors)).sort();
   var cats = [];
   for (var m = 1; m <= 12; m++) cats.push(m + '월');
-  return {
-    cats: cats,
-    series: ys.map(function(y, i){
-      var mon = visitorMonthly(filterVisitors(allVisitors, { year: y }));
-      return {
-        name: y + '년', color: CHART_COLORS[i % CHART_COLORS.length],
-        values: mon.map(function(x){ return x.records ? x.visitors : null; })
-      };
-    })
-  };
+  var series = [];
+  ys.forEach(function(y, i){
+    var mon = visitorMonthly(filterVisitors(allVisitors, { year: y }));
+    /* 공식 연간 집계만 있는 연도는 월별 내역이 없어 선을 그리지 않는다 */
+    if (!mon.some(function(x){ return x.records > 0; })) return;
+    series.push({
+      name: y + '년', color: CHART_COLORS[series.length % CHART_COLORS.length],
+      values: mon.map(function(x){ return x.records ? x.visitors : null; })
+    });
+  });
+  return { cats: cats, series: series };
 }
 /* 교육 월별: 참여 인원(또는 횟수) + 평균 만족도(오른쪽 축) */
 function educationSeries(monthly, metric){
@@ -2802,6 +2977,31 @@ function crossSeries(vmonthly, emonthly, lastMonth){
   }
   return {
     cats: rows.map(function(r){ return r.month + '월'; }),
+    series: [
+      { name:'기관방문객', color:'#1f4e79', unit:'명', values: rows.map(function(r){ return r.visitors; }) },
+      { name:'교육 참여인원', color:'#c9a227', axis:'right', unit:'명', values: rows.map(function(r){ return r.persons; }) }
+    ],
+    rows: rows
+  };
+}
+/* 교육 · 방문객 함께 보기 (기간 버킷 기준)
+   버킷(공식 1~11월 등)의 months 범위로 교육 월별 인원을 합쳐 같은 기간끼리 비교한다. */
+function crossPeriodSeries(periods, emonthly, allEduRows){
+  var rows = (periods || []).map(function(p){
+    var persons = 0, count = 0;
+    var es = emonthly;
+    if (Array.isArray(allEduRows) && p.year){
+      var yr = String(p.year);
+      es = monthStats(allEduRows.filter(function(r){ return String(r.date || '').slice(0, 4) === yr; }));
+    }
+    (p.months || []).forEach(function(mm){
+      var e = (es || [])[mm - 1];
+      if (e){ persons += (e.persons || 0); count += (e.count || 0); }
+    });
+    return { label: p.shortLabel || p.label, kind: p.kind, year: p.year || '', visitors: p.visitors || 0, persons: persons, count: count };
+  });
+  return {
+    cats: rows.map(function(r){ return r.label; }),
     series: [
       { name:'기관방문객', color:'#1f4e79', unit:'명', values: rows.map(function(r){ return r.visitors; }) },
       { name:'교육 참여인원', color:'#c9a227', axis:'right', unit:'명', values: rows.map(function(r){ return r.persons; }) }
@@ -3024,7 +3224,8 @@ function deckInsights(m){
   }
   if (v.records){
     push('방문객', '기관방문객 <b>' + fmtNum(v.visitors) + '명</b>' +
-      (v.exhibitTotal ? ', 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b>(기관방문객의 ' + fmtPct(v.exhibitShare) + ')' : ' (무인계측, 전시 1·2층 구분 없음)') +
+      (v.exhibitTotal ? ', 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b>(기관방문객의 ' + fmtPct(v.exhibitShare) + ')' : ' (공식 연간 집계·무인계측, 전시 1·2층 구분 없음)') +
+      (v.officialRecords ? ' — ' + repEsc(visitorSourceText(v)) : '') +
       ', 일평균 ' + fmtNum(v.avgDaily) + '명입니다.');
   } else {
     push('방문객', '이 기간의 방문객 기록이 없습니다. 🏛️ 방문객 입력에서 일별 방문객을 넣으면 그래프와 PPT에 함께 반영됩니다.');
@@ -3090,13 +3291,13 @@ function deckHtml(m){
   b2.push(deckKpi('참여 인원', fmtNum(s.persons), '명', tAll.persons ? '목표 ' + fmtNum(tAll.persons) + '명 · 달성률 ' + fmtPct(c.persons ? c.persons.achieve : null) : '건당 평균 ' + fmtNum(s.perSession) + '명', '#1f4e79'));
   b2.push(deckKpi('평균 만족도', fmtSat(s.sat), '/ 5.00', '응답 ' + fmtNum(s.satN) + '건 기준', '#c9a227'));
   b2.push(deckKpi('평균 NPS', fmtNps(s.nps), '점', 'NPS 입력 ' + fmtNum(s.npsN) + '건 기준', '#7c3aed'));
-  b2.push(deckKpi('기관방문객', v.records ? fmtNum(v.visitors) : '-', '명', v.records ? '최신 입력일 ' + repEsc(v.lastDate) + ' · 일평균 ' + fmtNum(v.avgDaily) + '명' : '방문객 기록 없음', '#0f766e'));
-  b2.push(deckKpi('전시 관람객(1+2층)', v.records && v.exhibitTotal ? fmtNum(v.exhibitTotal) : '-', '명', v.records ? (v.exhibitTotal ? '기관방문객의 ' + fmtPct(v.exhibitShare) : '무인계측은 전시 구분 없음') : '방문객 기록 없음', '#b45309'));
+  b2.push(deckKpi('기관방문객', v.records ? fmtNum(v.visitors) : '-', '명', v.records ? '기준일 ' + repEsc(v.lastDate) + ' · 일평균 ' + fmtNum(v.avgDaily) + '명' : '방문객 기록 없음', '#0f766e'));
+  b2.push(deckKpi('전시 관람객(1+2층)', v.records && v.exhibitTotal ? fmtNum(v.exhibitTotal) : '-', '명', v.records ? (v.exhibitTotal ? '기관방문객의 ' + fmtPct(v.exhibitShare) : '공식 집계·무인계측은 전시 구분 없음') : '방문객 기록 없음', '#b45309'));
   b2.push('</div><ul class="bullets">');
   var bl = [];
   bl.push('<b>' + repEsc(m.yearLabel) + '</b> 교육 <b>' + fmtNum(s.count) + '회</b> · 참여 <b>' + fmtNum(s.persons) + '명</b>' +
     (c.persons && c.persons.change !== null ? ' — 전년(' + repEsc(m.prevYearLabel) + ') 대비 인원 <b>' + fmtSignedPct(c.persons.change) + '</b>' : ' — 전년 비교 자료 없음'));
-  if (v.records) bl.push('기관방문객 <b>' + fmtNum(v.visitors) + '명</b>' + (v.exhibitTotal ? ' · 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b>' : ' (무인계측)') + (c.visitors && c.visitors.change !== null ? ' — 전년 대비 ' + fmtSignedPct(c.visitors.change) : ''));
+  if (v.records) bl.push('기관방문객 <b>' + fmtNum(v.visitors) + '명</b>' + (v.exhibitTotal ? ' · 전시 관람객 <b>' + fmtNum(v.exhibitTotal) + '명</b>' : ' (공식 연간 집계·무인계측, 전시 구분 없음)') + (c.visitors && c.visitors.change !== null ? ' — 전년 대비 ' + fmtSignedPct(c.visitors.change) : ''));
   bl.push('평균 만족도 <b>' + fmtSat(s.sat) + '</b>점 · 평균 NPS <b>' + fmtNps(s.nps) + '</b> — 충남 15개 시군 중 <b>' + m.covered.length + '개</b> 실시');
   b2.push(bl.map(function(x){ return '<li>' + x + '</li>'; }).join(''));
   b2.push('</ul></div>');
@@ -3128,17 +3329,18 @@ function deckHtml(m){
   b4.push(deckHead('TREND · 월별·연도별', '교육 · 방문객 추이', '기준일 ' + repEsc(m.basisText) + '까지'));
   b4.push('<div class="s-body"><div class="cols">');
   b4.push('<div class="col card-box"><h3>월별 교육 참여 인원 · 평균 만족도</h3>' + monthlyChartSvg(m.monthly, { metric:'persons', id:'dkEdu' }) + '</div>');
-  b4.push('<div class="col card-box"><h3>월별 기관방문객' + (v.exhibitTotal ? ' · 전시 1·2층' : '') + '</h3>' +
-    (v.records ? visitorChartSvg(m.vmonthly, { mode:'month', id:'dkVis' }) : '<div class="note">이 기간 방문객 기록이 없습니다.</div>') + '</div>');
+  b4.push('<div class="col card-box"><h3>기관방문객 ' + (v.officialRecords ? '추이 (공식 집계 기간별)' : '월별 추이') + (v.exhibitTotal ? ' · 전시 1·2층' : '') + '</h3>' +
+    (v.records ? visitorChartSvg(m.vperiods, { mode:'month', id:'dkVis' }) : '<div class="note">이 기간 방문객 기록이 없습니다.</div>') + '</div>');
   b4.push('</div>');
   if (m.trend.length){
     var tb = m.trend.map(function(d){
-      return '<tr>' + td(d.year + '년', 'strong') + td(fmtNum(d.s.count) + '회', 'num') + td(fmtNum(d.s.persons) + '명', 'num') +
+      return '<tr>' + td(d.year + '년', 'strong') + td(d.s.count ? fmtNum(d.s.count) + '회' : '-', 'num') + td(d.s.persons ? fmtNum(d.s.persons) + '명' : '-', 'num') +
         td(fmtSat(d.s.sat), 'num') + td(d.v.records ? fmtNum(d.v.visitors) + '명' : '-', 'num') +
         td(d.v.records && d.v.exhibitTotal ? fmtNum(d.v.exhibitTotal) + '명' : '-', 'num') + '</tr>';
     }).join('');
     b4.push('<div class="card-box"><h3>연도별 추이</h3>' + rptTable([{ label:'연도' }, { label:'교육 횟수', num:true }, { label:'참여 인원', num:true },
-      { label:'평균 만족도', num:true }, { label:'기관방문객', num:true }, { label:'전시 관람', num:true }], tb) + '</div>');
+      { label:'평균 만족도', num:true }, { label:'기관방문객', num:true }, { label:'전시 관람', num:true }], tb) +
+      '<div class="hint" style="font-size:11px;margin-top:4px">방문객 — 2022~2025년 공식 연간 집계, 2026년 공식 1~11월 + 무인계측 12월 1~18일(연장 합산)</div></div>');
   }
   b4.push('</div>');
   o.push(deckSlide(4, total, { title:'월별·연도별 추이' }, b4.join(''), repEsc(m.org + ' 미래전략부 · 추이')));
@@ -3195,7 +3397,8 @@ function deckHtml(m){
     b7.push('<div class="card"><h4>' + repEsc(it.title) + '</h4><p>' + it.text + '</p></div>');
   });
   b7.push('</div><div class="note">자료 출처 — ' + repEsc(m.org) + ' 교육프로그램 실적 대시보드' + (m.sourceText ? ' (' + repEsc(m.sourceText) + ')' : '') + ' · ' + repEsc(stamp) + ' 생성. ' +
-    '평균 만족도는 기록된 건의 단순 평균(5점 만점), NPS는 입력된 건의 단순 평균(−100~+100)입니다.</div></div>');
+    '평균 만족도는 기록된 건의 단순 평균(5점 만점), NPS는 입력된 건의 단순 평균(−100~+100)입니다. ' +
+    '방문객 — 2022~2025년은 한국유교문화진흥원 「방문객 현황」 공식 연간 집계, 2026년은 공식 1~11월(142,141명) + 피플카운트 무인계측 12월 1~18일(9,459명)입니다.</div></div>');
   o.push(deckSlide(7, total, { title:'종합 시사점' }, b7.join(''), repEsc(m.org + ' 미래전략부 · 종합 시사점')));
 
   o.push('</div>');
@@ -3243,6 +3446,31 @@ var DEMO_RAW = [
 ];
 
 /* ══════════════════════════════════════════════════════════
+   공식 연도별 방문객 현황 — 한국유교문화진흥원 「2022년 ~ 2026년 방문객 현황」
+   · 출처: 이병주 님(@leebyeongju55) 비서 전달 HWP(2026-12-18) 1쪽 표 — 연도 / 방문객 수 / 비고
+     · 2022년(10~12월) 33,650명 · 2023년 117,461명 · 2024년 165,500명
+     · 2025년 191,412명 · 2026년(1~11월) 142,141명
+   · 2026년 공식 집계(1~11월)는 11월 무인계측(12,961명)이 들어 있는 기간을 포함하므로
+     11월 무인계측은 연간 합계에 더하지 않는다(중복 합산 방지).
+     공식 집계 이후 기간인 12월 1~18일 무인계측(9,459명)만 연장 합산해
+     2026년 12월 18일 기준 151,600명으로 집계한다(142,141 + 9,459).
+   ══════════════════════════════════════════════════════════ */
+var OFFICIAL_VISITORS_EMBEDDED = {
+  meta: {
+    source: '한국유교문화진흥원 「2022년 ~ 2026년 방문객 현황」(공식 연도별 집계, 2026-12-18 전달)',
+    receivedAt: '2026-12-18',
+    note: '2026년(1~11월) 공식 집계는 11월 무인계측이 포함된 기간이어서 11월 무인계측(12,961명)을 더하지 않고, 공식 집계 이후인 12월 1~18일 무인계측(9,459명, 12-18 11:30 집계 중)만 연장 합산합니다.'
+  },
+  years: {
+    '2022': { visitors: 33650, from: '2022-10-01', to: '2022-12-31', periodLabel: '2022년(10~12월)' },
+    '2023': { visitors: 117461, from: '2023-01-01', to: '2023-12-31', periodLabel: '2023년(1~12월)' },
+    '2024': { visitors: 165500, from: '2024-01-01', to: '2024-12-31', periodLabel: '2024년(1~12월)' },
+    '2025': { visitors: 191412, from: '2025-01-01', to: '2025-12-31', periodLabel: '2025년(1~12월)' },
+    '2026': { visitors: 142141, from: '2026-01-01', to: '2026-11-30', periodLabel: '2026년(1~11월)' }
+  }
+};
+
+/* ══════════════════════════════════════════════════════════
    무인계측(피플카운트·다인스 통합플랫폼) 유교문화진흥원 방문객 — 내장 실측 데이터
    · 출처: peoplecount.co.kr > 방문자수 통계 > 일별/월별 > 장소 '유교문화진흥원'(카메라 783)만 선택
    · 조회기간: 2022-10-01 ~ 2026-12-18 → 실제 값이 있는 기간은 2026-11-01 ~ 2026-12-18 (48일, 합계 22,420명)
@@ -3277,7 +3505,8 @@ function buildPeoplecountDemoRows(daily){
     return { id: v.id, date: v.date, visitors: v.visitors, exhibit1: 0, exhibit2: 0, note: v.note, source: PC_SOURCE };
   });
 }
-var DEMO_VISITORS_RAW = buildPeoplecountDemoRows(PEOPLECOUNT_EMBEDDED.daily);
+/* 예시 방문객 = 공식 연간 집계(2022~2026) + 무인계측 일별(공식 기간과 겹치는 11월은 제외, 12월만 연장) */
+var DEMO_VISITORS_RAW = mergeVisitorSources(buildPeoplecountDemoRows(PEOPLECOUNT_EMBEDDED.daily), [], officialVisitorRows());
 /* DEMO_END */
 var SEED = normalizeRows(DEMO_RAW);
 var SEED_VISITORS = normalizeVisitors(DEMO_VISITORS_RAW);
@@ -3552,7 +3781,9 @@ function renderYearBar(){
 
 /* ── 최근 3개년 비교 ─────────────────────── */
 function yearCompareData(){
-  var ys = yearsOf(state.rows);
+  var seen = {}, ys = [];
+  yearsOf(state.rows).concat(visitorYears()).forEach(function(y){ if (!seen[y]){ seen[y] = 1; ys.push(y); } });
+  ys.sort(function(a, b){ return b.localeCompare(a); });
   if (state.compareYears !== 'all') ys = ys.slice(0, Number(state.compareYears) || 3);
   return ys.reverse().map(function(y){
     var rows = state.rows.filter(function(r){ return String(r.date).slice(0, 4) === y; });
@@ -3641,7 +3872,7 @@ function renderYearCompare(){
       '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + share.toFixed(1) + '%</span></div></td>' +
       '<td class="num strong">' + fmtSat(d.s.sat) + '</td>' +
       '<td class="num strong ' + npsClass(d.s.nps) + '">' + fmtNps(d.s.nps) + '</td>' +
-      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.visitors) + (d.vis.exhibitTotal ? '<span class="sub">전시 ' + fmtNum(d.vis.exhibitTotal) + '명</span>' : '<span class="sub">무인계측</span>') : '-') + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.visitors) + (d.vis.exhibitTotal ? '<span class="sub">전시 ' + fmtNum(d.vis.exhibitTotal) + '명</span>' : '<span class="sub">' + escHtml(visitorShortSource(d.vis)) + '</span>') : '-') + '</td>' +
       '<td class="num">' + (d.vis && d.vis.records && d.vis.exhibitTotal ? fmtNum(d.vis.exhibit1) : '-') + '</td>' +
       '<td class="num">' + (d.vis && d.vis.records && d.vis.exhibitTotal ? fmtNum(d.vis.exhibit2) : '-') + '</td>' +
       '<td class="num strong">' + (d.hanok ? Number(d.hanok.rate).toFixed(2) + '%' : '-') + '</td>' +
@@ -3654,7 +3885,7 @@ function renderYearCompare(){
     '<th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th>' +
     '<th class="num">한옥연수원 가동률</th><th class="num">사용/가용</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<p class="hint small">각 연도의 마지막 입력일까지를 기준으로 계산했습니다. 가동률 분모는 시작일(2022년은 개원 시점인 10월 1일)~기준일에서 월·신정·설·추석을 뺀 일수입니다. 방문객은 그 연도의 입력분 합계입니다.</p>';
+    '<p class="hint small">각 연도의 마지막 입력일까지를 기준으로 계산했습니다. 가동률 분모는 시작일(2022년은 개원 시점인 10월 1일)~기준일에서 월·신정·설·추석을 뺀 일수입니다. 방문객은 공식 연간 집계(2022~2025년)와 2026년(공식 1~11월 + 무인계측 12월 1~18일) 실적입니다. 연도 목록에는 교육 실적 또는 방문객 실적이 있는 해가 모두 포함됩니다.</p>';
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -3800,7 +4031,7 @@ function renderCompare(rows){
   }).join('');
   el.innerHTML = head + body + '</tbody></table>' +
     '<p class="hint small">증감률 = (올해 − 전년) ÷ |전년| × 100 · 달성률은 ' + escHtml(year) + '년 목표 기준입니다. ' +
-    '전년(' + escHtml(py) + '년) 실적 ' + fmtNum(prevS.count) + '건 · 올해 ' + fmtNum(s.count) + '건, 방문객은 해당 연도 입력분 합계입니다.</p>';
+    '전년(' + escHtml(py) + '년) 실적 ' + fmtNum(prevS.count) + '건 · 올해 ' + fmtNum(s.count) + '건, 방문객은 공식 연간 집계(2022~2025년)와 2026년(공식 1~11월 + 무인계측 12월 1~18일) 합계입니다.</p>';
 
   var gEl = $('#compareGoalDonuts');
   if (gEl){
@@ -4194,19 +4425,25 @@ function renderVisitorYearBar(){
   html += ys.map(function(y){
     var st = visitorSummary(filterVisitors(state.visitors, { year: y }));
     var on = cur === y;
-    return '<button type="button" class="ybtn' + (on ? ' on' : '') + '" data-vyear="' + escAttr(y) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-      escHtml(y) + '년<span class="n">' + fmtNum(st.records) + '</span></button>';
+    return '<button type="button" class="ybtn' + (on ? ' on' : '') + '" data-vyear="' + escAttr(y) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + escAttr(fmtNum(st.visitors) + '명') + '">' +
+      escHtml(y) + '년<span class="n">' + fmtCompact(st.visitors) + '</span></button>';
   }).join('');
   var onAll = cur === 'all';
-  html += '<button type="button" class="ybtn' + (onAll ? ' on' : '') + '" data-vyear="all" aria-pressed="' + (onAll ? 'true' : 'false') + '">전체 기간<span class="n">' + fmtNum(state.visitors.length) + '</span></button>';
+  var allV = visitorSummary(state.visitors).visitors;
+  html += '<button type="button" class="ybtn' + (onAll ? ' on' : '') + '" data-vyear="all" aria-pressed="' + (onAll ? 'true' : 'false') + '" title="' + escAttr(fmtNum(allV) + '명') + '">전체 기간<span class="n">' + fmtCompact(allV) + '</span></button>';
   el.innerHTML = html;
 }
 
 function renderVisitors(){
   var s = visitorSummary(visitorScopeRows());
-  var basis = s.lastDate ? '최신 입력일 ' + s.lastDate + ' 기준' : '입력 없음';
+  var basis = s.lastDate ? (s.officialRecords ? '기준일 ' + s.lastDate : '최신 입력일 ' + s.lastDate) : '입력 없음';
+  var recText = s.officialRecords
+    ? ('공식 연간 ' + fmtNum(s.officialRecords) + '건' + (s.records - s.officialRecords > 0 ? ' + 일별 ' + fmtNum(s.records - s.officialRecords) + '건' : ''))
+    : (fmtNum(s.records) + '건');
   var meta = $('#visitorMeta');
-  if (meta) meta.innerHTML = '<b>' + escHtml(visitorScopeLabel()) + '</b> · ' + escHtml(basis) + ' · ' + fmtNum(s.records) + '건 / ' + fmtNum(s.days) + '일';
+  if (meta) meta.innerHTML = '<b>' + escHtml(visitorScopeLabel()) + '</b> · ' + escHtml(basis) + ' · ' + recText + ' / ' + fmtNum(s.days) + '일';
+  var srcNote = $('#visitorSourceNote');
+  if (srcNote) srcNote.innerHTML = escHtml(visitorSourceNoteText(s));
   renderVisitorYearBar();
   renderPeoplecount();
   renderVisitorCards(s, basis);
@@ -4268,7 +4505,8 @@ function renderPeoplecount(){
       mode:'bar', unit:'명', label:'최근 14일 무인계측 방문객', totalLabel:'무인계측 방문객', id:'pcRecent', height:260
     });
   }
-  if (note) note.innerHTML = '내장 데이터: ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.source) + ' · ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.queriedRange) + ' 조회(실제 값 ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.dataRange) + ') · ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.fetchedAt) + ' 수집. ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.note) + '. 무인계측은 기관 전체 방문객만 집계하며, 전시 1·2층 구분은 방문객 입력 목록에 직접 넣으면 함께 표시됩니다.';
+  if (note) note.innerHTML = '내장 데이터: ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.source) + ' · ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.queriedRange) + ' 조회(실제 값 ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.dataRange) + ') · ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.fetchedAt) + ' 수집. ' + escHtml(PEOPLECOUNT_EMBEDDED.meta.note) + '. 무인계측은 기관 전체 방문객만 집계하며, 전시 1·2층 구분은 방문객 입력 목록에 직접 넣으면 함께 표시됩니다.' +
+    ' 참고: 2026년 공식 연간 집계(1~11월 142,141명)에는 11월 무인계측(12,961명)이 포함된 기간이므로, 방문객 연간 합계에는 11월 무인계측을 더하지 않고 공식 집계 이후인 12월 무인계측(9,459명)만 연장 합산합니다(중복 합산 방지).';
 }
 
 function visitorShare(part, whole){
@@ -4281,7 +4519,7 @@ function renderVisitorDonut(s){
   if (!el) return;
   if (!s || !s.records){ el.innerHTML = ''; return; }
   if (!s.exhibitTotal){
-    el.innerHTML = '<div class="hint small" style="margin:6px 0 2px">📡 무인계측 방문객은 전시 1·2층 구분 없이 <b>기관 전체 방문객</b>만 집계합니다. 전시 관람객 수는 <b>🏛️ 방문객 입력</b>으로 날짜별로 추가하면 함께 표시됩니다.</div>';
+    el.innerHTML = '<div class="hint small" style="margin:6px 0 2px">📡 공식 연간 집계·무인계측 방문객은 전시 1·2층 구분 없이 <b>기관 전체 방문객</b>만 집계합니다. 전시 관람객 수는 <b>🏛️ 방문객 입력</b>으로 날짜별로 추가하면 함께 표시됩니다.</div>';
     return;
   }
   var other = Math.max(0, s.visitors - s.exhibitTotal);
@@ -4299,16 +4537,14 @@ function renderVisitorCards(s, basis){
   var p1 = visitorShare(s.exhibit1, s.visitors);
   var p2 = visitorShare(s.exhibit2, s.visitors);
   var pt = visitorShare(s.exhibitTotal, s.visitors);
-  var srcSub = s.peoplecountDays
-    ? ('무인계측 ' + fmtNum(s.peoplecountDays) + '일' + (s.manualRecords ? ' + 직접 입력 ' + fmtNum(s.manualRecords) + '건' : '') + ' 자동 집계')
-    : (fmtNum(s.records) + '건(' + fmtNum(s.days) + '일) 입력');
+  var srcSub = visitorSourceText(s) || (fmtNum(s.records) + '건(' + fmtNum(s.days) + '일) 입력');
   var html = '';
   html += '<div class="stat c1">' +
     '<div class="stat-label">전체 기관방문객</div>' +
     '<div class="stat-value">' + fmtNum(s.visitors) + '<span class="unit">명</span></div>' +
-    '<div class="stat-sub">' + escHtml(basis) + ' · ' + srcSub + '</div>' +
-    '<div class="stat-foot">일평균 ' + fmtNum(s.avgDaily) + '명</div></div>';
-  var noEx = '<div class="stat-sub">무인계측은 전시 1·2층 구분을 제공하지 않습니다</div>';
+    '<div class="stat-sub">' + escHtml(basis) + ' · ' + escHtml(srcSub) + '</div>' +
+    '<div class="stat-foot">일평균 ' + fmtNum(s.avgDaily) + '명' + (s.officialRecords ? ' (집계 기간 일수 기준)' : '') + '</div></div>';
+  var noEx = '<div class="stat-sub">공식 연간 집계·무인계측은 전시 1·2층 구분을 제공하지 않습니다</div>';
   html += '<div class="stat c3">' +
     '<div class="stat-label">1층 전시 방문객</div>' +
     '<div class="stat-value">' + (hasEx ? fmtNum(s.exhibit1) + '<span class="unit">명</span>' : '-') + '</div>' +
@@ -4338,21 +4574,18 @@ function renderVisitorChart(s){
   var data, note;
   if (range === 'year'){
     data = visitorYearlySeries(state.visitors, visitorYears());
-    note = '연도별 합계입니다. 위의 방문객 연도 버튼으로 기준 연도를 바꿀 수 있습니다.';
+    note = '연도별 합계입니다. 2022~2025년은 공식 연간 집계, 2026년은 공식 1~11월(142,141명) + 무인계측 12월 1~18일(9,459명) = 151,600명입니다. 위의 방문객 연도 버튼으로 기준 연도를 바꿀 수 있습니다.';
   } else if (range === 'overlay'){
     data = visitorMonthlyOverlay(state.visitors, visitorYears());
-    note = '해마다 월별 기관방문객을 겹쳐 비교합니다. 입력이 없는 달은 선을 끊었습니다.';
+    note = data.series.length
+      ? '해마다 월별 기관방문객을 겹쳐 비교합니다. 입력이 없는 달은 선을 끊었습니다. 공식 연간 집계만 있는 연도는 월별 내역이 없어 제외했습니다.'
+      : '월별 내역이 있는 연도가 없습니다. 공식 연간 집계(2022~2025년)는 월별 구분이 없어 연도별 보기에서 확인하세요.';
   } else {
-    var monthly = visitorMonthly(rows);
-    var lastMonth = s.lastDate ? Number(s.lastDate.slice(5, 7)) : 12;
-    if (!(lastMonth >= 1 && lastMonth <= 12)) lastMonth = 12;
-    var firstMonth = 1;
-    for (var mi = 1; mi <= lastMonth; mi++){ if (monthly[mi - 1] && monthly[mi - 1].records){ firstMonth = mi; break; } }
-    monthly = monthly.slice(firstMonth - 1, lastMonth);
-    data = visitorSeries(monthly, monthly.length);
-    note = s.exhibitTotal
-      ? '기관방문객 = 전시 1·2층 + 전시 외 방문입니다.'
-      : '기관방문객(무인계측 일별 방문객 합계)입니다. 전시 1·2층 구분 데이터는 아직 없습니다.';
+    var periods = visitorPeriods(rows);
+    data = visitorSeries(periods, periods.length);
+    note = s.officialRecords
+      ? '공식 연간 집계는 월별 내역이 없어 기간 합계로 표시합니다' + (s.exhibitTotal ? ' (기관방문객 = 전시 1·2층 + 전시 외 방문).' : '. 전시 1·2층 구분 데이터는 없습니다.')
+      : (s.exhibitTotal ? '기관방문객 = 전시 1·2층 + 전시 외 방문입니다.' : '기관방문객(무인계측 일별 방문객 합계)입니다. 전시 1·2층 구분 데이터는 아직 없습니다.');
   }
   var chartOpts = {
     mode: mode, unit: '명', label: '방문객 ' + chartFormLabel(mode),
@@ -4380,18 +4613,16 @@ function renderCross(){
     el.innerHTML = '<div class="empty-state">같이 볼 방문객·교육 기록이 없습니다.</div>';
     return;
   }
-  var vLast = vs.lastDate ? Number(vs.lastDate.slice(5, 7)) : 0;
-  var eLast = '', lastMonth = 0;
-  erows.forEach(function(r){ if (r.date > eLast) eLast = r.date; });
-  if (eLast) lastMonth = Number(eLast.slice(5, 7));
-  lastMonth = Math.max(vLast || 0, lastMonth || 0);
-  if (!(lastMonth >= 1 && lastMonth <= 12)) lastMonth = 12;
+  var periods = visitorPeriods(vrows);
   var mode = state.crossForm === 'line' || state.crossForm === 'cum' ? state.crossForm : 'bar';
-  var data = crossSeries(visitorMonthly(vrows), monthStats(erows), lastMonth);
+  var data = crossPeriodSeries(periods, monthStats(erows), y === 'all' ? erows : null);
+  var hint = '';
+  if (vs.officialRecords) hint = '공식 연간 집계는 월별 내역이 없어 기간 합계로 비교합니다.';
+  if (!erows.length) hint += (hint ? ' ' : '') + '이 연도의 교육 실적이 없어 방문객만 표시합니다.';
   el.innerHTML = chartSvg(data.cats, data.series, {
     mode: mode, unit: '명', label: '교육·방문객 함께 보기',
     rightLabel: '교육 인원', id: 'cross' + mode, height: 360
-  });
+  }) + (hint ? '<p class="hint small">' + escHtml(hint) + '</p>' : '');
 }
 
 function renderVisitorMonthlyTable(s){
@@ -4399,16 +4630,17 @@ function renderVisitorMonthlyTable(s){
   if (!el) return;
   var rows = visitorScopeRows();
   if (!rows.length){ el.innerHTML = '<div class="empty-state">방문객 기록이 없습니다.</div>'; return; }
-  var monthly = visitorMonthly(rows);
-  var lastMonth = s.lastDate ? Number(s.lastDate.slice(5, 7)) : 12;
-  if (!(lastMonth >= 1 && lastMonth <= 12)) lastMonth = 12;
-  monthly = monthly.slice(0, lastMonth);
+  var periods = visitorPeriods(rows);
+  if (!periods.length){ el.innerHTML = '<div class="empty-state">방문객 기록이 없습니다.</div>'; return; }
   var maxV = 1, tv = 0, t1 = 0, t2 = 0;
-  monthly.forEach(function(m){ if (m.visitors > maxV) maxV = m.visitors; tv += m.visitors; t1 += m.exhibit1; t2 += m.exhibit2; });
-  var t = ['<table class="tbl compact"><thead><tr><th>월</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>전시 비중</th></tr></thead><tbody>'];
-  monthly.forEach(function(m){
+  periods.forEach(function(m){ if (m.visitors > maxV) maxV = m.visitors; tv += m.visitors; t1 += m.exhibit1; t2 += m.exhibit2; });
+  var t = ['<table class="tbl compact"><thead><tr><th>기간</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>전시 비중</th></tr></thead><tbody>'];
+  periods.forEach(function(m){
     var share = (m.visitors && m.exhibitTotal) ? Math.round(m.exhibitTotal / m.visitors * 1000) / 10 : null;
-    t.push('<tr><td class="strong">' + m.month + '월' + (m.records ? '' : '<span class="sub">입력 없음</span>') + '</td>' +
+    var sub = m.kind === 'official'
+      ? '<span class="sub">공식 집계' + (m.periodFrom && m.periodTo ? ' · ' + escHtml(m.periodFrom.slice(5) + '~' + m.periodTo.slice(5)) : '') + '</span>'
+      : '<span class="sub">일별 ' + fmtNum(m.records) + '건</span>';
+    t.push('<tr><td class="strong">' + escHtml(m.label) + sub + '</td>' +
       '<td class="num">' + (m.visitors ? fmtNum(m.visitors) : '-') + '</td>' +
       '<td class="num">' + (m.exhibit1 ? fmtNum(m.exhibit1) : '-') + '</td>' +
       '<td class="num">' + (m.exhibit2 ? fmtNum(m.exhibit2) : '-') + '</td>' +
@@ -4427,22 +4659,20 @@ function renderVisitorYearTable(){
   var ys = visitorYears();
   if (!ys.length){ el.innerHTML = '<div class="empty-state">방문객 기록이 없습니다.</div>'; return; }
   var cur = visitorScopeYear();
-  var t = ['<table class="tbl compact"><thead><tr><th>연도</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>전시 비중</th><th class="num">입력</th><th class="num">최신 입력일</th></tr></thead><tbody>'];
+  var t = ['<table class="tbl compact"><thead><tr><th>연도</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>자료 구분</th><th class="num">기준일</th></tr></thead><tbody>'];
   ys.forEach(function(y){
     var st = visitorSummary(filterVisitors(state.visitors, { year: y }));
     var hasEx = st.exhibitTotal > 0;
-    var share = (st.visitors && hasEx) ? Math.round(st.exhibitTotal / st.visitors * 1000) / 10 : null;
     t.push('<tr' + (cur === y ? ' style="background:#f7fbff"' : '') + '>' +
       '<td class="strong">' + escHtml(y) + '년' + (cur === y ? '<span class="sub">보고 있는 연도</span>' : '') + '</td>' +
       '<td class="num strong">' + fmtNum(st.visitors) + '</td>' +
       '<td class="num">' + (hasEx ? fmtNum(st.exhibit1) : '-') + '</td>' +
       '<td class="num">' + (hasEx ? fmtNum(st.exhibit2) : '-') + '</td>' +
-      '<td class="num strong">' + (hasEx ? fmtNum(st.exhibitTotal) : '-') + '</td>' +
-      '<td class="num">' + (share === null ? '-' : share.toFixed(1) + '%') + '</td>' +
-      '<td class="num">' + fmtNum(st.records) + '건 / ' + fmtNum(st.days) + '일' + (st.peoplecountDays ? ' <span class="pc-badge">무인계측 ' + fmtNum(st.peoplecountDays) + '일</span>' : '') + '</td>' +
+      '<td class="num">' + (hasEx ? fmtNum(st.exhibitTotal) : '-') + '</td>' +
+      '<td>' + escHtml(visitorSourceText(st) || '-') + '</td>' +
       '<td class="num">' + escHtml(st.lastDate || '-') + '</td></tr>');
   });
-  t.push('</tbody></table>');
+  t.push('</tbody></table><p class="hint small">2022~2025년은 공식 연간 집계 그대로입니다. 2026년은 공식 1~11월 집계(142,141명)에 공식 기간 이후인 12월 무인계측(1~18일, 9,459명)만 연장 합산해 151,600명(2026-12-18 기준)입니다. 11월 무인계측(12,961명)은 공식 1~11월 기간과 겹쳐 더하지 않았습니다.</p>');
   el.innerHTML = t.join('');
 }
 
@@ -4459,19 +4689,24 @@ function renderVisitorList(){
   var t = ['<table class="tbl compact"><thead><tr><th>날짜</th><th class="num">기관방문객</th><th class="num">전시 1층</th><th class="num">전시 2층</th><th class="num">전시 합계</th><th>비고</th><th class="num">수정일시</th><th class="no-print" style="text-align:right">관리</th></tr></thead><tbody>'];
   rows.slice(0, 200).forEach(function(v){
     var isPc = v.source === PC_SOURCE;
-    t.push('<tr><td class="strong">' + escHtml(v.date || '날짜 없음') + (isPc ? ' <span class="pc-badge">무인계측</span>' : '') + '</td>' +
+    var isOff = v.source === OFFICIAL_SOURCE;
+    var dateCell = isOff
+      ? escHtml(v.periodLabel || v.date) + ' <span class="pc-badge">공식 연간</span>'
+      : escHtml(v.date || '날짜 없음') + (isPc ? ' <span class="pc-badge">무인계측</span>' : '');
+    t.push('<tr><td class="strong">' + dateCell + '</td>' +
       '<td class="num">' + fmtNum(v.visitors) + '</td>' +
       '<td class="num">' + (v.exhibitTotal ? fmtNum(v.exhibit1) : '-') + '</td>' +
       '<td class="num">' + (v.exhibitTotal ? fmtNum(v.exhibit2) : '-') + '</td>' +
       '<td class="num strong">' + (v.exhibitTotal ? fmtNum(v.exhibitTotal) : '-') + '</td>' +
       '<td>' + escHtml(v.note || '') + '</td>' +
       '<td class="num hint">' + escHtml(String(v.updated || '').slice(5, 16)) + '</td>' +
-      '<td class="no-print">' + (isPc ? '<span class="hint">자동 수집</span>' : '<div class="row-actions">' +
+      '<td class="no-print">' + (isOff ? '<span class="hint">공식 집계(고정)</span>' : (isPc ? '<span class="hint">자동 수집</span>' : '<div class="row-actions">' +
         '<button type="button" class="btn" data-vact="edit" data-id="' + escAttr(v.id) + '">수정</button>' +
         '<button type="button" class="btn danger" data-vact="del" data-id="' + escAttr(v.id) + '">삭제</button>' +
-      '</div>') + '</td></tr>');
+      '</div>')) + '</td></tr>');
   });
   t.push('</tbody></table>');
+  t.push('<p class="hint small">공식 연간 집계가 있는 기간(2022~2026년 11월 30일) 안의 일별 입력·무인계측은 공식 집계에 포함된 것으로 보고 연간 합계에서 제외해 이 목록에 표시하지 않습니다. 공식 기간 이후인 12월 1일부터의 일별 기록만 공식 집계에 더해집니다.</p>');
   if (rows.length > 200) t.push('<p class="hint small">최근 200건만 표시합니다. 전체는 <b>방문객 CSV 다운로드</b>를 이용하세요.</p>');
   el.innerHTML = t.join('');
 }
@@ -4551,7 +4786,8 @@ function submitVisitor(ev){
   if (state.api){
     postAction({ action: isEdit ? 'updateVisitor' : 'addVisitor', visitor: row }).then(function(){
       closeModal('visitorModal');
-      toast(isEdit ? '방문객 기록을 수정했습니다.' : '방문객 기록을 저장했습니다.', 'ok');
+      var coverApi = officialRecordForDate(row.date, state.officialRows || []);
+      toast(isEdit ? '방문객 기록을 수정했습니다.' : ('방문객 기록을 저장했습니다.' + (coverApi ? ' 이 날짜는 공식 연간 집계(' + coverApi.periodLabel + ') 기간에 포함되어 연간 합계에는 공식 집계를 적용합니다.' : '')), 'ok');
       return refreshFromApi(true);
     }).catch(function(e){
       showVisitorError('저장하지 못했습니다: ' + (e && e.message ? e.message : e));
@@ -4574,7 +4810,9 @@ function submitVisitor(ev){
     if (nv.date && state.visitorYear !== 'all') state.visitorYear = nv.date.slice(0, 4);
     renderVisitors();
     closeModal('visitorModal');
-    toast(isEdit ? '방문객 기록을 수정했습니다. (데모 모드)' : '방문객 기록을 저장했습니다. (데모 모드)', 'ok');
+    var coverDemo = officialRecordForDate(nv.date, state.officialRows || []);
+    toast((isEdit ? '방문객 기록을 수정했습니다. (데모 모드)' : '방문객 기록을 저장했습니다. (데모 모드)') +
+      (coverDemo ? ' 이 날짜는 공식 연간 집계(' + coverDemo.periodLabel + ') 기간에 포함되어 연간 합계에는 공식 집계를 적용합니다.' : ''), 'ok');
     setVisitorSaving(false);
   }
 }
@@ -4661,8 +4899,9 @@ function saveVisitorsLocal(){
 /* ── 무인계측 데이터: 내장 + 시트·로컬 보완 ── */
 function currentPeoplecountMap(){ return peoplecountDailyMap(PEOPLECOUNT_EMBEDDED.daily, state.peoplecountExtra); }
 function rebuildVisitors(){
+  state.officialRows = officialVisitorRows();
   state.peoplecountRows = peoplecountVisitorRows(currentPeoplecountMap());
-  state.visitors = mergeVisitorSources(state.peoplecountRows, state.manualVisitors || []);
+  state.visitors = mergeVisitorSources(state.peoplecountRows, state.manualVisitors || [], state.officialRows);
 }
 function loadPeoplecountExtra(useSeed){
   state.peoplecountExtra = [];
@@ -5542,7 +5781,7 @@ function disconnectApi(){
   toast('연동을 해제했습니다.');
 }
 function resetDemo(){
-  if (!window.confirm('데모 데이터를 예시 실적 21건 · 무인계측 방문객(2026-11-01~12-18)으로 되돌릴까요?\n지금 입력한 내용은 사라집니다.')) return;
+  if (!window.confirm('데모 데이터를 예시 실적 21건 · 공식 연간 방문객(2022~2026) + 무인계측(2026-11-01~12-18)으로 되돌릴까요?\n지금 입력한 내용은 사라집니다.')) return;
   loadDemo(true);
   loadVisitors(true);
   state.visitorYear = defaultVisitorYear();

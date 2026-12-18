@@ -110,7 +110,8 @@ fail = False
 scenarios = [
     ("예시 데이터", ""),
     ("저장된 데이터", "window.localStorage.setItem('edu-dashboard.rows.v1', JSON.stringify([{id:'s1',date:'2026-03-04',program:'테스트 프로그램',venue:'대학당',region:'계룡시',target:'성인',count:12,satisfaction:4.5,nps:20,basis:false}]));"),
-    ("저장된 방문객", "window.localStorage.setItem('edu-dashboard.visitors.v2', JSON.stringify([{id:'v1',date:'2026-02-03',visitors:500,exhibit1:120,exhibit2:90,note:'테스트 방문객'}]));"),
+    ("저장된 방문객", "window.localStorage.setItem('edu-dashboard.visitors.v2', JSON.stringify([{id:'v1',date:'2026-12-19',visitors:500,exhibit1:120,exhibit2:90,note:'테스트 방문객'}]));"),
+    ("공식 기간 내 직접 입력", "window.localStorage.setItem('edu-dashboard.visitors.v2', JSON.stringify([{id:'v1',date:'2026-02-03',visitors:500,exhibit1:120,exhibit2:90,note:'공식 기간 내 입력'}]));"),
 ]
 for label, preset in scenarios:
     ctx = quickjs.Context()
@@ -155,11 +156,17 @@ for label, preset in scenarios:
             print("    ! 월별 상세 표에 누적·비중 열이 없습니다.")
             fail = True
         if label == "저장된 방문객":
-            if "22,920" not in vcards or "210" not in vcards:
+            if "152,100" not in vcards or "210" not in vcards:
                 print(f"    ! 저장된 방문객 집계가 반영되지 않았습니다: {vcards}")
                 fail = True
             else:
-                print("  ✓ 저장된 방문객: 무인계측 22,420 + 직접 입력 500 = 22,920명 · 전시 합계 210명이 카드에 반영")
+                print("  ✓ 저장된 방문객: 공식+무인계측 151,600 + 직접 입력 500(12-19) = 152,100명 · 전시 합계 210명이 카드에 반영")
+        if label == "공식 기간 내 직접 입력":
+            if "151,600" in vcards and "152,100" not in vcards:
+                print("  ✓ 공식 기간(2026-02-03) 내 직접 입력 500명은 공식 집계에 포함된 기간이라 중복 합산하지 않음 — 151,600명 유지")
+            else:
+                print(f"    ! 공식 기간 내 직접 입력이 중복 합산되었거나 누락되었습니다: {vcards[:240]}")
+                fail = True
         if label == "예시 데이터":
             vmeta = ctx.eval("document.querySelector('#visitorMeta').innerHTML")
             pcards = ctx.eval("document.querySelector('#peoplecountCards').innerHTML")
@@ -172,7 +179,16 @@ for label, preset in scenarios:
                 print("    ! 연도별 방문객 비교에 2026년 무인계측 행이 없습니다.")
                 fail = True
             else:
-                print("  ✓ 예시 방문객: 2026년 기준·최신 입력일 2026-12-18 · 무인계측 48일")
+                print("  ✓ 예시 방문객: 2026년 기준·최신 입력일 2026-12-18 · 공식 1~11월 + 무인계측 12월 18일")
+            official_bits = ["151,600", "142,141", "9,459", "공식 연간 집계 2026년(1~11월)"]
+            if not all(b in vcards for b in official_bits):
+                print(f"    ! 방문객 카드에 공식 1~11월 + 무인계측 12월(151,600)이 표시되지 않았습니다: {vcards[:240]}")
+                fail = True
+            elif not all(b in vyears_html for b in ["33,650", "117,461", "165,500", "191,412", "151,600"]):
+                print("    ! 연도별 방문객 비교에 2022~2026 실제 수치가 모두 없습니다.")
+                fail = True
+            else:
+                print("  ✓ 연도별 방문객 비교: 2022년 33,650 · 2023년 117,461 · 2024년 165,500 · 2025년 191,412 · 2026년 151,600")
             if not ("452" in pcards and "599" in pcards and "2,614" in pcards and "9,459" in pcards and "12,961" in pcards and "22,420" in pcards and pcchart):
                 print(f"    ! 무인계측 카드(오늘·전일·금주·금월·전월·합계)가 맞지 않습니다: {pcards[:240]}")
                 fail = True
@@ -214,8 +230,8 @@ try:
     stored = json.loads(ctx2.eval("window.localStorage.getItem('edu-dashboard.visitors.v2')"))
     saved = [v for v in stored if v['date'] == '2026-12-16']
     cards = ctx2.eval("document.querySelector('#visitorCards').innerHTML")
-    if saved and saved[0]['exhibitTotal'] == 150 and "22,625" in cards:
-        print(f"  ✓ 방문객 저장: localStorage 직접 입력 {len(stored)}건 · 전시합계 150명 · 기관방문객 22,625명(무인계측 12-16 값 795 대체)")
+    if saved and saved[0]['exhibitTotal'] == 150 and "151,805" in cards:
+        print(f"  ✓ 방문객 저장: localStorage 직접 입력 {len(stored)}건 · 전시합계 150명 · 기관방문객 151,805명(무인계측 12-16 값 795 대체)")
     else:
         print(f"  ✗ 방문객 저장 실패: {saved} / 카드 {cards[:200]}")
         fail = True
@@ -242,8 +258,8 @@ try:
     pcards = str(ctx2b.eval("document.querySelector('#peoplecountCards').innerHTML"))
     vcards = str(ctx2b.eval("document.querySelector('#visitorCards').innerHTML"))
     closed_pc = ctx2b.eval("document.getElementById('pcModal').hidden") is True
-    ok1 = opened_pc and closed_pc and "300" in pcards and "22,720" in pcards and "22,720" in vcards
-    print(f"  {'✓' if ok1 else '✗'} 무인계측 하루 저장: 2026-12-19 300명 → 기간 합계 22,720명·방문객 카드 반영")
+    ok1 = opened_pc and closed_pc and "300" in pcards and "22,720" in pcards and "151,900" in vcards
+    print(f"  {'✓' if ok1 else '✗'} 무인계측 하루 저장: 2026-12-19 300명 → 무인계측 합계 22,720명 · 방문객 카드 151,900명 반영")
     fail = fail or not ok1
 
     # 여러 날 붙여넣기 (같은 날짜 덮어쓰기)
@@ -252,8 +268,8 @@ try:
     pump2(ctx2b)
     pcards2 = str(ctx2b.eval("document.querySelector('#peoplecountCards').innerHTML"))
     stored_pc = json.loads(ctx2b.eval("window.localStorage.getItem('edu-dashboard.peoplecount.v1')"))
-    ok2 = "22,769" in pcards2 and "500" in pcards2 and len(stored_pc) == 3 and "22,769" in str(ctx2b.eval("document.querySelector('#visitorCards').innerHTML"))
-    print(f"  {'✓' if ok2 else '✗'} 무인계측 붙여넣기: 12-17=600·12-18=500·12-19=300 → 합계 22,769명, 로컬 {len(stored_pc)}일")
+    ok2 = "22,769" in pcards2 and "500" in pcards2 and len(stored_pc) == 3 and "151,949" in str(ctx2b.eval("document.querySelector('#visitorCards').innerHTML"))
+    print(f"  {'✓' if ok2 else '✗'} 무인계측 붙여넣기: 12-17=600·12-18=500·12-19=300 → 무인계측 합계 22,769명 · 방문객 카드 151,949명, 로컬 {len(stored_pc)}일")
     fail = fail or not ok2
 
     # 빈 값 검증
@@ -285,7 +301,7 @@ window.__fetchHandler = function(url){
   return { ok: true,
     rows: [{id:'a1', date:'2026-03-04', program:'테스트 프로그램', venue:'대학당', region:'계룡시', target:'성인', count:7, satisfaction:4.4, nps:10}],
     targets: {},
-    visitors: [{id:'pv1', date:'2026-03-04', visitors:300, exhibit1:80, exhibit2:60, note:'시트'}],
+    visitors: [{id:'pv1', date:'2026-12-19', visitors:300, exhibit1:80, exhibit2:60, note:'시트'}],
     peoplecount: [{date:'2026-12-18', visitors:500, note:'시트 무인계측'}] };
 };
 """)
@@ -316,7 +332,7 @@ try:
     vcards = ctx3.eval("document.querySelector('#visitorCards').innerHTML")
     sess = ctx3.eval("window.sessionStorage.getItem('edu-dashboard.pass.session')")
     remembered = ctx3.eval("window.localStorage.getItem('edu-dashboard.pass.remember')")
-    ok_load = closed and "7" in summary and "22,768" in vcards and "140" in vcards and sess == "2027ikcc"
+    ok_load = closed and "7" in summary and "151,948" in vcards and "140" in vcards and sess == "2027ikcc"
     print(f"  {'✓' if ok_load else '✗'} 맞는 비밀번호 → 인증·로드 (모달 닫힘 {closed}, 세션 {sess}, 기억 {remembered})")
     if not ok_load:
         print(f"    ! summary={summary[:120]} / vcards={vcards[:120]}")
