@@ -3641,9 +3641,9 @@ function renderYearCompare(){
       '<td><div class="bar-cell"><span class="track"><span class="fill" style="width:' + w + '%"></span></span><span class="pct">' + share.toFixed(1) + '%</span></div></td>' +
       '<td class="num strong">' + fmtSat(d.s.sat) + '</td>' +
       '<td class="num strong ' + npsClass(d.s.nps) + '">' + fmtNps(d.s.nps) + '</td>' +
-      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.visitors) + '<span class="sub">전시 ' + fmtNum(d.vis.exhibitTotal) + '명</span>' : '-') + '</td>' +
-      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.exhibit1) : '-') + '</td>' +
-      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.exhibit2) : '-') + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records ? fmtNum(d.vis.visitors) + (d.vis.exhibitTotal ? '<span class="sub">전시 ' + fmtNum(d.vis.exhibitTotal) + '명</span>' : '<span class="sub">무인계측</span>') : '-') + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records && d.vis.exhibitTotal ? fmtNum(d.vis.exhibit1) : '-') + '</td>' +
+      '<td class="num">' + (d.vis && d.vis.records && d.vis.exhibitTotal ? fmtNum(d.vis.exhibit2) : '-') + '</td>' +
       '<td class="num strong">' + (d.hanok ? Number(d.hanok.rate).toFixed(2) + '%' : '-') + '</td>' +
       '<td class="num">' + (d.hanok ? fmtNum(d.hanok.used) + ' / ' + fmtNum(d.hanok.available) : '-') + '</td>' +
       '</tr>';
@@ -4242,7 +4242,7 @@ function renderPeoplecount(){
   var html = '';
   html += '<div class="stat c1"><div class="stat-label">' + latestLabel + ' 방문객</div>' +
     '<div class="stat-value">' + fmtNum(st.latestValue) + '<span class="unit">명</span></div>' +
-    '<div class="stat-sub">' + (st.latestIsToday ? '오늘 집계 중(' + escHtml(String(PEOPLECOUNT_EMBEDDED.meta.note).replace('오늘(2026-12-18) 값은 ', '').replace(')', '')) + ')' : '최신 수집일 기준') + '</div>' +
+    '<div class="stat-sub">' + (st.latestIsToday ? escHtml(PEOPLECOUNT_EMBEDDED.meta.note) : '최신 수집일 기준') + '</div>' +
     '<div class="stat-foot">' + diffHtml + '</div></div>';
   html += '<div class="stat c2"><div class="stat-label">전일 (' + escHtml(st.prevDate || '-') + ')</div>' +
     '<div class="stat-value">' + (st.prevValue === null ? '-' : fmtNum(st.prevValue) + '<span class="unit">명</span>') + '</div>' +
