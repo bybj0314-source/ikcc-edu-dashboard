@@ -17,6 +17,8 @@
  *   · '목표' : 연도 | 프로그램명 | 목표횟수 | 목표인원
  *   · '방문객' : ID | 날짜 | 기관방문객 | 전시1층 | 전시2층 | 전시합계 | 비고 | 수정일시
  *     (전시합계 = 전시1층 + 전시2층, 저장 시 자동 계산)
+ *   · '무인계측' : 날짜 | 방문객수 | 비고 | 수집일시
+ *     (피플카운트·다인스 무인계측 방문객 보완값. 내장 데이터 위에 같은 날짜를 덮어쓴다) 
  *
  * 부서 공용 비밀번호
  *   · 아래 DEPT_PASSCODE 와 대시보드 ⚙️ 연동 설정의 '부서 공용 비밀번호' 가 같아야
@@ -31,12 +33,14 @@ const DEPT_PASSCODE = "2027ikcc";
 var SHEET_ROWS = '실적';
 var SHEET_TARGETS = '목표';
 var SHEET_VISITORS = '방문객';
+var SHEET_PEOPLECOUNT = '무인계측';
 var SCAN_FOLDER_NAME = '교육프로그램_스캔본';
 var BACKUP_FOLDER_NAME = '교육프로그램_자동백업';
 var BACKUP_PREFIX = 'ikcc_edu_backup_';
 var HEADERS = ['ID', '날짜', '프로그램명', '장소', '지역', '대상', '인원', '만족도', 'NPS', '숙박박수', '스캔링크', '비고', '수정일시'];
 var TARGET_HEADERS = ['연도', '프로그램명', '목표횟수', '목표인원'];
 var VISITOR_HEADERS = ['ID', '날짜', '기관방문객', '전시1층', '전시2층', '전시합계', '비고', '수정일시'];
+var PC_HEADERS = ['날짜', '방문객수', '비고', '수집일시'];
 var TZ = 'Asia/Seoul';
 
 /* ────────────────────────────────────────────────
@@ -53,13 +57,16 @@ function doGet(e) {
     var rows = readRows_();
     var targets = readTargets_();
     var visitors = readVisitors_();
+    var peoplecount = readPeoplecount_();
     return respond_({
       ok: true,
       rows: rows,
       targets: targets,
       visitors: visitors,
+      peoplecount: peoplecount,
       count: rows.length,
       visitorCount: visitors.length,
+      peoplecountCount: peoplecount.length,
       updatedAt: nowKst_()
     }, params.callback);
   } catch (err) {
@@ -85,6 +92,7 @@ function doPost(e) {
     else if (action === 'addvisitor') result = addVisitor_(body);
     else if (action === 'updatevisitor') result = updateVisitor_(body);
     else if (action === 'deletevisitor') result = deleteVisitor_(body);
+    else if (action === 'syncpeoplecount') result = syncPeoplecount_(body);
     else if (action === 'savetargets') result = saveTargets_(body);
     else throw new Error('알 수 없는 action 입니다: ' + action);
 
@@ -131,6 +139,7 @@ function ensureSheet_(name, headers) {
     sh.setFrozenRows(1);
     if (name === SHEET_ROWS) formatRowsSheet_(sh);
     if (name === SHEET_VISITORS) formatVisitorsSheet_(sh);
+    if (name === SHEET_PEOPLECOUNT) formatPeoplecountSheet_(sh);
   }
   return sh;
 }
@@ -143,6 +152,20 @@ function sheetTargets_() {
 }
 function sheetVisitors_() {
   return ensureSheet_(SHEET_VISITORS, VISITOR_HEADERS);
+}
+function sheetPeoplecount_() {
+  return ensureSheet_(SHEET_PEOPLECOUNT, PC_HEADERS);
+}
+
+/** 무인계측 시트의 날짜·방문객수 열 표시 형식을 정리한다. */
+function formatPeoplecountSheet_(sh) {
+  try {
+    var last = Math.max(sh.getMaxRows(), 2);
+    sh.getRange(2, 1, last - 1, 1).setNumberFormat('@');       // 날짜
+    sh.getRange(2, 2, last - 1, 1).setNumberFormat('#,##0');   // 방문객수
+    var widths = [100, 110, 200, 150];
+    for (var i = 0; i < widths.length; i++) sh.setColumnWidth(i + 1, widths[i]);
+  } catch (ignore) {}
 }
 
 /** 방문객 시트의 날짜·인원 열 표시 형식을 정리한다. */
@@ -232,6 +255,32 @@ function readVisitors_() {
       updated: v[7] instanceof Date ? formatStamp_(v[7]) : String(v[7] || '')
     });
   }
+  return out;
+}
+
+function readPeoplecount_() {
+  var sh = sheetPeoplecount_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var values = sh.getRange(2, 1, last - 1, PC_HEADERS.length).getValues();
+  var out = [];
+  for (var i = 0; i < values.length; i++) {
+    var r = values[i];
+    if (!r[0] && !r[1]) continue;
+    var date = r[0];
+    if (date instanceof Date) date = formatDate_(date);
+    else date = String(date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    var n = toNum_(r[1]);
+    if (n === null || n < 0) continue;
+    out.push({
+      date: date,
+      visitors: Math.round(n),
+      note: String(r[2] || ''),
+      updated: r[3] instanceof Date ? formatStamp_(r[3]) : String(r[3] || '')
+    });
+  }
+  out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   return out;
 }
 
@@ -353,6 +402,43 @@ function visitorValues_(v, id) {
   ];
 }
 
+/* ── 무인계측 방문객(피플카운트·다인스) 보완값 — 날짜 기준 upsert ── */
+function syncPeoplecount_(body) {
+  var rows = body.rows || body.peoplecount || [];
+  if (!Array.isArray(rows) || !rows.length) throw new Error('저장할 무인계측 값이 없습니다.');
+  var sh = sheetPeoplecount_();
+  var last = sh.getLastRow();
+  var index = {};
+  if (last >= 2) {
+    var values = sh.getRange(2, 1, last - 1, PC_HEADERS.length).getValues();
+    for (var i = 0; i < values.length; i++) {
+      var d = values[i][0];
+      if (d instanceof Date) d = formatDate_(d);
+      else d = String(d || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) index[d] = i + 2;
+    }
+  }
+  var added = 0, updated = 0;
+  var stamp = nowKst_();
+  for (var j = 0; j < rows.length; j++) {
+    var r = rows[j] || {};
+    var date = String(r.date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('무인계측 날짜가 올바르지 않습니다. (YYYY-MM-DD): ' + date);
+    var n = toNum_(r.visitors !== undefined ? r.visitors : r.count);
+    if (n === null || n < 0) throw new Error('무인계측 방문객수는 0 이상의 숫자여야 합니다: ' + date);
+    var line = [date, Math.round(n), String(r.note || '무인계측 갱신'), stamp];
+    if (index[date]) {
+      sh.getRange(index[date], 1, 1, PC_HEADERS.length).setValues([line]);
+      updated++;
+    } else {
+      sh.appendRow(line);
+      index[date] = sh.getLastRow();
+      added++;
+    }
+  }
+  return { added: added, updated: updated, total: Object.keys(index).length };
+}
+
 function saveTargets_(body) {
   var year = String(body.year || '').slice(0, 4);
   if (!/^\d{4}$/.test(year)) throw new Error('목표 연도가 올바르지 않습니다.');
@@ -458,6 +544,7 @@ function autoBackupToDrive_() {
     var rows = readRows_();
     var targets = readTargets_();
     var visitors = readVisitors_();
+    var peoplecount = readPeoplecount_();
     var stamp = nowKst_();
     name = BACKUP_PREFIX + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') + '.json';
     var payload = {
@@ -465,10 +552,11 @@ function autoBackupToDrive_() {
       kind: '자동백업',
       backedUpAt: stamp,
       timezone: TZ,
-      counts: { rows: rows.length, visitors: visitors.length, targetYears: Object.keys(targets).length },
+      counts: { rows: rows.length, visitors: visitors.length, peoplecount: peoplecount.length, targetYears: Object.keys(targets).length },
       rows: rows,
       targets: targets,
-      visitors: visitors
+      visitors: visitors,
+      peoplecount: peoplecount
     };
     var json = JSON.stringify(payload, null, 2);
 
@@ -479,7 +567,7 @@ function autoBackupToDrive_() {
     } else {
       folder.createFile(name, json, MimeType.JSON);
     }
-    return { ok: true, name: name, rows: rows.length, visitors: visitors.length, at: stamp };
+    return { ok: true, name: name, rows: rows.length, visitors: visitors.length, peoplecount: peoplecount.length, at: stamp };
   } catch (err) {
     return { ok: false, name: name, error: String(err && err.message ? err.message : err) };
   }
@@ -563,6 +651,7 @@ function setup() {
   var rows = sheetRows_();
   sheetTargets_();
   var visitors = sheetVisitors_();
+  var peoplecount = sheetPeoplecount_();
   var backup = '';
   try { backup = getBackupFolder_().getName(); } catch (ignore) {}
   var url = '';
@@ -572,6 +661,7 @@ function setup() {
     '- 실적 시트: ' + rows.getName(),
     '- 목표 시트: ' + SHEET_TARGETS,
     '- 방문객 시트: ' + visitors.getName(),
+    '- 무인계측 시트: ' + peoplecount.getName(),
     '- 자동 백업 폴더: ' + (backup || '(만들지 못했습니다)'),
     '- 부서 비밀번호: ' + (String(typeof DEPT_PASSCODE === 'undefined' ? '' : DEPT_PASSCODE) === '' ? '잠금 없음' : '사용 중 (DEPT_PASSCODE)'),
     '- 웹앱 주소: ' + (url || '(배포 후 생성됩니다)'),

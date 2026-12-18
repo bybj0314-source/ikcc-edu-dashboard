@@ -92,6 +92,12 @@ var VS = visitorSummary(V2026);
 var VM = visitorMonthly(V2026);
 var VCSV = toVisitorCSV(VIS);
 var VY25 = visitorYearStats(VIS, '2025');
+var PCMAP = peoplecountDailyMap(PEOPLECOUNT_EMBEDDED.daily, []);
+var PCS = peoplecountStats(PCMAP, '2026-12-18');
+var PCROWS = peoplecountVisitorRows(PCMAP);
+var VEX = normalizeVisitors([{id:'m1',date:'2026-01-10',visitors:300,exhibit1:40,exhibit2:30},{id:'m2',date:'2026-02-10',visitors:200,exhibit1:20,exhibit2:10}]);
+var MERGED = mergeVisitorSources(PCROWS, [{id:'v1',date:'2026-12-18',visitors:600,exhibit1:10,exhibit2:20,note:'직접 입력'}]);
+var MS = visitorSummary(MERGED);
 """
 ctx.eval(code)
 
@@ -210,7 +216,7 @@ ok("연도+지역 결합", js("filterRows(ROWS,{year:'2025',region:'서산시'})
 
 # ── 방문객 ─────────────────────────────────────────────
 section("방문객 데이터 정규화")
-ok("예시 방문객 62건 (2023~2026)", js("VIS.length") == 62, js("VIS.length"))
+ok("내장 무인계측 방문객 48건 (2026-11-01~12-18)", js("VIS.length") == 48, js("VIS.length"))
 ok("전시합계 = 1층+2층 (전건)",
    js("VIS.every(function(v){return v.exhibitTotal === v.exhibit1 + v.exhibit2})"))
 ok("방문객 수 쉼표 문자열 해석",
@@ -221,20 +227,23 @@ ok("음수·빈값은 0", js("normalizeVisitor({visitors:-5,exhibit1:'',exhibit2
 ok("날짜 정규화 2026.3.4", js("normalizeVisitor({date:'2026.3.4'}).date") == "2026-03-04")
 ok("저장된 전시합계는 무시하고 재계산",
    js("normalizeVisitor({date:'2026-01-05',visitors:100,exhibit1:10,exhibit2:20,exhibitTotal:999}).exhibitTotal") == 30)
+ok("source 보존(peoplecount)", js("normalizeVisitor({date:'2026-12-18',visitors:452,source:'peoplecount'}).source") == "peoplecount")
 
 section("방문객 연도 필터·집계")
-ok("2026년 26건 (월별 11 + 12월 일별 15)", js("V2026.length") == 26, js("V2026.length"))
-ok("2025년 12건", js("filterVisitors(VIS,{year:'2025'}).length") == 12, js("filterVisitors(VIS,{year:'2025'}).length"))
-ok("2023년 12건", js("filterVisitors(VIS,{year:'2023'}).length") == 12, js("filterVisitors(VIS,{year:'2023'}).length"))
-ok("전체 연도 = 62건", js("filterVisitors(VIS,{year:'all'}).length") == 62)
-ok("연도 목록 내림차순 2026~2023", js("JSON.stringify(visitorYearsOf(VIS))") == '["2026","2025","2024","2023"]',
+ok("2026년 48건", js("V2026.length") == 48, js("V2026.length"))
+ok("2025년 0건", js("filterVisitors(VIS,{year:'2025'}).length") == 0, js("filterVisitors(VIS,{year:'2025'}).length"))
+ok("2023년 0건", js("filterVisitors(VIS,{year:'2023'}).length") == 0, js("filterVisitors(VIS,{year:'2023'}).length"))
+ok("전체 연도 = 48건", js("filterVisitors(VIS,{year:'all'}).length") == 48)
+ok("연도 목록 = [2026]", js("JSON.stringify(visitorYearsOf(VIS))") == '["2026"]',
    js("JSON.stringify(visitorYearsOf(VIS))"))
 annual_visitors = js("DEMO_VISITORS_RAW.filter(function(v){return String(v.date).slice(0,4)==='2026'}).reduce(function(a,v){return a+v.visitors},0)")
-ok("2026 기관방문객 합계 = 원자료 합", js("VS.visitors") == annual_visitors, f"{js('VS.visitors')} vs {annual_visitors}")
-ok("전시 합계 = 1층 합 + 2층 합", js("VS.exhibitTotal") == js("VS.exhibit1 + VS.exhibit2"))
-ok("최신 입력일 2026-12-15", js("VS.lastDate") == "2026-12-15", js("VS.lastDate"))
-ok("입력 일수 26일", js("VS.days") == 26, js("VS.days"))
-ok("일평균 = round(기관방문객/일수)", js("VS.avgDaily") == round(js("VS.visitors") / js("VS.days")), js("VS.avgDaily"))
+ok("2026 기관방문객 합계 = 원자료 합 22,420", js("VS.visitors") == annual_visitors == 22420, f"{js('VS.visitors')} vs {annual_visitors}")
+ok("전시 합계 = 1층 합 + 2층 합 (무인계측은 0)", js("VS.exhibitTotal") == js("VS.exhibit1 + VS.exhibit2") == 0)
+ok("전시 구분 미입력(hasExhibit=false)", js("VS.hasExhibit") is False and js("VS.exhibitRows") == 0)
+ok("무인계측 일수·방문객 수", js("VS.peoplecountDays") == 48 and js("VS.peoplecountVisitors") == 22420)
+ok("최신 입력일 2026-12-18", js("VS.lastDate") == "2026-12-18", js("VS.lastDate"))
+ok("입력 일수 48일", js("VS.days") == 48, js("VS.days"))
+ok("일평균 = round(기관방문객/일수) = 467", js("VS.avgDaily") == round(js("VS.visitors") / js("VS.days")) == 467, js("VS.avgDaily"))
 ok("전시 비중 = 전시합계/기관방문객", js("VS.exhibitShare") == round(js("VS.exhibitTotal") / js("VS.visitors") * 100, 2),
    js("VS.exhibitShare"))
 ok("빈 집계는 0·null", js("visitorSummary([]).visitors") == 0 and js("visitorSummary([]).exhibitShare") is None)
@@ -243,11 +252,12 @@ section("방문객 월별 집계")
 ok("월별 기관방문객 합 = 전체", js("VM.reduce(function(a,m){return a+m.visitors},0)") == js("VS.visitors"))
 ok("월별 전시1층 합 = 전체", js("VM.reduce(function(a,m){return a+m.exhibit1},0)") == js("VS.exhibit1"))
 ok("월별 전시2층 합 = 전체", js("VM.reduce(function(a,m){return a+m.exhibit2},0)") == js("VS.exhibit2"))
-ok("1~11월 각 1건", js("VM.slice(0,11).every(function(m){return m.records === 1})"))
-ok("12월 일별 15건", js("VM[11].records") == 15, js("VM[11].records"))
+ok("11월 30건 · 12,961명", js("VM[10].records") == 30 and js("VM[10].visitors") == 12961, f"{js('VM[10].records')}/{js('VM[10].visitors')}")
+ok("12월 18건 · 9,459명", js("VM[11].records") == 18 and js("VM[11].visitors") == 9459, f"{js('VM[11].records')}/{js('VM[11].visitors')}")
+ok("1~10월 기록 없음", js("VM.slice(0,10).every(function(m){return m.records === 0})"))
 ok("월별 전시합계 = 그 달 1층+2층", js("VM.every(function(m){return m.exhibitTotal === m.exhibit1 + m.exhibit2})"))
-ok("2025년 연도별 집계 최신일 2025-12-25",
-   js("VY25.lastDate") == "2025-12-25" and js("VY25.records") == 12, f"{js('VY25.lastDate')}/{js('VY25.records')}")
+ok("2025년 연도별 집계 없음",
+   js("VY25.lastDate") == "" and js("VY25.records") == 0, f"{js('VY25.lastDate')}/{js('VY25.records')}")
 
 section("방문객 CSV")
 ok("방문객 CSV UTF-8 BOM", js("VCSV.charCodeAt(0)") == 0xFEFF)
@@ -255,11 +265,12 @@ vheader = js("VCSV.split('\\r\\n')[0]")
 ok("헤더 = ID·날짜·기관방문객·전시1층·전시2층·전시합계·비고·수정일시",
    vheader == "\ufeffID,날짜,기관방문객,전시1층,전시2층,전시합계,비고,수정일시", vheader)
 vlines = [l for l in js("VCSV").split("\r\n") if l.strip()]
-ok("데이터 62행 + 헤더", len(vlines) == 63, len(vlines))
-row1 = [l for l in vlines if l.startswith("vd202601,")][0].split(",")
+ok("데이터 48행 + 헤더", len(vlines) == 49, len(vlines))
+row1 = [l for l in vlines if l.startswith("pc20261201,")][0].split(",")
 ok("CSV 전시합계 = 1층+2층", int(row1[5]) == int(row1[3]) + int(row1[4]), row1)
-dec1 = [l for l in vlines if l.startswith("vd20261201,")][0].split(",")
-ok("CSV 일별 행 날짜·수치", dec1[1] == "2026-12-01" and int(dec1[2]) == 312, dec1)
+ok("CSV 일별 행 날짜·수치 (12-01 781)", row1[1] == "2026-12-01" and int(row1[2]) == 781, row1)
+dec1 = [l for l in vlines if l.startswith("pc20261101,")][0].split(",")
+ok("CSV 첫날 행 (11-01 253)", dec1[1] == "2026-11-01" and int(dec1[2]) == 253, dec1)
 vnotes = js('''toVisitorCSV([{id:'x',date:'2026-01-01',visitors:10,exhibit1:1,exhibit2:2,note:'a,b "q"',updated:''}])''')
 ok("방문객 CSV 쉼표·따옴표 이스케이프", '"a,b ""q"""' in vnotes, vnotes)
 
@@ -267,6 +278,61 @@ section("방문객 연도 비교")
 year_totals = json.loads(js("JSON.stringify(visitorYearsOf(VIS).map(function(y){return visitorSummary(filterVisitors(VIS,{year:y})).visitors}))"))
 ok("연도별 합 = 전체 합", sum(year_totals) == js("visitorSummary(VIS).visitors"), f"{year_totals} vs {js('visitorSummary(VIS).visitors')}")
 ok("2026년이 가장 큰 연도", js("visitorYearsOf(VIS)[0]") == "2026")
+
+# ── 무인계측(피플카운트·다인스) ────────────────────────────
+section("무인계측 방문객 (피플카운트 · 다인스)")
+ok("내장 데이터 기간 2026-11-01 ~ 2026-12-18",
+   js("PEOPLECOUNT_EMBEDDED.meta.dataRange") == "2026-11-01 ~ 2026-12-18" and js("PEOPLECOUNT_EMBEDDED.meta.total") == 22420)
+ok("내장 일별 합 = 22,420 · 48일",
+   js("Object.keys(PEOPLECOUNT_EMBEDDED.daily).length") == 48 and js("Object.keys(PEOPLECOUNT_EMBEDDED.daily).reduce(function(a,k){return a+PEOPLECOUNT_EMBEDDED.daily[k]},0)") == 22420)
+ok("오늘(2026-12-18 금) 452명", js("PCS.latestDate") == "2026-12-18" and js("PCS.latestValue") == 452 and js("PCS.latestWeekday") == "금",
+   f"{js('PCS.latestDate')}/{js('PCS.latestValue')}/{js('PCS.latestWeekday')}")
+ok("latestIsToday = 오늘 기준일과 비교", js("PCS.latestIsToday") is True and js("peoplecountStats(PCMAP,'2026-12-19').latestIsToday") is False)
+ok("전일(12-17) 599명 · 증감 -147명 (-24.54%)",
+   js("PCS.prevDate") == "2026-12-17" and js("PCS.prevValue") == 599 and js("PCS.diff") == -147 and js("PCS.diffPct") == round(-147/599*100, 2) == -24.54,
+   f"{js('PCS.prevValue')}/{js('PCS.diff')}/{js('PCS.diffPct')}")
+ok("금주 = 월요일(12-14)~12-18, 5일 · 2,614명",
+   js("PCS.weekStart") == "2026-12-14" and js("PCS.weekDays") == 5 and js("PCS.weekTotal") == 2614 and js("PCS.weekAvg") == 523,
+   f"{js('PCS.weekStart')}/{js('PCS.weekDays')}/{js('PCS.weekTotal')}/{js('PCS.weekAvg')}")
+ok("전주(12-07~12-13) 7일 · 3,828명", js("PCS.prevWeekDays") == 7 and js("PCS.prevWeekTotal") == 3828,
+   f"{js('PCS.prevWeekDays')}/{js('PCS.prevWeekTotal')}")
+ok("금월(12월 1~18일) 9,459명 · 18일", js("PCS.monthKey") == "2026-12" and js("PCS.monthDays") == 18 and js("PCS.monthTotal") == 9459)
+ok("전월(11월) 12,961명 · 30일", js("PCS.prevMonthKey") == "2026-11" and js("PCS.prevMonthDays") == 30 and js("PCS.prevMonthTotal") == 12961)
+ok("기간 합계 22,420명 · 48일 · 일평균 467명",
+   js("PCS.total") == 22420 and js("PCS.totalDays") == 48 and js("PCS.avgDaily") == 467)
+ok("최다일 12-09 975명", js("PCS.maxDate") == "2026-12-09" and js("PCS.maxValue") == 975)
+ok("빈 맵은 null", js("peoplecountStats({}, '2026-12-18')") is None)
+ok("보완값이 같은 날짜를 덮어쓰고 새 날짜를 더한다",
+   js("peoplecountDailyMap(PEOPLECOUNT_EMBEDDED.daily,[{date:'2026-12-18',visitors:500},{date:'2026-12-19',visitors:300}])['2026-12-18']") == 500
+   and js("peoplecountDailyMap(PEOPLECOUNT_EMBEDDED.daily,[{date:'2026-12-18',visitors:500},{date:'2026-12-19',visitors:300}])['2026-12-19']") == 300
+   and js("peoplecountDailyMap(PEOPLECOUNT_EMBEDDED.daily,[{date:'2026-12-18',visitors:500}])['2026-11-01']") == 253
+   and js("peoplecountStats(peoplecountDailyMap(PEOPLECOUNT_EMBEDDED.daily,[{date:'2026-12-19',visitors:300}]),'2026-12-19').latestValue") == 300)
+ok("normalizePeoplecountRows: 잘못된 날짜·음수 제외, 같은 날짜 뒤 값 우",
+   js("JSON.stringify(normalizePeoplecountRows([{date:'bad',visitors:1},{date:'2026-12-18',visitors:'452'},{date:'2026-12-18',visitors:460},{date:'2026-12-19',visitors:-1}]))") == '[{"date":"2026-12-18","visitors":460,"note":"","updated":""}]',
+   js("JSON.stringify(normalizePeoplecountRows([{date:'bad',visitors:1},{date:'2026-12-18',visitors:'452'},{date:'2026-12-18',visitors:460},{date:'2026-12-19',visitors:-1}]))"))
+ok("무인계측 → 방문객 레코드 48건 · source=peoplecount · 전시 0",
+   js("PCROWS.length") == 48 and js("PCROWS[0].source") == "peoplecount" and js("PCROWS[0].exhibitTotal") == 0 and js("PCROWS[0].id") == "pc20261101")
+ok("수동 입력이 같은 날짜를 우선 (전시 1·2층 살림)",
+   js("MERGED.length") == 48 and js("MERGED.filter(function(v){return v.date==='2026-12-18'})[0].visitors") == 600
+   and js("MERGED.filter(function(v){return v.date==='2026-12-18'})[0].exhibitTotal") == 30
+   and js("MERGED.filter(function(v){return v.date==='2026-12-18'})[0].source") == "manual",
+   js("JSON.stringify(MERGED.filter(function(v){return v.date==='2026-12-18'})[0])"))
+ok("병합 집계: 기관방문객 합 = 22,420 - 452 + 600 = 22,568 · 47일 무인계측 + 1건 수동",
+   js("MS.visitors") == 22568 and js("MS.peoplecountDays") == 47 and js("MS.manualRecords") == 1 and js("MS.hasExhibit") is True,
+   f"{js('MS.visitors')}/{js('MS.peoplecountDays')}/{js('MS.manualRecords')}")
+ok("수동 입력을 새 날짜에 추가하면 49건",
+   js("mergeVisitorSources(PCROWS,[{id:'v2',date:'2026-12-19',visitors:300,exhibit1:10,exhibit2:5}]).length") == 49)
+ok("붙여넣기 파싱: 날짜,값 / 탭 / 점 표기, 중복은 뒤 값, 잘못된 줄 무시",
+   js("JSON.stringify(parsePeoplecountText('날짜,방문객수\\n2026-12-18,452\\n2026-12-17\\t599\\n2026.12.16 795\\n2026-12-18,470\\n2026-13-01,5'))") == '[{"date":"2026-12-16","visitors":795,"note":"무인계측 붙여넣기","updated":""},{"date":"2026-12-17","visitors":599,"note":"무인계측 붙여넣기","updated":""},{"date":"2026-12-18","visitors":470,"note":"무인계측 붙여넣기","updated":""}]',
+   js("JSON.stringify(parsePeoplecountText('날짜,방문객수\\n2026-12-18,452\\n2026-12-17\\t599\\n2026.12.16 795\\n2026-12-18,470\\n2026-13-01,5'))"))
+ok("최근 14일 시계열 (12/05~12/18)",
+   js("peoplecountRecent(PCMAP,14,'2026-12-18').cats.length") == 14 and js("peoplecountRecent(PCMAP,14,'2026-12-18').cats[0]") == "12/5"
+   and js("peoplecountRecent(PCMAP,14,'2026-12-18').cats[13]") == "12/18" and js("peoplecountRecent(PCMAP,14,'2026-12-18').values[13]") == 452
+   and js("peoplecountRecent(PCMAP,14,'2026-12-18').values[0]") == 144)
+ok("무인계측 차트 계열: 전시 0이면 기관방문객만",
+   js("JSON.stringify(visitorSeries(visitorMonthly(V2026),12).series.map(function(s){return s.name}))") == '["기관방문객"]')
+ok("전시 데이터가 있으면 4계열 (기관·1층·2층·전시 외)",
+   js("JSON.stringify(visitorSeries(visitorMonthly(VEX),12).series.map(function(s){return s.name}))") == '["기관방문객","전시 1층","전시 2층","전시 외 방문"]')
 
 # ── 성과 비교·도해·HTML 보고서 ─────────────────────────────
 section("성과 비교 (전년·목표 대비)")
@@ -310,9 +376,12 @@ ok("자른 뒤에도 모든 지표 막대 표시", cap.count("<rect") == 2, cap.
 mchart = js("monthlyChartSvg(monthStats(R2026),{metric:'cum',id:'t1'})")
 ok("월별 차트 누적 모드", "누적 참여 인원" in mchart and mchart.count("<rect") >= 12)
 vchart = js("visitorChartSvg(visitorMonthly(V2026),{mode:'month',id:'t2'})")
-ok("방문객 차트 3계열", "기관방문객" in vchart and "전시 1층" in vchart and "전시 2층" in vchart)
+ok("무인계측 방문객 차트: 전시 0이면 기관방문객만 (전시 범례 없음)",
+   "기관방문객" in vchart and "전시 1층" not in vchart and "12,961" in vchart and "9,459" in vchart)
+vchart_ex = js("visitorChartSvg([{month:1,visitors:300,exhibit1:40,exhibit2:30,exhibitTotal:70,records:1},{month:2,visitors:200,exhibit1:20,exhibit2:10,exhibitTotal:30,records:1}],{mode:'month',id:'t2x'})")
+ok("전시 데이터가 있는 차트 3계열", "기관방문객" in vchart_ex and "전시 1층" in vchart_ex and "전시 2층" in vchart_ex)
 vcum = js("visitorChartSvg(visitorMonthly(V2026),{mode:'cum',id:'t3'})")
-ok("방문객 차트 누적 모드", "누적 기관방문객" in vcum)
+ok("방문객 차트 누적 모드", "누적 기관방문객" in vcum and "누적 전시 관람" not in vcum)
 
 section("HTML 현황 보고서")
 js("var RMODEL = buildReportModel({rows:R2026, prevRows:filterRows(ROWS,{year:'2025'}), visitors:V2026, prevVisitors:filterVisitors(VIS,{year:'2025'}), allRows:ROWS, allVisitors:VIS, year:'2026', targets:TGT, basisDate:'2026-12-10', scopeText:'현재 화면', sourceText:'데모 데이터', generatedAt:'2026-12-17 21:30:00'});")
@@ -329,12 +398,14 @@ ok("보고서: 단일 HTML 문서", rhtml.startswith("<!DOCTYPE html>") and rhtm
 ok("보고서: 외부 리소스·CDN 없음",
    'src="http' not in rhtml and 'href="http' not in rhtml and "<link" not in rhtml and "<script" not in rhtml)
 ok("보고서: 인라인 CSS·인쇄 스타일", "<style>" in rhtml and "@media print" in rhtml and "@page" in rhtml)
-ok("보고서: KPI 카드 10개 이상", rhtml.count('class="kcard"') >= 10, rhtml.count('class="kcard"'))
+ok("보고서: KPI 카드 7개 이상", rhtml.count('class="kcard"') >= 7, rhtml.count('class="kcard"'))
 ok("보고서: 10개 절", rhtml.count('<h2 class="sec">') == 10, rhtml.count('<h2 class="sec">'))
 ok("보고서: SVG 차트 4개 이상", rhtml.count("<svg") >= 4, rhtml.count("<svg"))
 ok("보고서: 표 머리글(지표·전년·올해·증감률)", "전년(2025년)" in rhtml and "올해(2026년)" in rhtml and "증감률" in rhtml)
 ok("보고서: 15개 시군 모두 표기", all(n in rhtml for n in ["천안시", "계룡시", "태안군"]))
-ok("보고서: 방문객 절(전시 1층·2층·합계)", "기관방문객" in rhtml and "전시 1층" in rhtml and "전시 합계" in rhtml)
+ok("보고서: 방문객 절(기관방문객 22,420명 · 무인계측 전시 미구분 안내)",
+   "8. 방문객 현황 (기관)" in rhtml and "기관방문객" in rhtml and "22,420" in rhtml
+   and "무인계측은 기관 전체 방문객만 집계하며 전시 1·2층 구분은 없습니다" in rhtml)
 ok("보고서: 목표 달성률 표기", "63.33%" in rhtml)
 ok("보고서: 전년 증감률 표기", "+850.00%" in rhtml)
 ok("보고서: 개인정보·산출 기준 안내", "개인정보" in rhtml and "산출 기준" in rhtml)
@@ -399,17 +470,19 @@ empty_chart = js("chartSvg([],[] ,{mode:'bar'})")
 ok("데이터 없으면 안내 문구", "empty-state" in empty_chart)
 
 section("방문객·교육 시계열 만들기")
-vser = js("visitorSeries(visitorMonthly(V2026), 12)")
-ok("월별 계열 4개(기관·1층·2층·전시 외)", js("JSON.stringify(visitorSeries(visitorMonthly(V2026),12).series.map(function(s){return s.name}))")
+vser = js("visitorSeries(visitorMonthly(VEX), 12)")
+ok("전시 데이터 있으면 월별 계열 4개(기관·1층·2층·전시 외)", js("JSON.stringify(visitorSeries(visitorMonthly(VEX),12).series.map(function(s){return s.name}))")
    == '["기관방문객","전시 1층","전시 2층","전시 외 방문"]')
 ok("전시 외 = 기관방문객 − 전시합계",
-   js("visitorSeries(visitorMonthly(V2026),12).series[3].values.reduce(function(a,b){return a+b},0)")
-   == js("VS.visitors - VS.exhibitTotal"))
-ok("연도별 계열 2023~2026", js("JSON.stringify(visitorYearlySeries(VIS).cats)") == '["2023년","2024년","2025년","2026년"]',
+   js("visitorSeries(visitorMonthly(VEX),12).series[3].values.reduce(function(a,b){return a+b},0)")
+   == js("visitorSummary(VEX).visitors - visitorSummary(VEX).exhibitTotal"))
+ok("무인계측만 있으면 월별 계열 1개(기관방문객)",
+   js("JSON.stringify(visitorSeries(visitorMonthly(V2026),12).series.map(function(s){return s.name}))") == '["기관방문객"]')
+ok("연도별 계열 [2026년]", js("JSON.stringify(visitorYearlySeries(VIS).cats)") == '["2026년"]',
    js("JSON.stringify(visitorYearlySeries(VIS).cats)"))
-ok("연도별 기관방문객 = 연도 합계", js("visitorYearlySeries(VIS).series[0].values[3]") == js("VS.visitors"))
+ok("연도별 기관방문객 = 연도 합계", js("visitorYearlySeries(VIS).series[0].values[0]") == js("VS.visitors"))
 ov = js("visitorMonthlyOverlay(VIS)")
-ok("연도 겹쳐보기: 해마다 12개월 선", js("visitorMonthlyOverlay(VIS).series.length") == 4 and js("visitorMonthlyOverlay(VIS).cats.length") == 12)
+ok("연도 겹쳐보기: 해마다 12개월 선", js("visitorMonthlyOverlay(VIS).series.length") == 1 and js("visitorMonthlyOverlay(VIS).cats.length") == 12)
 ok("연도 겹쳐보기: 입력 없는 달은 null", js("JSON.stringify(visitorMonthlyOverlay(normalizeVisitors([{id:'a',date:'2026-02-03',visitors:100}])).series[0].values.slice(0,4))") == "[null,100,null,null]",
    js("JSON.stringify(visitorMonthlyOverlay(normalizeVisitors([{id:'a',date:'2026-02-03',visitors:100}])).series[0].values.slice(0,4))"))
 ok("교육 월별 계열: 인원 + 만족도(오른쪽 축)",
@@ -477,6 +550,21 @@ ok("잠금 상태 배지", "🔒 부서 인증 필요" in script)
 ok("비밀번호는 sessionStorage/localStorage 에 보관", "sessionStorage" in script and "SS.pass" in script)
 ok("비밀번호 오류 판별", "function isPasscodeError(" in script)
 
+section("무인계측 시트 (Code.gs)")
+ok("무인계측 시트 상수·헤더", "SHEET_PEOPLECOUNT = '무인계측'" in gs_text and "PC_HEADERS = ['날짜', '방문객수', '비고', '수집일시']" in gs_text)
+ok("doGet 응답에 peoplecount 포함", "var peoplecount = readPeoplecount_();" in gs_text and "peoplecount: peoplecount" in gs_text)
+ok("doPost action syncpeoplecount", "action === 'syncpeoplecount'" in gs_text and "function syncPeoplecount_(body)" in gs_text)
+ok("무인계측 시트 자동 생성·서식", "function sheetPeoplecount_()" in gs_text and "formatPeoplecountSheet_(sh)" in gs_text)
+ok("setup 에서 무인계측 시트 준비", "var peoplecount = sheetPeoplecount_();" in gs_text)
+ok("대시보드가 peoplecount 응답을 읽는다", "function payloadPeoplecount(data)" in script and "data.peoplecount" in script)
+ok("대시보드 syncPeoplecount 액션 전송", "action:'syncPeoplecount'" in script and "syncPeoplecount(rows)" in script)
+ok("무인계측 모달 HTML", 'id="pcModal"' in html and 'id="btnPcSaveDay"' in html and 'id="btnPcPasteSave"' in html and 'id="btnPeoplecountSync"' in html)
+ok("무인계측 패널 HTML", 'id="peoplecountPanel"' in html and 'id="peoplecountCards"' in html and 'id="peoplecountChart"' in html)
+ok("대시보드에 비밀번호·쿠키·토큰·타 기관 데이터 없음",
+   "210.116.92.160" not in script and "210.116.92.160" not in html and "document.cookie" not in script
+   and "accessToken" not in script and "Authorization" not in script
+   and not any(n in script for n in ["강경읍", "채운", "관촉사", "노성", "연산", "상월", "벌곡", "부적", "양촌", "가야곡", "은진", "취암", "성동"]))
+
 section("자동 백업 (Drive)")
 ok("백업 폴더 상수", "BACKUP_FOLDER_NAME = '교육프로그램_자동백업'" in gs_text)
 ok("날짜 파일명 규칙", "BACKUP_PREFIX = 'ikcc_edu_backup_'" in gs_text and "'yyyy-MM-dd'" in gs_text)
@@ -522,6 +610,7 @@ var MimeType = { JSON: 'application/json' };
 readRows_ = function(){ return [{ id: 'r1' }, { id: 'r2' }]; };
 readTargets_ = function(){ return { '2026': { all: { count: 30, persons: 1300 }, programs: {} } }; };
 readVisitors_ = function(){ return [{ id: 'v1', visitors: 100 }]; };
+readPeoplecount_ = function(){ return [{ date: '2026-12-18', visitors: 452 }]; };
 """
 cb = quickjs.Context()
 cb.eval(gs_text)
@@ -536,6 +625,7 @@ content1 = json.loads(cb.eval(f"__files['file_{name1}'].content"))
 ok("백업 내용에 실적·목표·방문객 포함",
    len(content1.get("rows", [])) == 2 and "2026" in content1.get("targets", {}) and len(content1.get("visitors", [])) == 1,
    list(content1.keys()))
+ok("백업 내용에 무인계측 포함", len(content1.get("peoplecount", [])) == 1 and content1.get("counts", {}).get("peoplecount") == 1, content1.get("counts"))
 ok("백업 파일 MIME = application/json", cb.eval(f"__files['file_{name1}'].mime") == "application/json")
 ok("백업 폴더 = 교육프로그램_자동백업", cb.eval("getBackupFolder_().getName()") == "교육프로그램_자동백업")
 

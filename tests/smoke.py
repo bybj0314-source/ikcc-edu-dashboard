@@ -110,7 +110,7 @@ fail = False
 scenarios = [
     ("예시 데이터", ""),
     ("저장된 데이터", "window.localStorage.setItem('edu-dashboard.rows.v1', JSON.stringify([{id:'s1',date:'2026-03-04',program:'테스트 프로그램',venue:'대학당',region:'계룡시',target:'성인',count:12,satisfaction:4.5,nps:20,basis:false}]));"),
-    ("저장된 방문객", "window.localStorage.setItem('edu-dashboard.visitors.v1', JSON.stringify([{id:'v1',date:'2026-02-03',visitors:500,exhibit1:120,exhibit2:90,note:'테스트 방문객'}]));"),
+    ("저장된 방문객", "window.localStorage.setItem('edu-dashboard.visitors.v2', JSON.stringify([{id:'v1',date:'2026-02-03',visitors:500,exhibit1:120,exhibit2:90,note:'테스트 방문객'}]));"),
 ]
 for label, preset in scenarios:
     ctx = quickjs.Context()
@@ -155,21 +155,35 @@ for label, preset in scenarios:
             print("    ! 월별 상세 표에 누적·비중 열이 없습니다.")
             fail = True
         if label == "저장된 방문객":
-            if "500" not in vcards or "210" not in vcards:
+            if "22,920" not in vcards or "210" not in vcards:
                 print(f"    ! 저장된 방문객 집계가 반영되지 않았습니다: {vcards}")
                 fail = True
             else:
-                print("  ✓ 저장된 방문객: 기관 500명 · 전시 합계 210명이 카드에 반영")
+                print("  ✓ 저장된 방문객: 무인계측 22,420 + 직접 입력 500 = 22,920명 · 전시 합계 210명이 카드에 반영")
         if label == "예시 데이터":
             vmeta = ctx.eval("document.querySelector('#visitorMeta').innerHTML")
-            if "2026년" not in vmeta or "2026-12-15" not in vmeta:
+            pcards = ctx.eval("document.querySelector('#peoplecountCards').innerHTML")
+            pcm = ctx.eval("document.querySelector('#peoplecountMeta').innerHTML")
+            pcchart = ctx.eval("document.querySelector('#peoplecountChart').innerHTML.length")
+            if "2026년" not in vmeta or "2026-12-18" not in vmeta:
                 print(f"    ! 예시 방문객 기준 연도·최신 입력일이 표시되지 않았습니다: {vmeta}")
                 fail = True
-            elif "2023년" not in vyears_html or "2024년" not in vyears_html or "2025년" not in vyears_html:
-                print("    ! 연도별 방문객 비교에 2023~2025년 행이 없습니다.")
+            elif "2026년" not in vyears_html or "무인계측" not in vyears_html:
+                print("    ! 연도별 방문객 비교에 2026년 무인계측 행이 없습니다.")
                 fail = True
             else:
-                print("  ✓ 예시 방문객: 2026년 기준·최신 입력일 2026-12-15, 연도별 비교에 2023~2026년 표시")
+                print("  ✓ 예시 방문객: 2026년 기준·최신 입력일 2026-12-18 · 무인계측 48일")
+            if not ("452" in pcards and "599" in pcards and "2,614" in pcards and "9,459" in pcards and "12,961" in pcards and "22,420" in pcards and pcchart):
+                print(f"    ! 무인계측 카드(오늘·전일·금주·금월·전월·합계)가 맞지 않습니다: {pcards[:240]}")
+                fail = True
+            elif not ("유교문화진흥원" in pcm and "2026-11-01" in pcm and "48일" in pcm):
+                print(f"    ! 무인계측 메타가 맞지 않습니다: {pcm}")
+                fail = True
+            else:
+                print("  ✓ 무인계측 패널: 오늘 452 · 전일 599 · 금주 2,614 · 금월 9,459 · 전월 12,961 · 합계 22,420 · 최근 14일 차트")
+            if "전시 외" in vdonut:
+                print(f"    ! 전시 구분이 없는데 도넛을 그렸습니다: {vdonut[:80]}")
+                fail = True
     except Exception as e:  # noqa: BLE001
         print(f"  ✗ {label}: {e}")
         fail = True
@@ -197,16 +211,61 @@ try:
       document.querySelector('#vNote').value = '저장 테스트';
       document.querySelector('#visitorForm').__h.submit({preventDefault:function(){}});
     """)
-    stored = json.loads(ctx2.eval("window.localStorage.getItem('edu-dashboard.visitors.v1')"))
+    stored = json.loads(ctx2.eval("window.localStorage.getItem('edu-dashboard.visitors.v2')"))
     saved = [v for v in stored if v['date'] == '2026-12-16']
     cards = ctx2.eval("document.querySelector('#visitorCards').innerHTML")
-    if saved and saved[0]['exhibitTotal'] == 150 and "152,504" in cards:
-        print(f"  ✓ 방문객 저장: localStorage {len(stored)}건 · 전시합계 150명 · 카드 합계 152,504명")
+    if saved and saved[0]['exhibitTotal'] == 150 and "22,625" in cards:
+        print(f"  ✓ 방문객 저장: localStorage 직접 입력 {len(stored)}건 · 전시합계 150명 · 기관방문객 22,625명(무인계측 12-16 값 795 대체)")
     else:
         print(f"  ✗ 방문객 저장 실패: {saved} / 카드 {cards[:200]}")
         fail = True
 except Exception as e:  # noqa: BLE001
     print(f"  ✗ 방문객 입력: {e}")
+    fail = True
+
+print("\n[무인계측 방문객 갱신 (데모 모드)]")
+ctx2b = quickjs.Context()
+ctx2b.eval(STUB)
+
+def pump2(c):
+    while c.execute_pending_job():
+        pass
+
+try:
+    ctx2b.eval("new Function(" + json.dumps(script) + ").call(window);")
+    ctx2b.eval("__handlers['DOMContentLoaded']();")
+    # 오늘 날짜 하루 추가/single save
+    ctx2b.eval("document.querySelector('#btnPeoplecountSync').__h.click({});")
+    opened_pc = ctx2b.eval("document.getElementById('pcModal').hidden") is False
+    ctx2b.eval("document.querySelector('#pcDate').value='2026-12-19'; document.querySelector('#pcValue').value='300'; document.querySelector('#btnPcSaveDay').__h.click({});")
+    pump2(ctx2b)
+    pcards = str(ctx2b.eval("document.querySelector('#peoplecountCards').innerHTML"))
+    vcards = str(ctx2b.eval("document.querySelector('#visitorCards').innerHTML"))
+    closed_pc = ctx2b.eval("document.getElementById('pcModal').hidden") is True
+    ok1 = opened_pc and closed_pc and "300" in pcards and "22,720" in pcards and "22,720" in vcards
+    print(f"  {'✓' if ok1 else '✗'} 무인계측 하루 저장: 2026-12-19 300명 → 기간 합계 22,720명·방문객 카드 반영")
+    fail = fail or not ok1
+
+    # 여러 날 붙여넣기 (같은 날짜 덮어쓰기)
+    ctx2b.eval("document.querySelector('#btnPeoplecountSync').__h.click({});")
+    ctx2b.eval("document.querySelector('#pcPaste').value='2026-12-18,500\\n2026-12-17\\t600\\n잘못된 줄'; document.querySelector('#btnPcPasteSave').__h.click({});")
+    pump2(ctx2b)
+    pcards2 = str(ctx2b.eval("document.querySelector('#peoplecountCards').innerHTML"))
+    stored_pc = json.loads(ctx2b.eval("window.localStorage.getItem('edu-dashboard.peoplecount.v1')"))
+    ok2 = "22,769" in pcards2 and "500" in pcards2 and len(stored_pc) == 3 and "22,769" in str(ctx2b.eval("document.querySelector('#visitorCards').innerHTML"))
+    print(f"  {'✓' if ok2 else '✗'} 무인계측 붙여넣기: 12-17=600·12-18=500·12-19=300 → 합계 22,769명, 로컬 {len(stored_pc)}일")
+    fail = fail or not ok2
+
+    # 빈 값 검증
+    ctx2b.eval("document.querySelector('#btnPeoplecountSync').__h.click({});")
+    ctx2b.eval("document.querySelector('#pcDate').value='2026-12-20'; document.querySelector('#pcValue').value=''; document.querySelector('#btnPcSaveDay').__h.click({});")
+    pc_err = str(ctx2b.eval("document.querySelector('#pcError').textContent"))
+    shown_pc = ctx2b.eval("document.querySelector('#pcError').hidden") is False
+    ok3 = shown_pc and "방문객수" in pc_err
+    print(f"  {'✓' if ok3 else '✗'} 무인계측 빈 값 거부: {pc_err}")
+    fail = fail or not ok3
+except Exception as e:  # noqa: BLE001
+    print(f"  ✗ 무인계측 갱신: {e}")
     fail = True
 
 print("\n[부서 공용 비밀번호 인증]")
@@ -226,7 +285,8 @@ window.__fetchHandler = function(url){
   return { ok: true,
     rows: [{id:'a1', date:'2026-03-04', program:'테스트 프로그램', venue:'대학당', region:'계룡시', target:'성인', count:7, satisfaction:4.4, nps:10}],
     targets: {},
-    visitors: [{id:'pv1', date:'2026-03-04', visitors:300, exhibit1:80, exhibit2:60, note:'시트'}] };
+    visitors: [{id:'pv1', date:'2026-03-04', visitors:300, exhibit1:80, exhibit2:60, note:'시트'}],
+    peoplecount: [{date:'2026-12-18', visitors:500, note:'시트 무인계측'}] };
 };
 """)
 try:
@@ -256,7 +316,7 @@ try:
     vcards = ctx3.eval("document.querySelector('#visitorCards').innerHTML")
     sess = ctx3.eval("window.sessionStorage.getItem('edu-dashboard.pass.session')")
     remembered = ctx3.eval("window.localStorage.getItem('edu-dashboard.pass.remember')")
-    ok_load = closed and "7" in summary and "300" in vcards and sess == "2027ikcc"
+    ok_load = closed and "7" in summary and "22,768" in vcards and "140" in vcards and sess == "2027ikcc"
     print(f"  {'✓' if ok_load else '✗'} 맞는 비밀번호 → 인증·로드 (모달 닫힘 {closed}, 세션 {sess}, 기억 {remembered})")
     if not ok_load:
         print(f"    ! summary={summary[:120]} / vcards={vcards[:120]}")
@@ -362,14 +422,14 @@ try:
     click_seg("#visitorMode", "data-vmode", "bar")
     click_seg("#visitorRange", "data-vrange", "year")
     hy = chart_of("#visitorChart")
-    print(f"  {'✓' if '2023년' in hy and '2026년' in hy else '✗'} 연도별 방문객 그래프 (2023~2026년)")
-    fail = fail or not ("2023년" in hy and "2026년" in hy)
+    print(f"  {'✓' if '2026년' in hy else '✗'} 연도별 방문객 그래프 (2026년)")
+    fail = fail or not ("2026년" in hy)
 
     click_seg("#visitorMode", "data-vmode", "line")
     click_seg("#visitorRange", "data-vrange", "overlay")
     ho = chart_of("#visitorChart")
-    print(f"  {'✓' if ho.count('<path') >= 4 else '✗'} 연도 겹쳐보기(해마다 선 {ho.count('<path')}개)")
-    fail = fail or ho.count("<path") < 4
+    print(f"  {'✓' if ho.count('<path') >= 1 and '2026년' in ho else '✗'} 연도 겹쳐보기(해마다 선 {ho.count('<path')}개)")
+    fail = fail or ho.count("<path") < 1 or "2026년" not in ho
 
     click_seg("#visitorMode", "data-vmode", "line")
     for form in ["line", "cum", "donut", "bar"]:
