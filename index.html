@@ -2859,6 +2859,9 @@ function chartSvg(cats, series, opts){
         t.push('<rect class="bar" x="' + (x0 + si * (barW + gap)).toFixed(1) + '" y="' + by.toFixed(1) +
           '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, bottom - by).toFixed(1) + '" rx="2" fill="url(#' + uid + 'g' + data.indexOf(d) + ')">' +
           '<title>' + repEsc(c + ' · ' + d.name + ' ' + labelOf(d, v)) + '</title></rect>');
+        if (opts.showValues && n <= 8 && barData.length <= 2){
+          t.push('<text class="val-label" x="' + (x0 + si * (barW + gap) + barW / 2).toFixed(1) + '" y="' + (by - 6).toFixed(1) + '" text-anchor="middle">' + fmtNum(v) + '</text>');
+        }
       });
     });
   }
@@ -4589,7 +4592,8 @@ function renderVisitorChart(s){
   }
   var chartOpts = {
     mode: mode, unit: '명', label: '방문객 ' + chartFormLabel(mode),
-    totalLabel: '기관방문객', id: 'visitor' + mode + range, height: 360
+    totalLabel: '기관방문객', id: 'visitor' + mode + range, height: 360,
+    showValues: mode === 'bar' && (data.cats || []).length <= 8
   };
   if (mode === 'donut' && data.series.length === 1) chartOpts.groupBy = 'cat';
   el.innerHTML = chartSvg(data.cats, data.series, chartOpts) + '<p class="hint small">' + escHtml(note) + '</p>';

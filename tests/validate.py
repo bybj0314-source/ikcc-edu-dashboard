@@ -532,6 +532,8 @@ bar = js(f"chartSvg({CATS},{BAR_SERIES},{{mode:'bar',unit:'명',label:'월별 �
 ok("막대: SVG 생성", bar.startswith("<svg") and bar.endswith("</svg>"), bar[:40])
 ok("막대: 0값은 그리지 않음(막대 5개 + 범례 2개)", bar.count("<rect") == 7, bar.count("<rect"))
 ok("막대: 값·단위 툴팁", "1월 · 기관방문객 100 명" in bar)
+bar_vals = js("chartSvg(['2022년','2023년'],[{name:'기관방문객',values:[33650,117461]}],{mode:'bar',unit:'명',showValues:true})")
+ok("막대: showValues 면 막대 위 값 라벨 (33,650 · 117,461)", "val-label" in bar_vals and ">33,650<" in bar_vals and ">117,461<" in bar_vals, bar_vals[:200])
 line = js(f"chartSvg({CATS},{BAR_SERIES},{{mode:'line',unit:'명',id:'t2'}})")
 ok("꺾은선: 선 2개 + 점 6개", line.count("<path") == 2 and line.count("<circle") == 6,
    f"{line.count('<path')}/{line.count('<circle')}")
